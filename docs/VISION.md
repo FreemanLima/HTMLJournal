@@ -179,6 +179,8 @@ Done (2026-12-04): **pink look**: pink "Strawberry milk" default plus 5 pink-adj
 
 Done (2026-12-04): **web junk collector** as a Firefox add-on, **Junk Jar** (`extension/`): toolbar button / Alt+Shift+J freezes the page, she cuts a rectangle/oval/heart/lasso, pieces collect in a sidebar she drags from, and they sync into the scrap box's "web junk" tab. Fallbacks in the journal: Ctrl+V paste of copied images, and drag-in of images/links. This replaces the in-app "snip from screen" idea. Needs Mozilla signing (unlisted) to stay installed; see extension/README.md.
 
+Done (2026-12-04): **edges with volume**: pieces can hang off the page by an "overhang" margin (default 40, adjustable in customize → defaults) and are cut off past it; dragging something further out makes it bounce back to the edge. Previews use the same drawing code, so overhanging pieces show there too.
+
 Next, in order:
 
 1. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).

@@ -52,6 +52,7 @@ export const DEFAULTS = {
     tilt: 4,
     ink: '#3a2a1a',
     textSize: 44,
+    overhang: 40,           // how far pieces may hang off the page before they're cut
   },
 };
 

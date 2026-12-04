@@ -279,7 +279,9 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 .paper-asset  { background-size: cover; background-position: center; }
 
 /* ---------- items ---------- */
-.items { position: absolute; inset: 0; z-index: 2; }
+.spread { --overhang: 40; }
+/* Pieces may hang off the page by --overhang units; past that they're cut off. */
+.items { position: absolute; inset: 0; z-index: 2; clip-path: inset(calc(-1px * var(--overhang))); }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; user-select: none; }
 .item.grabbing { cursor: grabbing; }
 .item-image img { width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(1px 3px 2px rgba(0,0,0,.35)); }
@@ -287,13 +289,20 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 .item-text.editing { cursor: text; user-select: text; }
 .item-text.editing .text-body { background: rgba(255,255,255,.55); cursor: text; }
 
-.item.selected { outline: calc(2px * var(--inv)) dashed var(--accent); outline-offset: calc(4px * var(--inv)); }
+.item.settling, .selbox.settling { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1); }
+
+.sel-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.sel-layer.editing .selbox { display: none; }
+.selbox {
+  position: absolute; left: 0; top: 0;
+  outline: calc(2px * var(--inv)) dashed var(--accent); outline-offset: calc(4px * var(--inv));
+}
+.selbox[hidden] { display: none; }
 .handle {
-  display: none; position: absolute;
+  position: absolute; pointer-events: auto;
   width: calc(16px * var(--inv)); height: calc(16px * var(--inv));
   background: #fff; border: calc(2px * var(--inv)) solid var(--accent);
 }
-.item.selected:not(.editing) .handle { display: block; }
 .handle-rot { left: 50%; top: calc(-34px * var(--inv)); transform: translateX(-50%); border-radius: 50%; cursor: alias; }
 .handle-rot::after { content: ''; position: absolute; left: 50%; top: 100%; height: calc(14px * var(--inv)); border-left: calc(2px * var(--inv)) solid var(--accent); }
 .handle-scale { right: calc(-10px * var(--inv)); bottom: calc(-10px * var(--inv)); cursor: nwse-resize; }

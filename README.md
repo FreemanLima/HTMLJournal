@@ -52,6 +52,7 @@ Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so 
 | `js/journals.js` | Journal and spread data model and operations. |
 | `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
 | `js/shelf.js` | Home screen: shelf of journals, new/rename/delete. |
+| `js/spreadview.js` | Draws a spread (papers, items, overhang clip) for the editor and previews; `spreadThumbnail()` for the map view. |
 | `js/editor.js` | Spread editor: library, glue, move/rotate/resize, text, papers. |
 | `js/settings.js` | Her settings: every word, color, font, background and default. Defaults, live preview, undoable saves, CSS variables. |
 | `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |

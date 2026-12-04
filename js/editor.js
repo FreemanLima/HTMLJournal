@@ -11,6 +11,7 @@ import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
 import { settings } from './settings.js';
 import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
+import { spreadSkeleton, paperize, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
@@ -29,12 +30,18 @@ export async function mountEditor(root, route, { go }) {
   let libraryKind = 'photo';
 
   // ---------- DOM ----------
-  const pageL = h('div', { class: 'page left' }, h('span', { class: 'page-num' }));
-  const pageR = h('div', { class: 'page right' }, h('span', { class: 'page-num' }));
-  const itemsLayer = h('div', { class: 'items' });
+  const sk = spreadSkeleton();
+  const { pageL, pageR, itemsLayer } = sk;
+  const spreadEl = sk.el;
   const emptyHint = h('div', { class: 'empty-hint' }, settings().text.emptyHint);
-  const spreadEl = h('div', { class: 'spread', style: { width: `${SPREAD_W}px`, height: `${SPREAD_H}px` } },
-    pageL, pageR, h('div', { class: 'spine' }), emptyHint, itemsLayer);
+  itemsLayer.before(emptyHint);
+  // Selection box + handles live above the items, outside their clip, so they're
+  // always grabbable even when a piece hangs off the page.
+  const selBox = h('div', { class: 'selbox', hidden: true },
+    h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }),
+    h('span', { class: 'handle handle-scale', title: 'Drag to resize' }));
+  const selLayer = h('div', { class: 'sel-layer' }, selBox);
+  spreadEl.append(selLayer);
   const stage = h('div', { class: 'stage' }, spreadEl);
 
   const navLabel = h('span', { class: 'nav-label' });
@@ -95,7 +102,8 @@ export async function mountEditor(root, route, { go }) {
   function fit() {
     const pad = 36;
     const sw = stage.clientWidth, sh = stage.clientHeight;
-    scale = Math.max(0.1, Math.min((sw - pad * 2) / SPREAD_W, (sh - pad * 2) / SPREAD_H));
+    const ov = overhang();   // leave room for pieces hanging off the edge
+    scale = Math.max(0.1, Math.min((sw - pad * 2) / (SPREAD_W + ov * 2), (sh - pad * 2) / (SPREAD_H + ov * 2)));
     spreadEl.style.transform = `scale(${scale})`;
     spreadEl.style.left = `${(sw - SPREAD_W * scale) / 2}px`;
     spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2}px`;
@@ -173,16 +181,8 @@ export async function mountEditor(root, route, { go }) {
 
   // ---------- papers ----------
   async function applyPaper(pageEl, select, paper) {
-    pageEl.className = `page ${pageEl === pageL ? 'left' : 'right'}`;
-    pageEl.style.backgroundImage = '';
-    if (isAssetPaper(paper)) {
-      pageEl.classList.add('paper-asset');
-      pageEl.style.backgroundImage = `url("${await assetURL(paper.slice(6))}")`;
-      select.value = '__asset';
-    } else {
-      pageEl.classList.add(`paper-${paper}`);
-      select.value = paper;
-    }
+    await paperize(pageEl, pageEl === pageL ? 'left' : 'right', paper);
+    select.value = isAssetPaper(paper) ? '__asset' : paper;
   }
 
   function setPaper(side, paper) {
@@ -198,36 +198,26 @@ export async function mountEditor(root, route, { go }) {
     pageL.querySelector('.page-num').textContent = idx * 2 + 1;
     pageR.querySelector('.page-num').textContent = idx * 2 + 2;
     emptyHint.hidden = spread.items.length > 0;
+    spreadEl.style.setProperty('--overhang', overhang());
     const els = await Promise.all(spread.items.map(itemEl));
     itemsLayer.replaceChildren(...els);
     renderSelection();
   }
 
   function place(el, item) {
-    el.style.transform = `translate(${item.x}px, ${item.y}px) translate(-50%, -50%) rotate(${item.rot}deg)`;
-    if (item.type === 'image') {
-      el.style.width = `${item.w}px`;
-      el.style.height = `${item.h}px`;
-    } else {
-      el.style.width = `${item.w}px`;
-      el.style.fontSize = `${item.size}px`;
-      el.style.fontFamily = fontCSS(item.font);
-      el.style.color = item.color;
-    }
+    if (el) placeItem(el, item);
+    if (item.id === selectedId) placeSelBox(item, el);
   }
 
-  async function itemEl(item) {
-    const el = h('div', { class: `item item-${item.type}`, dataset: { id: item.id } });
-    if (item.type === 'image') {
-      el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
-    } else {
-      el.append(h('div', { class: 'text-body' }, item.text));
-    }
-    el.append(h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }),
-              h('span', { class: 'handle handle-scale', title: 'Drag to resize' }));
-    place(el, item);
-    return el;
+  /** Match the selection box to an item (same center, size and rotation). */
+  function placeSelBox(item, el = elFor(item.id)) {
+    if (!el) return;
+    selBox.style.transform = el.style.transform;
+    selBox.style.width = `${el.offsetWidth}px`;
+    selBox.style.height = `${el.offsetHeight}px`;
   }
+
+  const itemEl = itemElement;
 
   const elFor = (id) => itemsLayer.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
   const findItem = (id) => spread.items.find(i => i.id === id);
@@ -241,6 +231,8 @@ export async function mountEditor(root, route, { go }) {
   function renderSelection() {
     for (const el of itemsLayer.children) el.classList.toggle('selected', el.dataset.id === selectedId);
     const item = selected();
+    selBox.hidden = !item;
+    if (item) placeSelBox(item);
     if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to move, rotate or resize it · drag the ◯ to rotate, the ◢ to resize · scroll to resize, Shift+scroll to rotate')); return; }
     const tools = [
       h('span', { class: 'hint' }, item.type === 'image' ? 'photo:' : 'text:'),
@@ -300,6 +292,7 @@ export async function mountEditor(root, route, { go }) {
       w: Math.round(asset.w * k), h: Math.round(asset.h * k),
       rot: tilt(),
     };
+    clampToSpread(item);
     selectedId = item.id;
     await mutate(asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
   }
@@ -323,6 +316,7 @@ export async function mountEditor(root, route, { go }) {
     const body = el.querySelector('.text-body');
     const before = clone(spread);
     el.classList.add('editing');
+    selLayer.classList.add('editing');
     body.contentEditable = 'plaintext-only';
     if (body.contentEditable !== 'plaintext-only') body.contentEditable = 'true';
     body.focus();
@@ -331,6 +325,7 @@ export async function mountEditor(root, route, { go }) {
       body.removeEventListener('blur', finish);
       body.contentEditable = 'false';
       el.classList.remove('editing');
+      selLayer.classList.remove('editing');
       const text = body.innerText.replace(/\n$/, '');
       if (text.trim() === '') {
         spread.items = spread.items.filter(i => i.id !== id);
@@ -352,9 +347,10 @@ export async function mountEditor(root, route, { go }) {
   // ---------- pointer: move / rotate / scale ----------
   let gesture = null;
 
-  itemsLayer.addEventListener('pointerdown', (e) => {
+  spreadEl.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    const el = e.target.closest('.item');
+    const handle = e.target.closest('.handle');
+    const el = handle ? elFor(selectedId) : e.target.closest('.item');
     if (!el || el.classList.contains('editing')) return;
     const item = findItem(el.dataset.id);
     if (!item) return;
@@ -362,19 +358,19 @@ export async function mountEditor(root, route, { go }) {
     const wasSelected = selectedId === item.id;
     if (!wasSelected) select(item.id);
     const p = toSpread(e.clientX, e.clientY);
-    const mode = e.target.classList.contains('handle-rot') ? 'rotate'
-      : e.target.classList.contains('handle-scale') ? 'scale' : 'move';
+    const mode = handle?.classList.contains('handle-rot') ? 'rotate'
+      : handle?.classList.contains('handle-scale') ? 'scale' : 'move';
     gesture = {
       mode, el, item, wasSelected, before: clone(spread), start: p, moved: false,
       x0: item.x, y0: item.y, rot0: item.rot, w0: item.w, h0: item.h, size0: item.size,
       a0: Math.atan2(p.y - item.y, p.x - item.x),
       d0: Math.max(1, Math.hypot(p.x - item.x, p.y - item.y)),
     };
-    try { el.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
+    try { (handle ?? el).setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
     el.classList.add('grabbing');
   });
 
-  itemsLayer.addEventListener('pointermove', (e) => {
+  spreadEl.addEventListener('pointermove', (e) => {
     if (!gesture) return;
     const g = gesture, it = g.item;
     const p = toSpread(e.clientX, e.clientY);
@@ -402,11 +398,23 @@ export async function mountEditor(root, route, { go }) {
       if (g.item.type === 'text' && g.wasSelected) editText(g.item.id, false);
       return;
     }
+    // Dragged too far off the page? It slides back until it just hangs off the edge.
+    const caught = g.mode === 'move' && clampToSpread(g.item);
+    if (caught) { settle(g.el); place(g.el, g.item); }
     const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
     await persist(g.before, `${label} ${g.item.type === 'text' ? 'text' : 'a photo'}`);
+    if (caught) status('Whoops, it almost fell off the journal ♡');
   };
-  itemsLayer.addEventListener('pointerup', endGesture);
-  itemsLayer.addEventListener('pointercancel', endGesture);
+  spreadEl.addEventListener('pointerup', endGesture);
+  spreadEl.addEventListener('pointercancel', endGesture);
+
+  /** Animate the next placement with a little bounce. */
+  function settle(el) {
+    for (const x of [el, selBox]) {
+      x.classList.add('settling');
+      setTimeout(() => x.classList.remove('settling'), 450);
+    }
+  }
 
   itemsLayer.addEventListener('dblclick', (e) => {
     const el = e.target.closest('.item-text');
@@ -427,7 +435,7 @@ export async function mountEditor(root, route, { go }) {
   }
 
   stage.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.item') && selectedId) select(null);
+    if (!e.target.closest('.item, .handle') && selectedId) select(null);
   });
 
   // Scroll over the selected item: resize; Shift+scroll: rotate. One undo step per burst.
@@ -578,7 +586,7 @@ from ${a.source}`;
     if (item) {
       const step = e.shiftKey ? 10 : 1;
       const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (nudge) { e.preventDefault(); mutate('Nudged', () => { item.x += nudge[0]; item.y += nudge[1]; }); return; }
+      if (nudge) { e.preventDefault(); mutate('Nudged', () => { item.x += nudge[0]; item.y += nudge[1]; clampToSpread(item); }); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); return; }
       if (e.key === ']') { layer(1); return; }
       if (e.key === '[') { layer(-1); return; }
@@ -616,6 +624,7 @@ from ${a.source}`;
     emptyHint.textContent = settings().text.emptyHint;
     library.querySelector('.lib-title').textContent = settings().text.libraryTitle;
     const keep = selectedId;
+    fit();
     await renderSpread();
     if (keep && findItem(keep)) select(keep);
   }

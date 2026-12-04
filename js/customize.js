@@ -60,6 +60,7 @@ const TABS = [
     ['defaults.tilt', 'How crooked photos land', 'range', 0, 15, '°'],
     ['defaults.ink', 'Ink color for new text', 'color'],
     ['defaults.textSize', 'Size of new text', 'range', 16, 96, 'px'],
+    ['defaults.overhang', 'How far things can hang off the page', 'range', 0, 160, 'px'],
   ] },
 ];
 
