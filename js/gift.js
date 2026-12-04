@@ -4,7 +4,7 @@
 
 import { get, getAll, applyChanges } from './db.js';
 import { toDataURL, pack, unpack } from './backup.js';
-import { getSpreads, coverId } from './journals.js';
+import { getSpreads, coverId, collageId } from './journals.js';
 import { listPosts } from './diary.js';
 import { reloadSettings } from './settings.js';
 import { h, status, uid } from './util.js';
@@ -30,10 +30,12 @@ const fromBase64 = async (text) => new Uint8Array(await (await fetch(`data:appli
 /** One journal with only the pictures and fonts it (and the look) actually uses. */
 async function collect(journal) {
   const cover = await get('spreads', coverId(journal.id));
-  const spreads = [...await getSpreads(journal), ...(cover ? [cover] : [])];
+  const posts = await listPosts();
+  const collages = (await Promise.all(posts.map(p => get('spreads', collageId(p.id))))).filter(Boolean);
+  const spreads = [...await getSpreads(journal), ...(cover ? [cover] : []), ...collages];
   const theme = await get('settings', 'theme');
   const guestbook = await get('settings', 'guestbook');
-  const blog = [await get('settings', 'home'), ...await listPosts()];
+  const blog = [await get('settings', 'home'), ...posts];
   const used = JSON.stringify([journal, spreads, theme, blog]);
   return {
     journals: [journal],

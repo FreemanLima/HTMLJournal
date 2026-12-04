@@ -57,6 +57,13 @@ export function newSpread(journalId) {
   };
 }
 
+// A diary entry can carry one collage page: an ordinary spread under a fixed id,
+// written only once she puts something on it.
+export const collageId = (postId) => `collage-${postId}`;
+export async function getCollage(postId) {
+  return (await get('spreads', collageId(postId))) ?? { ...newSpread('diary'), id: collageId(postId), createdAt: 0 };
+}
+
 export async function listJournals() {
   const all = await getAll('journals');
   return all.sort((a, b) => a.createdAt - b.createdAt);

@@ -689,3 +689,8 @@ textarea {
 .row { display: flex; gap: 4px; align-items: center; }
 .row input { flex: 1; min-width: 0; width: auto; }
 @media (prefers-reduced-motion: reduce) { .blinkie { animation: none; } }
+
+/* ============ diary collages ============ */
+.collage-thumb { position: relative; margin: 8px auto 0; max-width: 100%; overflow: hidden; cursor: var(--cursor-pointer); }
+.spread.collage .page-num, .collage-thumb .page-num { display: none; }
+.collage-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; }

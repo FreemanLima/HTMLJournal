@@ -6,6 +6,8 @@ import { get, getAll } from './db.js';
 import { commit } from './history.js';
 import { richEditor, renderRich } from './rich.js';
 import { animate } from './textfx.js';
+import { collageId } from './journals.js';
+import { spreadThumbnail } from './spreadview.js';
 import { h, uid, clone, status } from './util.js';
 import { play } from './sounds.js';
 
@@ -15,7 +17,10 @@ export const listPosts = async () => (await getAll('settings')).filter(r => r.ki
 
 async function savePost(id, after, label) {
   const before = (await get('settings', id)) ?? null;
-  await commit(label, [{ store: 'settings', key: id, before, after }]);
+  const changes = [{ store: 'settings', key: id, before, after }];
+  const page = after ? null : await get('spreads', collageId(id));    // deleting takes its collage too
+  if (page) changes.push({ store: 'spreads', key: page.id, before: page, after: null });
+  await commit(label, changes);
 }
 
 const when = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
@@ -78,6 +83,25 @@ export function diaryBlock() {
       h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => writeDialog(null, render) }, '✎ write a new entry'))),
     feed);
 
+  async function collage(post) {
+    const page = await get('spreads', collageId(post.id));
+    const open = () => { location.hash = `#/c/${post.id}`; };
+    if (!page) return h('p', { class: 'collage-bar' }, h('button', { class: 'btn small', onclick: open }, '✂ add a collage page'));
+    const width = Math.max(240, Math.min(660, feed.clientWidth - 40));
+    const thumb = await spreadThumbnail(page, 0, width);
+    thumb.classList.add('collage-thumb');
+    Object.assign(thumb, { tabIndex: 0, title: 'Open this collage', onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } });
+    thumb.setAttribute('role', 'button');
+    return h('div', {}, thumb, h('p', { class: 'collage-bar' },
+      h('button', { class: 'btn small', onclick: open }, '✂ edit collage'),
+      h('button', { class: 'btn small', onclick: async () => {
+        if (!confirm('Take the collage off this entry? (You can undo with Ctrl+Z.)')) return;
+        await commit('Removed a collage', [{ store: 'spreads', key: page.id, before: page, after: null }]);
+        play('crumple');
+        render();
+      } }, '× remove collage')));
+  }
+
   async function entry(post) {
     const body = h('div', { class: 'rich post-body' });
     await renderRich(body, post.html);
@@ -95,6 +119,7 @@ export function diaryBlock() {
       h('div', { class: 'window-body' },
         h('p', { class: 'post-meta' }, when(post.at), post.mood && ` · mood: ${post.mood}`),
         body,
+        await collage(post),
         comments(post, render)));
   }
 

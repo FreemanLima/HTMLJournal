@@ -16,6 +16,7 @@ let view = null;
 
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] === 'c' && parts[1]) return { name: 'editor', journalId: 'diary', postId: parts[1], spread: 1 };
   if (parts[0] === 'j' && parts[1]) {
     if (parts[2] === 'map') return { name: 'map', journalId: parts[1] };
     return { name: 'editor', journalId: parts[1], cover: parts[2] === 'cover', spread: Math.max(1, parseInt(parts[2], 10) || 1) };
@@ -31,7 +32,7 @@ export function go(hash) {
 async function route(force = false) {
   const r = parseRoute();
   // Same journal, different spread: let the editor flip pages without remounting.
-  if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId && view.route.cover === r.cover) {
+  if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId && view.route.cover === r.cover && view.route.postId === r.postId) {
     view.route = r;
     await view.showSpread?.(r.spread - 1);
     return;

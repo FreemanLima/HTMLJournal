@@ -1,10 +1,11 @@
 // Spread editor: two pages, a library of scraps, and glue.
 
 import {
-  getJournal, getSpreads, addSpread, deleteSpread, saveSpread,
+  getJournal, getSpreads, getCollage, collageId, addSpread, deleteSpread, saveSpread,
   SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, getCover, sheetWidth, inkOn,
 } from './journals.js';
 import { importFiles, listAssets, assetURL, getAsset } from './assets.js';
+import { get } from './db.js';
 import { PAPERS, isAssetPaper } from './papers.js';
 import { canUndo, canRedo, nextUndoLabel, nextRedoLabel, onHistoryChange } from './history.js';
 import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
@@ -34,10 +35,15 @@ const tapeStyle = { pattern: 'preset:gingham', end: 'torn', h: TAPE_WIDTH, opaci
 const tilt = () => { const t = settings().defaults.tilt; return rand(-t, t); };
 
 export async function mountEditor(root, route, { go }) {
-  let journal = await getJournal(route.journalId);
+  const isCollage = !!route.postId;          // the collage page of a diary entry
+  const post = isCollage ? await get('settings', route.postId) : null;
+  let journal = isCollage
+    ? post && { id: 'diary', title: post.title || 'diary collage', cover: '#ff8fbf', spreadIds: [collageId(post.id)] }
+    : await getJournal(route.journalId);
   if (!journal) { go('#/'); return null; }
   const isCover = !!route.cover;
-  const loadSheets = async () => (isCover ? [await getCover(journal)] : getSpreads(journal));
+  const isSingle = isCover || isCollage;     // one sheet: nothing to flip, add or delete
+  const loadSheets = async () => (isCover ? [await getCover(journal)] : isCollage ? [await getCollage(post.id)] : getSpreads(journal));
   let spreads = await loadSheets();
   const sheetW = sheetWidth(spreads[0]);
   let idx = 0;
@@ -56,6 +62,7 @@ export async function mountEditor(root, route, { go }) {
   sk.el.style.setProperty('--cover', journal.cover);
   const { pageL, pageR, itemsLayer } = sk;
   const spreadEl = sk.el;
+  if (isCollage) spreadEl.classList.add('collage');
   const emptyHint = h('div', { class: 'empty-hint' }, settings().text.emptyHint);
   itemsLayer.before(emptyHint);
   // Selection box + handles live above the items, outside their clip, so they're
@@ -92,12 +99,12 @@ export async function mountEditor(root, route, { go }) {
 
   const toolbar = h('header', { class: 'toolbar window' },
     h('div', { class: 'toolbar-row' },
-      h('button', { class: 'btn', onclick: () => go('#/') }, '⌂ shelf'),
+      h('button', { class: 'btn', onclick: () => go('#/') }, isCollage ? '⌂ back to diary' : '⌂ shelf'),
       h('strong', { class: 'journal-title', style: { '--cover': journal.cover } }, journal.title),
-      h('button', { class: 'btn', title: 'See every page at once', onclick: () => go(`#/j/${journal.id}/map`) }, '❖ map'),
-      h('button', { class: 'btn', onclick: () => go(isCover ? `#/j/${journal.id}` : `#/j/${journal.id}/cover`) }, isCover ? '✎ pages' : '♡ cover'),
+      !isCollage && [h('button', { class: 'btn', title: 'See every page at once', onclick: () => go(`#/j/${journal.id}/map`) }, '❖ map'),
+        h('button', { class: 'btn', onclick: () => go(isCover ? `#/j/${journal.id}` : `#/j/${journal.id}/cover`) }, isCover ? '✎ pages' : '♡ cover')],
       h('span', { class: 'sep' }),
-      !isCover && [prevBtn, navLabel, nextBtn,
+      !isSingle && [prevBtn, navLabel, nextBtn,
         h('button', { class: 'btn', title: 'Add a spread after this one', onclick: onAddSpread }, '+ spread'),
         h('button', { class: 'btn', title: 'Delete this spread', onclick: onDeleteSpread }, '✂ spread')],
       isCover && h('span', { class: 'nav-label' }, 'back · spine · front'),
@@ -173,7 +180,7 @@ export async function mountEditor(root, route, { go }) {
   async function showSpread(i) {
     const next = clamp(i, 0, spreads.length - 1);
     // turn the page only when moving between two spreads that are already showing
-    const dir = spread && !isCover && spreads[next].id !== spread.id ? Math.sign(next - idx) || 1 : 0;
+    const dir = spread && !isSingle && spreads[next].id !== spread.id ? Math.sign(next - idx) || 1 : 0;
     idx = next;
     spread = clone(spreads[idx]);
     selectedId = null;
@@ -185,7 +192,7 @@ export async function mountEditor(root, route, { go }) {
   }
 
   function setHashFor(i) {
-    if (isCover) { showSpread(0); return; }
+    if (isSingle) { showSpread(0); return; }
     const hash = `#/j/${journal.id}/${i + 1}`;
     if (location.hash === hash) showSpread(i);
     else location.hash = hash;
@@ -1136,7 +1143,7 @@ from ${a.source}`;
       if (e.key === 'Escape') { select(null); return; }
       if (e.key === 'Enter' && item.type === 'text') { e.preventDefault(); editText(item.id); return; }
     } else {
-      if (isCover) return;
+      if (isSingle) return;
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') flip(-1);
       if (e.key === 'ArrowRight' || e.key === 'PageDown') flip(1);
     }
@@ -1145,14 +1152,14 @@ from ${a.source}`;
 
   // ---------- after undo/redo ----------
   async function afterHistory(entry) {
-    const j = await getJournal(journal.id);
+    const j = isCollage ? (await get('settings', post.id)) && journal : await getJournal(journal.id);
     if (!j) { go('#/'); return; }
     journal = j;
     sk.el.style.setProperty('--cover', journal.cover);
     spreads = await loadSheets();
     if (!spreads.length) { go('#/'); return; }
     const keepSel = selectedId;
-    const target = !isCover && entry.focus?.spreadId ? journal.spreadIds.indexOf(entry.focus.spreadId) : -1;
+    const target = !isSingle && entry.focus?.spreadId ? journal.spreadIds.indexOf(entry.focus.spreadId) : -1;
     const i = target >= 0 ? target : Math.min(idx, spreads.length - 1);
     if (i !== idx) { setHashFor(i); return; }
     await showSpread(i);
