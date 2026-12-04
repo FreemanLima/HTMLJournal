@@ -27,7 +27,7 @@ First slice works: shelf of journals, spread editor with importing, gluing, movi
 
 ## Where it runs
 
-- Hosted on **GitHub Pages** from this repo: just a link, nothing to install.
+- Hosted on **GitHub Pages** from this repo: just a link, nothing to install. Live at https://freemanlima.github.io/HTMLJournal/ (published from `main`, so every push updates it).
 - Built for **Firefox on a laptop** (works in Chrome too).
 - Journals are saved **in the browser** (IndexedDB) on that device. Use the backup file to keep a safe copy or move journals to another browser/device.
 

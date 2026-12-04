@@ -121,7 +121,7 @@ Answers get moved into **Decisions** below as we go.
 
 | Topic | Decision | Consequence |
 |---|---|---|
-| Hosting | **GitHub Pages** from this repo | She opens a link, nothing to install. Pages on a *private* repo needs GitHub Pro; otherwise make the repo public (only code lives here, never her journals). The Pages site itself is public to anyone with the link. |
+| Hosting | **GitHub Pages** from this repo | She opens a link, nothing to install. Live since 2026-12-04 at https://freemanlima.github.io/HTMLJournal/, published from `main`. The repo is public (only code and notes live here, never her journals). |
 | Main browser | **Firefox** | Everything is built and tested in Firefox first. |
 | Saving | **IndexedDB in her browser + backup file** | Data lives in that browser on that laptop; it does not sync and is not shared with Chrome. The app asks for persistent storage (Firefox shows an "Allow" prompt: she should allow it). Backup file download/load is the safety net and the way to move journals. |
 | Folder auto-save | **Not in the Christmas build** | Saving straight into a OneDrive/Drive folder only works in Chrome/Edge. Possible later as a Chrome-only extra. |
