@@ -298,13 +298,24 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 }
 .selbox[hidden] { display: none; }
 .handle {
-  position: absolute; pointer-events: auto;
-  width: calc(16px * var(--inv)); height: calc(16px * var(--inv));
-  background: #fff; border: calc(2px * var(--inv)) solid var(--accent);
+  position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box;
+  width: calc(20px * var(--inv)); height: calc(20px * var(--inv));
+  background: #fff; border: calc(3px * var(--inv)) solid var(--accent);
 }
-.handle-rot { left: 50%; top: calc(-34px * var(--inv)); transform: translateX(-50%); border-radius: 50%; cursor: alias; }
-.handle-rot::after { content: ''; position: absolute; left: 50%; top: 100%; height: calc(14px * var(--inv)); border-left: calc(2px * var(--inv)) solid var(--accent); }
-.handle-scale { right: calc(-10px * var(--inv)); bottom: calc(-10px * var(--inv)); cursor: nwse-resize; }
+.handle::before { content: ''; position: absolute; inset: calc(-8px * var(--inv)); }   /* bigger target than it looks */
+.handle:hover { background: var(--accent); color: #fff; }
+.handle-rot {
+  left: 50%; top: calc(-48px * var(--inv)); transform: translateX(-50%); border-radius: 50%;
+  width: calc(28px * var(--inv)); height: calc(28px * var(--inv));
+  display: flex; align-items: center; justify-content: center;
+  font: bold calc(17px * var(--inv))/1 Verdana, sans-serif; color: var(--accent); cursor: grab;
+}
+.handle-rot::after { content: ''; position: absolute; left: 50%; top: 100%; height: calc(18px * var(--inv)); border-left: calc(2px * var(--inv)) solid var(--accent); pointer-events: none; }
+.handle-scale { border-radius: calc(5px * var(--inv)); }
+.handle-tl { left: calc(-16px * var(--inv)); top: calc(-16px * var(--inv)); cursor: nwse-resize; }
+.handle-tr { right: calc(-16px * var(--inv)); top: calc(-16px * var(--inv)); cursor: nesw-resize; }
+.handle-bl { left: calc(-16px * var(--inv)); bottom: calc(-16px * var(--inv)); cursor: nesw-resize; }
+.handle-br { right: calc(-16px * var(--inv)); bottom: calc(-16px * var(--inv)); cursor: nwse-resize; }
 
 /* ============ customize window ============ */
 .customize {
@@ -461,3 +472,12 @@ textarea {
   background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 45%, #8c1d52); box-shadow: 1px 3px 3px rgba(0,0,0,.4); }
 
 .backup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px dashed var(--accent); padding-top: 8px; }
+
+/* ============ menu beside the selected piece ============ */
+.float-menu { position: absolute; z-index: 5; display: grid; justify-items: center; gap: 4px; padding: 4px; width: max-content; max-width: calc(100% - 12px); }
+.float-menu[hidden] { display: none; }
+.float-menu.away { visibility: hidden; }
+.float-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; }
+.float-row .btn { display: flex; flex-direction: column; align-items: center; min-width: 42px; padding: 2px 5px; font-size: 10px; line-height: 1.2; }
+.float-row .btn b { font-size: 15px; font-weight: normal; }
+.float-row select { max-width: 170px; }

@@ -21,7 +21,6 @@ const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread uni
 const STICKER_SIZE = 170;
 const PRESET_MIME = 'application/x-journal-sticker';
 const TAPE_MIME = 'application/x-journal-tape';
-const KIND_NAME = { image: 'photo', text: 'text', tape: 'tape' };
 const isStickerKind = (kind) => kind === 'sticker' || kind === 'sticker-preset';
 
 // What the next strip of tape will look like (kept while the app is open).
@@ -53,11 +52,12 @@ export async function mountEditor(root, route, { go }) {
   // Selection box + handles live above the items, outside their clip, so they're
   // always grabbable even when a piece hangs off the page.
   const selBox = h('div', { class: 'selbox', hidden: true },
-    h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }),
-    h('span', { class: 'handle handle-scale', title: 'Drag to resize' }));
+    h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }, '↻'),
+    ['tl', 'tr', 'bl', 'br'].map(c => h('span', { class: `handle handle-scale handle-${c}`, title: 'Drag to resize' })));
   const selLayer = h('div', { class: 'sel-layer' }, selBox);
   spreadEl.append(selLayer);
-  const stage = h('div', { class: 'stage' }, spreadEl);
+  const menu = h('div', { class: 'float-menu window', hidden: true, role: 'toolbar', 'aria-label': 'Selected piece' });
+  const stage = h('div', { class: 'stage' }, spreadEl, menu);
 
   const navLabel = h('span', { class: 'nav-label' });
   const prevBtn = h('button', { class: 'btn', title: 'Previous spread (←)', onclick: () => flip(-1) }, '◀');
@@ -149,6 +149,7 @@ export async function mountEditor(root, route, { go }) {
     spreadEl.style.left = `${(sw - sheetW * scale) / 2}px`;
     spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2}px`;
     spreadEl.style.setProperty('--inv', 1 / scale);
+    if (spread) positionMenu();
   }
 
   function toSpread(clientX, clientY) {
@@ -259,6 +260,7 @@ export async function mountEditor(root, route, { go }) {
     selBox.style.transform = el.style.transform;
     selBox.style.width = `${el.offsetWidth}px`;
     selBox.style.height = `${el.offsetHeight}px`;
+    positionMenu();
   }
 
   const itemEl = itemElement;
@@ -279,39 +281,50 @@ export async function mountEditor(root, route, { go }) {
     selBox.hidden = !item;
     if (item) placeSelBox(item);
     dispenser.sync();
+    menu.hidden = !item || !!armedTape;
     if (armedTape) { selTools.replaceChildren(...tapingTools()); return; }
-    if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to move, rotate or resize it · drag the ◯ to rotate, the ◢ to resize · scroll to resize, Shift+scroll to rotate')); return; }
-    const tools = [
-      h('span', { class: 'hint' }, `${item.sticker ? 'sticker' : KIND_NAME[item.type]}:`),
-      h('button', { class: 'btn small', title: 'Bring forward (])', onclick: () => layer(1) }, '⬆ forward'),
-      h('button', { class: 'btn small', title: 'Send backward ([)', onclick: () => layer(-1) }, '⬇ back'),
-      h('button', { class: 'btn small', title: 'Duplicate (Ctrl+D)', onclick: duplicate }, '⧉ copy'),
-      h('button', { class: 'btn small', title: 'Straighten', onclick: () => mutate('Straightened', () => { item.rot = 0; }) }, '⟂ straighten'),
-      h('button', { class: 'btn small', title: 'Unstick (Delete)', onclick: removeSelected }, '✕ unstick'),
+    if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to pick it up')); return; }
+    selTools.replaceChildren(h('span', { class: 'hint' }, 'drag to move · corners resize · ↻ rotates · scroll resizes, Shift+scroll rotates'));
+    const act = (icon, label, title, onclick) => h('button', { class: 'btn small', title, onclick }, h('b', {}, icon), label);
+    const actions = [
+      item.type === 'text' && act('✎', 'edit', 'Change the words', () => editText(item.id)),
+      item.type === 'image' && act('✂', 'cut', 'Cut a shape out of this photo', () => cutItem(item)),
+      item.type === 'image' && !item.sticker && act('✿', 'sticker', 'Turn it into a sticker with a die-cut border', () => stickerItem(item)),
+      item.type === 'tape' && (item.end ?? 'torn') === 'torn' && act('⌇', 're-tear', 'Tear the ends again', () => mutate('Tore new ends', () => { item.seed += 1; })),
+      act('⬆', 'front', 'Bring forward (])', () => layer(1)),
+      act('⬇', 'back', 'Send backward ([)', () => layer(-1)),
+      act('⧉', 'copy', 'Duplicate (Ctrl+D)', duplicate),
+      act('⟂', 'straight', 'Straighten', () => mutate('Straightened', () => { item.rot = 0; })),
+      act('✕', 'unstick', 'Unstick (Delete)', removeSelected),
     ];
-    if (item.type === 'image') {
-      tools.splice(1, 0,
-        h('button', { class: 'btn small', title: 'Cut a shape out of this photo', onclick: () => cutItem(item) }, '✂ cut out'),
-        !item.sticker && h('button', { class: 'btn small', title: 'Turn it into a sticker with a die-cut border', onclick: () => stickerItem(item) }, '✿ sticker'));
-    }
+    const extras = [];
     if (item.type === 'text') {
-      const fontSel = h('select', { onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
+      const fontSel = h('select', { title: 'Font', onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
         allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
       const color = h('input', { type: 'color', value: item.color, title: 'Ink color',
         onchange: () => mutate('Changed ink color', () => { item.color = color.value; }) });
-      tools.push(h('span', { class: 'sep' }), fontSel, color,
-        h('button', { class: 'btn small', onclick: () => editText(item.id) }, '✎ edit'));
+      extras.push(fontSel, color);
     }
     if (item.type === 'image') {
-      tools.push(h('span', { class: 'sep' }),
-        slider('opacity', 10, 100, Math.round((item.opacity ?? 1) * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed opacity'));
+      extras.push(slider('see-through', 10, 100, Math.round((item.opacity ?? 1) * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed opacity'));
     }
-    if (item.type === 'tape') {
-      tools.push(h('span', { class: 'sep' }),
-        (item.end ?? 'torn') === 'torn' && h('button', { class: 'btn small', title: 'Tear the ends again', onclick: () => mutate('Tore new ends', () => { item.seed += 1; }) }, '⌇ re-tear'),
-        h('span', { class: 'hint' }, 'ends, pattern, width & opacity: tape tab ←'));
-    }
-    selTools.replaceChildren(...tools.filter(Boolean));
+    if (item.type === 'tape') extras.push(h('span', { class: 'hint' }, 'ends, pattern & width: tape tab ←'));
+    menu.replaceChildren(
+      h('div', { class: 'float-row' }, actions.filter(Boolean)),
+      extras.length ? h('div', { class: 'float-row' }, extras) : '');
+    positionMenu();
+  }
+
+  /** Keep the little menu beside the selected piece: under it, or above if there's no room. */
+  function positionMenu() {
+    const el = selectedId ? elFor(selectedId) : null;
+    if (!el || menu.hidden) return;
+    const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const w = menu.offsetWidth, hh = menu.offsetHeight;
+    let top = r.bottom - s.top + 24;
+    if (top + hh > s.height - 6) top = r.top - s.top - hh - 58;     // clear of the rotate knob
+    menu.style.left = `${clamp(r.left - s.left + r.width / 2 - w / 2, 6, Math.max(6, s.width - w - 6))}px`;
+    menu.style.top = `${clamp(top, 6, Math.max(6, s.height - hh - 6))}px`;
   }
 
   /** Toolbar slider that previews while dragging and saves one undo step on release. */
@@ -566,6 +579,7 @@ export async function mountEditor(root, route, { go }) {
     const before = clone(spread);
     el.classList.add('editing');
     selLayer.classList.add('editing');
+    menu.classList.add('away');
     body.contentEditable = 'plaintext-only';
     if (body.contentEditable !== 'plaintext-only') body.contentEditable = 'true';
     body.focus();
@@ -575,6 +589,7 @@ export async function mountEditor(root, route, { go }) {
       body.contentEditable = 'false';
       el.classList.remove('editing');
       selLayer.classList.remove('editing');
+      menu.classList.remove('away');
       const text = body.innerText.replace(/\n$/, '');
       if (text.trim() === '') {
         spread.items = spread.items.filter(i => i.id !== id);
@@ -626,12 +641,14 @@ export async function mountEditor(root, route, { go }) {
     const p = toSpread(e.clientX, e.clientY);
     if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 2) return;
     g.moved = true;
+    menu.classList.add('away');
     if (g.mode === 'move') {
       it.x = g.x0 + (p.x - g.start.x);
       it.y = g.y0 + (p.y - g.start.y);
     } else if (g.mode === 'rotate') {
       let rot = g.rot0 + (Math.atan2(p.y - it.y, p.x - it.x) - g.a0) * 180 / Math.PI;
       if (e.shiftKey) rot = Math.round(rot / 15) * 15;
+      else if (Math.abs(rot - Math.round(rot / 90) * 90) < 3) rot = Math.round(rot / 90) * 90;   // clicks level
       it.rot = Math.round(rot * 10) / 10;
     } else if (it.type === 'tape') {
       // The corner handle stretches length and width separately, along the strip.
@@ -648,7 +665,9 @@ export async function mountEditor(root, route, { go }) {
     if (!gesture) return;
     const g = gesture;
     gesture = null;
+    menu.classList.remove('away');
     g.el.classList.remove('grabbing');
+    positionMenu();
     if (!g.moved) {
       if (g.item.type === 'text' && g.wasSelected) editText(g.item.id, false);
       return;
@@ -667,7 +686,7 @@ export async function mountEditor(root, route, { go }) {
   function settle(el) {
     for (const x of [el, selBox]) {
       x.classList.add('settling');
-      setTimeout(() => x.classList.remove('settling'), 450);
+      setTimeout(() => { x.classList.remove('settling'); positionMenu(); }, 450);
     }
   }
 
@@ -694,7 +713,7 @@ export async function mountEditor(root, route, { go }) {
   }
 
   stage.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.item, .handle') && selectedId) select(null);
+    if (!e.target.closest('.item, .handle, .float-menu') && selectedId) select(null);
   });
 
   // Scroll over the selected item: resize; Shift+scroll: rotate. One undo step per burst.
