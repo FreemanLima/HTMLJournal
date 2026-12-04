@@ -8,6 +8,7 @@ import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
 import { openCustomize } from './customize.js';
 import { initJunkBridge } from './junk.js';
+import { pendingGift, showUnwrap } from './gift.js';
 
 const app = document.getElementById('app');
 let view = null;
@@ -91,5 +92,7 @@ onSettingsChange(() => {
   initSparkles(document.getElementById('sparkle-toggle'));
   document.getElementById('customize-open').addEventListener('click', openCustomize);
   initJunkBridge();
-  route();
+  await route();
+  const gift = await pendingGift();
+  if (gift) showUnwrap(gift, { go });
 })();

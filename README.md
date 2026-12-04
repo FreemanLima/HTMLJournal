@@ -23,7 +23,7 @@ See [docs/VISION.md](docs/VISION.md) for the core idea, goals, and the open desi
 
 ## Status
 
-First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape too (drag to lay it). The map view (every spread on a desk: drag to arrange, scroll to zoom, click to open), a decorable cover, spine and back, and 3D books on the shelf are in. Backup is in too: "save backup" on the shelf puts every journal, picture, font and setting into one file, and "restore backup" brings it back. Paper presets and the guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
+First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape too (drag to lay it). The map view (every spread on a desk: drag to arrange, scroll to zoom, click to open), a decorable cover, spine and back, and 3D books on the shelf are in. Backup is in too: "save backup" on the shelf puts every journal, picture, font and setting into one file, and "restore backup" brings it back. A journal can be wrapped up as a locked present that greets the first visit (see [gift/README.md](gift/README.md)). Doodle pen, photo effects and pockets are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
 
 ## Where it runs
 
@@ -55,6 +55,7 @@ Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so 
 | `js/spreadview.js` | Draws a spread or cover wrap (papers, items, overhang clip) for the editor and previews; `spreadThumbnail()`, `coverFace()`. |
 | `js/map.js` | Map view: cover and spreads laid out on a desk. |
 | `js/backup.js` | Save everything to one file, and restore it. |
+| `js/gift.js` | Wrap a journal as an encrypted present, and the unwrap screen. |
 | `js/editor.js` | Spread editor: library, glue, move/rotate/resize, text, papers. |
 | `js/settings.js` | Her settings: every word, color, font, background and default. Defaults, live preview, undoable saves, CSS variables. |
 | `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |

@@ -2,6 +2,7 @@
 
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
+import { wrapDialog, pendingGift, showUnwrap } from './gift.js';
 import { downloadBackup, readBackup, applyBackup, lastBackupText } from './backup.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
@@ -19,6 +20,8 @@ export async function mountShelf(root, { go }) {
     h('button', { class: 'btn small', title: 'Save every journal, picture and setting into one file', onclick: () => save() }, '⇩ save backup'),
     h('button', { class: 'btn small', title: 'Bring journals back from a backup file', onclick: () => picker.click() }, '⇧ restore backup'),
     lastBackup, picker);
+  pendingGift().then((gift) => gift && backupBar.prepend(
+    h('button', { class: 'btn small primary', onclick: () => showUnwrap(gift, { go }) }, '🎁 open your present')));
 
   async function save() {
     status('Packing up your journals…');
@@ -93,6 +96,7 @@ export async function mountShelf(root, { go }) {
         act('❖', 'Map of every page', () => go(`#/j/${j.id}/map`)),
         act('↻', 'Turn the book around', () => slot.classList.toggle('flipped')),
         act('✎', 'Rename / recolor', () => journalDialog(j)),
+        act('🎁', 'Wrap as a present', () => wrapDialog(j)),
         act('×', 'Delete journal', async () => {
           if (!confirm(`Delete "${j.title}"? (You can undo with Ctrl+Z.)`)) return;
           await deleteJournal(j);

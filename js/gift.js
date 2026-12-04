@@ -1,0 +1,185 @@
+// A journal wrapped up as a present. It travels as gift/present.json next to the
+// site. The site is public, so everything inside is encrypted with a secret phrase
+// (PBKDF2 + AES-GCM); only the optional hint can be read without it.
+
+import { get, getAll, applyChanges } from './db.js';
+import { toDataURL, pack, unpack } from './backup.js';
+import { getSpreads, coverId } from './journals.js';
+import { reloadSettings } from './settings.js';
+import { h, status, uid } from './util.js';
+
+const GIFT_URL = 'gift/present.json';
+const FORMAT = 'htmljournal-gift';
+const ITERATIONS = 600_000;
+export const MIN_SECRET = 12;
+
+/** Capitals and extra spaces don't matter when she types it. */
+const tidySecret = (s) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+
+async function deriveKey(secret, salt, iterations) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(tidySecret(secret)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+const toBase64 = async (bytes) => (await toDataURL(new Blob([bytes]))).split(',')[1];
+const fromBase64 = async (text) => new Uint8Array(await (await fetch(`data:application/octet-stream;base64,${text}`)).arrayBuffer());
+
+/** One journal with only the pictures and fonts it (and the look) actually uses. */
+async function collect(journal) {
+  const cover = await get('spreads', coverId(journal.id));
+  const spreads = [...await getSpreads(journal), ...(cover ? [cover] : [])];
+  const theme = await get('settings', 'theme');
+  const used = JSON.stringify([journal, spreads, theme]);
+  return {
+    journals: [journal],
+    spreads,
+    assets: (await getAll('assets')).filter(a => used.includes(a.id)),
+    fonts: (await getAll('fonts')).filter(f => used.includes(f.id)),
+    settings: theme ? [theme] : [],
+  };
+}
+
+export async function buildGift(journal, { secret, note = '', hint = '' }) {
+  const stores = {};
+  for (const [name, records] of Object.entries(await collect(journal))) stores[name] = await Promise.all(records.map(pack));
+  const plain = new TextEncoder().encode(JSON.stringify({ note, journalId: journal.id, stores }));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(secret, salt, ITERATIONS);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+  return {
+    format: FORMAT, version: 1, id: uid(), hint,
+    iterations: ITERATIONS, salt: await toBase64(salt), iv: await toBase64(iv), data: await toBase64(data),
+  };
+}
+
+/** Decrypt and add the present. Never overwrites anything she already has. */
+export async function openGift(gift, secret) {
+  const key = await deriveKey(secret, await fromBase64(gift.salt), gift.iterations);
+  let plain;
+  try {
+    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: await fromBase64(gift.iv) }, key, await fromBase64(gift.data));
+  } catch {
+    throw new Error("Hmm, that's not the secret ♡");
+  }
+  const { note, journalId, stores } = JSON.parse(new TextDecoder().decode(plain));
+  const changes = [];
+  for (const [store, records] of Object.entries(stores)) {
+    for (const rec of await Promise.all(records.map(unpack))) {
+      if (!(await get(store, rec.id))) changes.push({ store, key: rec.id, after: rec });
+    }
+  }
+  changes.push({ store: 'settings', key: 'gift-opened', after: { id: 'gift-opened', giftId: gift.id } });
+  await applyChanges(changes, 'after');
+  return { note, journalId };
+}
+
+/** The present waiting on this site, or null (none, or already opened here). */
+export async function pendingGift() {
+  try {
+    const res = await fetch(GIFT_URL, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const gift = await res.json();
+    if (gift?.format !== FORMAT) return null;
+    return (await get('settings', 'gift-opened'))?.giftId === gift.id ? null : gift;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- her side: the unwrap screen ----------
+export function showUnwrap(gift, { go }) {
+  if (document.querySelector('.gift-dialog')) return;
+  const input = h('input', { type: 'password', placeholder: 'our secret', autocomplete: 'off', 'aria-label': 'Secret' });
+  const peek = h('input', { type: 'checkbox', onchange: () => { input.type = peek.checked ? 'text' : 'password'; } });
+  const error = h('p', { class: 'gift-error', role: 'alert' });
+  const button = h('button', { class: 'btn primary' }, 'unwrap ✿');
+  const box = h('div', { class: 'present', 'aria-hidden': 'true' }, h('i', { class: 'lid' }), h('i', { class: 'base' }));
+  const form = h('form', { class: 'gift-form' },
+    h('h2', {}, 'you have a present ♡'),
+    gift.hint && h('p', { class: 'hint' }, `hint: ${gift.hint}`),
+    input,
+    h('label', { class: 'tiny' }, peek, 'show what I type'),
+    error,
+    h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'later'), button));
+  const body = h('div', { class: 'window-body' }, box, form);
+  const dlg = h('dialog', { class: 'window dialog gift-dialog' },
+    h('div', { class: 'titlebar' }, h('span', {}, '✿ special delivery ✿')), body);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    button.disabled = true;
+    error.textContent = 'untying the ribbon…';
+    try {
+      const { note, journalId } = await openGift(gift, input.value);
+      box.classList.add('open');
+      await reloadSettings();
+      const open = h('button', { class: 'btn primary', onclick: () => { dlg.close(); go(`#/j/${journalId}`); } }, 'open my journal ✿');
+      form.replaceWith(h('div', { class: 'gift-note' }, note && h('p', {}, note), open));
+      open.focus();
+    } catch (err) {
+      console.warn(err);
+      error.textContent = err.message || "Couldn't open it.";
+      button.disabled = false;
+      box.classList.remove('wiggle');
+      void box.offsetWidth;               // restart the animation
+      box.classList.add('wiggle');
+      input.select();
+    }
+  });
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  input.focus();
+}
+
+// ---------- your side: wrapping ----------
+export function wrapDialog(journal) {
+  const note = h('textarea', { rows: 4, maxlength: 600, placeholder: 'Merry Christmas, love…' });
+  const field = () => h('input', { type: 'password', autocomplete: 'new-password' });
+  const secret = field(), again = field();
+  const peek = h('input', { type: 'checkbox', onchange: () => { for (const i of [secret, again]) i.type = peek.checked ? 'text' : 'password'; } });
+  const hint = h('input', { type: 'text', maxlength: 80 });
+  const error = h('p', { class: 'gift-error', role: 'alert' });
+  const button = h('button', { class: 'btn primary' }, '🎁 wrap it');
+  const form = h('form', { class: 'window-body' },
+    h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it and your current look into a locked file.`),
+    h('label', {}, 'Note she reads after unwrapping', note),
+    h('label', {}, `Secret phrase (at least ${MIN_SECRET} characters)`, secret),
+    h('label', {}, 'Secret phrase again', again),
+    h('label', { class: 'tiny' }, peek, 'show what I type'),
+    h('label', {}, 'Hint (optional, anyone can read it)', hint),
+    error,
+    h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Cancel'), button));
+  const dlg = h('dialog', { class: 'window dialog gift-wrap' },
+    h('div', { class: 'titlebar' }, h('span', {}, 'wrap as a present')), form);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (tidySecret(secret.value).length < MIN_SECRET) { error.textContent = 'Make the secret longer: a whole little phrase is best.'; return; }
+    if (tidySecret(secret.value) !== tidySecret(again.value)) { error.textContent = "The two secrets don't match."; return; }
+    button.disabled = true;
+    error.textContent = 'Wrapping…';
+    try {
+      const gift = await buildGift(journal, { secret: secret.value, note: note.value.trim(), hint: hint.value.trim() });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(gift)], { type: 'application/json' }));
+      const a = h('a', { href: url, download: 'present.json' });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      dlg.close();
+      status('Wrapped ✿ present.json is in your downloads: put it in the gift folder', true);
+    } catch (err) {
+      console.error(err);
+      error.textContent = 'Could not wrap it.';
+      button.disabled = false;
+    }
+  });
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  note.focus();
+}

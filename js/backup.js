@@ -7,20 +7,20 @@ const FORMAT = 'htmljournal-backup';
 const VERSION = 1;
 const LAST_KEY = 'htmljournal-last-backup';
 
-const toDataURL = (blob) => new Promise((resolve, reject) => {
+export const toDataURL = (blob) => new Promise((resolve, reject) => {
   const r = new FileReader();
   r.onload = () => resolve(r.result);
   r.onerror = () => reject(r.error);
   r.readAsDataURL(blob);
 });
 
-async function pack(record) {
+export async function pack(record) {
   const out = {};
   for (const [k, v] of Object.entries(record)) out[k] = v instanceof Blob ? { $blob: await toDataURL(v) } : v;
   return out;
 }
 
-async function unpack(record) {
+export async function unpack(record) {
   const out = {};
   for (const [k, v] of Object.entries(record)) {
     if (typeof v?.$blob !== 'string') { out[k] = v; continue; }
