@@ -694,3 +694,12 @@ textarea {
 .collage-thumb { position: relative; margin: 8px auto 0; max-width: 100%; overflow: hidden; cursor: var(--cursor-pointer); }
 .spread.collage .page-num, .collage-thumb .page-num { display: none; }
 .collage-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; }
+
+/* ============ help & backup reminder ============ */
+.help-dialog { width: min(480px, calc(100vw - 24px)); }
+.help-list { max-height: 56vh; overflow: auto; }
+.help-list summary { cursor: var(--cursor-pointer); color: var(--accent); font-weight: bold; padding: 4px 0; }
+.help-list ul { margin: 4px 0 8px; padding-left: 20px; }
+.help-list li { margin-bottom: 4px; }
+.backup-nudge { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 8px 0; padding: 8px; border: 2px dashed var(--accent); border-radius: 6px; }
+.write-head { flex-wrap: wrap; }

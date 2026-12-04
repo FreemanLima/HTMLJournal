@@ -29,21 +29,31 @@ async function writeDialog(post, done) {
   const draft = post ? clone(post) : { id: `post-${uid()}`, kind: 'post', title: '', mood: '', at: Date.now(), html: '', comments: [] };
   const title = h('input', { type: 'text', maxlength: 80, value: draft.title, placeholder: 'title of this entry', 'aria-label': 'Title' });
   const mood = h('input', { type: 'text', maxlength: 30, value: draft.mood, placeholder: 'mood', 'aria-label': 'Mood', list: 'moods' });
+  const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const date = h('input', { type: 'date', value: day(draft.at), 'aria-label': 'Date of this entry', title: 'Date of this entry' });
+  /** The chosen day, keeping the time of day so entries from one day stay in order. */
+  const chosen = () => {
+    if (!date.value || date.value === day(draft.at)) return draft.at;
+    const [y, m, d] = date.value.split('-').map(Number);
+    const at = new Date(draft.at);
+    at.setFullYear(y, m - 1, d);
+    return at.getTime();
+  };
   const editor = await richEditor(draft.html);
   const start = editor.html();
-  const dirty = () => editor.html() !== start || title.value !== draft.title || mood.value !== draft.mood;
+  const dirty = () => editor.html() !== start || title.value !== draft.title || mood.value !== draft.mood || chosen() !== draft.at;
   const leave = () => { if (!dirty() || confirm('Throw away what you just wrote?')) dlg.close(); };
   const dlg = h('dialog', { class: 'window dialog write-dialog' },
     h('div', { class: 'titlebar' }, h('span', {}, post ? '✎ edit entry' : '✎ dear diary…')),
     h('div', { class: 'window-body' },
-      h('div', { class: 'write-head' }, title, mood, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m })))),
+      h('div', { class: 'write-head' }, title, date, mood, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m })))),
       editor.el,
       h('div', { class: 'dialog-buttons' },
         h('button', { type: 'button', class: 'btn', onclick: leave }, 'Cancel'),
         h('button', { type: 'button', class: 'btn primary', onclick: async () => {
           const html = editor.html();
           if (!title.value.trim() && !editor.area.textContent.trim() && !html.includes('<img')) { editor.area.focus(); return; }
-          await savePost(draft.id, { ...draft, title: title.value.trim(), mood: mood.value.trim(), html }, post ? 'Edited a diary entry' : 'Wrote a diary entry');
+          await savePost(draft.id, { ...draft, at: chosen(), title: title.value.trim(), mood: mood.value.trim(), html }, post ? 'Edited a diary entry' : 'Wrote a diary entry');
           dlg.close();
           play('page');
           status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿');

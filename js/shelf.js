@@ -3,8 +3,8 @@
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
 import { openGuestbook } from './guestbook.js';
-import { wrapDialog, pendingGift, showUnwrap } from './gift.js';
-import { downloadBackup, readBackup, applyBackup, lastBackupText } from './backup.js';
+import { wrapDialog, pendingGift, showUnwrap, giftUsed } from './gift.js';
+import { downloadBackup, readBackup, applyBackup, lastBackupText, backupNudge, snoozeNudge } from './backup.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
 import { settings } from './settings.js';
@@ -25,11 +25,17 @@ export async function mountShelf(root, { go }) {
   pendingGift().then((gift) => gift && backupBar.prepend(
     h('button', { class: 'btn small primary', onclick: () => showUnwrap(gift, { go }) }, '🎁 open your present')));
 
+  const reminder = backupNudge();
+  const nudge = reminder && h('div', { class: 'backup-nudge', role: 'status' }, h('span', {}, reminder),
+    h('button', { class: 'btn small primary', onclick: () => save() }, '⇩ save one now'),
+    h('button', { class: 'btn small', onclick: () => { snoozeNudge(); nudge.remove(); } }, 'later'));
+
   async function save() {
     status('Packing up your journals…');
     try {
       await downloadBackup();
       lastBackup.textContent = lastBackupText();
+      if (nudge) nudge.remove();
       status('Backup saved to your downloads ✿');
     } catch (err) {
       console.error(err);
@@ -64,6 +70,7 @@ export async function mountShelf(root, { go }) {
     h('div', { class: 'window-body' },
       t.marquee && h('div', { class: 'marquee' }, h('span', {}, t.marquee)),
       shelf,
+      nudge,
       t.tip && h('p', { class: 'hint' }, t.tip),
       backupBar,
     ),
@@ -72,14 +79,15 @@ export async function mountShelf(root, { go }) {
 
   async function render() {
     const journals = await listJournals();
+    const used = await giftUsed();
     shelf.replaceChildren(
-      ...await Promise.all(journals.map(bookEl)),
+      ...await Promise.all(journals.map(j => bookEl(j, used))),
       h('button', { class: 'book book-new', title: 'Start a new journal', onclick: () => journalDialog() },
         h('span', {}, '+'), h('small', {}, 'new journal')),
     );
   }
 
-  async function bookEl(j) {
+  async function bookEl(j, used) {
     const cover = await getCover(j);
     const [front, spine, back] = await Promise.all(['front', 'spine', 'back'].map(p => coverFace(cover, j.cover, p, BOOK_H)));
     const box = h('div', { class: 'book3d', style: { '--cover': j.cover, '--h': `${BOOK_H}px` } },
@@ -98,7 +106,7 @@ export async function mountShelf(root, { go }) {
         act('❖', 'Map of every page', () => go(`#/j/${j.id}/map`)),
         act('↻', 'Turn the book around', () => slot.classList.toggle('flipped')),
         act('✎', 'Rename / recolor', () => journalDialog(j)),
-        act('🎁', 'Wrap as a present', () => wrapDialog(j)),
+        !used && act('🎁', 'Wrap as a present', () => wrapDialog(j)),
         act('×', 'Delete journal', async () => {
           if (!confirm(`Delete "${j.title}"? (You can undo with Ctrl+Z.)`)) return;
           await deleteJournal(j);

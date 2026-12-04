@@ -1,0 +1,45 @@
+// "How do I…?" A short guide that is always one button away.
+
+import { h } from './util.js';
+
+const TOPICS = [
+  ['✿ your home page', [
+    'Side windows: “+ add window” makes a new one, ✎ changes it, × removes it.',
+    'Drag a side window by its title bar to move it. The shelf and diary stay in the middle.',
+  ]],
+  ['✎ your diary', [
+    '“write a new entry” opens a page with bold, fonts, colors, pictures, moving effects and little symbols.',
+    'Highlight words first, then pick an effect. You can give an entry any date.',
+    'Under an entry you can add a collage page, or leave a comment.',
+  ]],
+  ['❀ your journals', [
+    'Click a book to open it. Hover over it to decorate the cover, see the map, rename or delete it.',
+    'In a journal, drag pictures from the scrap box. Corners resize, ↻ rotates.',
+    'Copied a picture on another site? Press Ctrl+V inside a journal.',
+  ]],
+  ['↶ oops', [
+    'Ctrl+Z undoes and Ctrl+Y redoes, until you close or reload the page.',
+  ]],
+  ['⇩ keeping it safe', [
+    'Everything lives in this browser, on this computer. Another browser starts empty.',
+    'Press “save backup” on the shelf now and then, and keep the file somewhere safe.',
+    '“restore backup” brings it all back, here or in another browser.',
+    'Don’t let the browser delete site data when it closes, and don’t use a private window.',
+  ]],
+  ['✧ make it yours', [
+    '“customize” at the bottom changes words, colors, fonts, background and cursor.',
+  ]],
+];
+
+export function openHelp() {
+  if (document.querySelector('.help-dialog')) return;
+  const dlg = h('dialog', { class: 'window dialog help-dialog' },
+    h('div', { class: 'titlebar' }, h('span', {}, '✿ how do i…? ✿')),
+    h('div', { class: 'window-body' },
+      h('div', { class: 'help-list' }, TOPICS.map(([title, lines], i) =>
+        h('details', { open: i === 0 }, h('summary', {}, title), h('ul', {}, lines.map(l => h('li', {}, l)))))),
+      h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn primary', onclick: () => dlg.close() }, 'got it ♡'))));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}

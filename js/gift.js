@@ -81,14 +81,18 @@ export async function openGift(gift, secret) {
   return { note, journalId };
 }
 
-/** The present waiting on this site, or null (none, or already opened here). */
+/** A present is one and done: once opened here, wrapping and unwrapping are gone for good. */
+export const giftUsed = async () => !!(await get('settings', 'gift-opened'));
+
+/** The present waiting on this site, or null. */
 export async function pendingGift() {
   try {
+    if (await giftUsed()) return null;
     const res = await fetch(GIFT_URL, { cache: 'no-cache' });
     if (!res.ok) return null;
     const gift = await res.json();
     if (gift?.format !== FORMAT) return null;
-    return (await get('settings', 'gift-opened'))?.giftId === gift.id ? null : gift;
+    return gift;
   } catch {
     return null;
   }

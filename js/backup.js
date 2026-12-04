@@ -6,6 +6,9 @@ import { STORES, getAll, applyChanges } from './db.js';
 const FORMAT = 'htmljournal-backup';
 const VERSION = 1;
 const LAST_KEY = 'htmljournal-last-backup';
+const SINCE_KEY = 'htmljournal-first-visit';
+const LATER_KEY = 'htmljournal-backup-later';
+const NUDGE_DAYS = 14, LATER_DAYS = 3;
 
 export const toDataURL = (blob) => new Promise((resolve, reject) => {
   const r = new FileReader();
@@ -88,6 +91,24 @@ export async function downloadBackup() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* reminder only */ }
+}
+
+/** A gentle reminder when it has been a while, or null. */
+export function backupNudge(now = Date.now()) {
+  try {
+    const last = Number(localStorage.getItem(LAST_KEY)) || 0;
+    let since = last || Number(localStorage.getItem(SINCE_KEY)) || 0;
+    if (!since) localStorage.setItem(SINCE_KEY, String(since = now));
+    const days = Math.floor((now - since) / 86_400_000);
+    if (days < NUDGE_DAYS || now < (Number(localStorage.getItem(LATER_KEY)) || 0)) return null;
+    return last ? `it's been ${days} days since your last backup ♡` : "you haven't saved a backup yet ♡";
+  } catch {
+    return null;
+  }
+}
+
+export function snoozeNudge() {
+  try { localStorage.setItem(LATER_KEY, String(Date.now() + LATER_DAYS * 86_400_000)); } catch { /* reminder only */ }
 }
 
 /** "last backup: …" for the shelf. */

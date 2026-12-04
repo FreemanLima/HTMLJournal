@@ -7,6 +7,7 @@ import { mountMap } from './map.js';
 import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
 import { openCustomize } from './customize.js';
+import { openHelp } from './help.js';
 import { initJunkBridge } from './junk.js';
 import { initSounds } from './sounds.js';
 import { pendingGift, showUnwrap } from './gift.js';
@@ -118,6 +119,7 @@ navigator.serviceWorker?.register('sw.js').catch((err) => console.warn('No updat
   initSparkles(document.getElementById('sparkle-toggle'));
   initSounds(document.getElementById('sound-toggle'));
   document.getElementById('customize-open').addEventListener('click', openCustomize);
+  document.getElementById('help-open').addEventListener('click', openHelp);
   initJunkBridge();
   await route();
   const gift = await pendingGift();

@@ -19,7 +19,8 @@ Rules:
 
 - **Never write the secret in this repo**, in a commit message or in the hint.
 - The repo is public and keeps old versions, so use a long phrase from the start.
-- Changed the journal? Wrap it again and replace the file. Someone who already
-  opened an earlier one gets the present again, but nothing they have is overwritten,
-  so a journal they already received stays as it is.
+- Changed the journal before the day? Wrap it again and replace the file.
+- A present is one and done. In the browser where it is opened, the 🎁 button and
+  the present screen disappear for good. So rehearse in a separate browser profile,
+  never in the one you decorate in or the one she will use.
 - To remove the present, delete `present.json` and push.
