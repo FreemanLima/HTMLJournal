@@ -207,6 +207,30 @@ Done (2026-12-04): **more papers** (11 new, including Christmas ones) and the **
 
 Before December 24: rehearse in Firefox (editing, backup, present unwrap on the live site) and decorate her journal.
 
+### Personal blog home (grill round 5, 2026-12-04)
+
+The home page becomes her own old-web site, in the same pink window style.
+
+| Topic | Decision |
+|---|---|
+| Place | The home page: journal shelf as the center window, side columns around it, diary below. |
+| Layout | Three columns that snap. Drag a window by its title bar; add or remove any window. |
+| Windows | About me; pictures and blinkies; dates (mini calendar, countdowns); favorites and music; blank text; blank picture. |
+| Music | Paste a Spotify or YouTube link to show their player. |
+| Writing | Toolbar editor, with the option to attach a journal-style collage page. |
+| Text effects | Basics (bold, italic, fonts, colors, sizes, alignment, highlighter); animated (glitter, rainbow, wavy, blinking, shaking, scrolling); symbol and kaomoji picker. Pictures can be put in entries. |
+| Diary | Blog feed, newest first, each entry a window with date and mood; comments under entries. |
+| First visit | Decorated by the giver; travels inside the wrapped present. |
+
+Build order:
+
+1. Columns and windows: add, remove, drag; about me, text and picture windows.
+2. Diary: toolbar editor, pictures, feed, comments.
+3. Text effects and symbol picker.
+4. Dates, favorites and music, blinkies.
+5. Collage entries.
+6. Blog in backups and the wrapped present (check at every step).
+
 ### Gift updates (January 2027 onward)
 
 - Halftone photo filter
