@@ -197,14 +197,15 @@ Done (2026-12-04): **gift unwrap**: "wrap as a present" on a journal saves a fil
 
 Done (2026-12-04): **doodle pen**: pen, highlighter, stitches and dots in pink inks or any color; one pen session makes one piece that moves, resizes and layers like the rest.
 
+Done (2026-12-04): **photo effects**: polaroid, white edge, torn paper and postage stamp frames; sepia, faded, black and white, rosy and grainy film looks.
+
 Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
 
-1. **Photo effects:** polaroid frames, torn edges, sepia, grain, faded film.
-2. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
-3. **Page-turn animation.**
-4. **Little sounds:** paper, tape, sticker, with a mute switch.
-5. **More papers.**
-6. **Guestbook.**
+1. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
+2. **Page-turn animation.**
+3. **Little sounds:** paper, tape, sticker, with a mute switch.
+4. **More papers.**
+5. **Guestbook.**
 
 ### Gift updates (January 2027 onward)
 

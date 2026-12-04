@@ -12,6 +12,7 @@ import { isAssetPaper } from './papers.js';
 import { settings } from './settings.js';
 import { styleTape, setTapeImage } from './tape.js';
 import { doodleSVG } from './doodle.js';
+import { styleImage } from './effects.js';
 import { h, clamp } from './util.js';
 
 export const overhang = () => settings().defaults.overhang ?? 40;
@@ -46,7 +47,7 @@ export function placeItem(el, item) {
   el.style.width = `${item.w}px`;
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
-    el.firstElementChild.style.opacity = item.opacity ?? 1;
+    styleImage(el, item);
   } else if (item.type === 'doodle') {
     el.style.height = `${item.h}px`;
     el.firstElementChild.style.opacity = item.opacity ?? 1;
@@ -63,7 +64,12 @@ export function placeItem(el, item) {
 
 export async function itemElement(item) {
   const el = h('div', { class: `item item-${item.type}${item.sticker ? ' sticker' : ''}`, dataset: { id: item.id } });
-  if (item.type === 'image') el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
+  if (item.type === 'image') {
+    const url = await assetURL(item.assetId);
+    const grain = h('span', { class: 'grain', hidden: true });
+    grain.style.maskImage = `url("${url}")`;    // grain only where the picture is, not its cut-away parts
+    el.append(h('div', { class: 'photo' }, h('img', { src: url, alt: '', draggable: 'false' }), grain));
+  }
   else if (item.type === 'doodle') el.append(doodleSVG(item));
   else if (item.type === 'tape') {
     const body = h('div', { class: 'tape-body' });

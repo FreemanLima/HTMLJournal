@@ -14,6 +14,7 @@ import { openCutTool } from './cut.js';
 import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, ENDS, newTape, tapeSource, styleTape, tapeClip } from './tape.js';
 import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
 import { PENS, INKS, canExtend, spreadStrokes, doodleFrom, ghostStroke } from './doodle.js';
+import { FRAMES, EFFECTS, bareSize, setFrame } from './effects.js';
 import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
@@ -305,6 +306,18 @@ export async function mountEditor(root, route, { go }) {
       act('✕', 'unstick', 'Unstick (Delete)', removeSelected),
     ];
     const extras = [];
+    if (item.type === 'image') {
+      const choose = (title, none, options, value, apply) => {
+        const sel = h('select', { title, 'aria-label': title, onchange: () => apply(sel.value) },
+          h('option', { value: '' }, none),
+          Object.entries(options).map(([key, o]) => h('option', { value: key, selected: key === value }, o.label)));
+        return sel;
+      };
+      if (!item.sticker) extras.push(choose('Frame', 'no frame', FRAMES, item.frame, (v) => mutate('Changed frame', () => { setFrame(item, v); })));
+      extras.push(choose('Photo effect', 'no effect', EFFECTS, item.effect, (v) => mutate('Changed effect', () => {
+        if (v) item.effect = v; else delete item.effect;
+      })));
+    }
     if (item.type === 'text') {
       const fontSel = h('select', { title: 'Font', onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
         allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
@@ -978,8 +991,9 @@ from ${a.source}`;
     if (!res) return;
     renderLibrary();
     if (!(replace ?? res.replace)) return;
-    const f = item.w / (source.w * res.k);   // page units per baked pixel
+    const f = bareSize(item).w / (source.w * res.k);   // page units per baked pixel
     await mutate('Made it a sticker', () => {
+      delete item.frame;                    // a sticker has its own border
       item.assetId = res.asset.id;
       item.sticker = true;
       item.w = Math.round(res.asset.w * f);
@@ -1007,12 +1021,14 @@ from ${a.source}`;
       return;
     }
     const { box, srcW, srcH } = res;
-    const sx = item.w / srcW, sy = item.h / srcH;
+    const bare = bareSize(item);
+    const sx = bare.w / srcW, sy = bare.h / srcH;
     // offset of the piece's center from the photo's center, rotated with the photo
     const dx = (box.x + box.w / 2 - srcW / 2) * sx;
     const dy = (box.y + box.h / 2 - srcH / 2) * sy;
     const a = item.rot * Math.PI / 180;
     await mutate('Cut out a piece', () => {
+      delete item.frame;
       item.assetId = res.asset.id;
       item.x += dx * Math.cos(a) - dy * Math.sin(a);
       item.y += dx * Math.sin(a) + dy * Math.cos(a);

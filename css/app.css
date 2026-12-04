@@ -283,7 +283,7 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 .items { position: absolute; inset: 0; z-index: 2; clip-path: inset(calc(-1px * var(--overhang))); }
 .item { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; user-select: none; }
 .item.grabbing { cursor: grabbing; }
-.item-image img { width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(1px 3px 2px rgba(0,0,0,.35)); }
+.item-image img { width: 100%; height: 100%; display: block; pointer-events: none; object-fit: cover; filter: var(--fx, brightness(1)) drop-shadow(1px 3px 2px rgba(0,0,0,.35)); }
 .item-text .text-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.15; padding: 2px 4px; outline: none; }
 .item-text.editing { cursor: text; user-select: text; }
 .item-text.editing .text-body { background: rgba(255,255,255,.55); cursor: text; }
@@ -406,7 +406,7 @@ textarea {
 }
 .sticker-canvas { max-width: 100%; max-height: 100%; filter: drop-shadow(1px 3px 3px rgba(0,0,0,.3)); }
 .sticker-dialog .swatch { width: 22px; height: 22px; }
-.item-image.sticker img { filter: drop-shadow(0 1px 1px rgba(60,20,40,.35)) drop-shadow(1px 4px 4px rgba(60,20,40,.18)); }
+.item-image.sticker img { filter: var(--fx, brightness(1)) drop-shadow(0 1px 1px rgba(60,20,40,.35)) drop-shadow(1px 4px 4px rgba(60,20,40,.18)); }
 .lib-section { grid-column: 1 / -1; margin: 6px 0 0; font: 600 13px var(--title-font); color: var(--accent); }
 .lib-section:first-child { margin-top: 0; }
 .lib-tile.preset { background: transparent; }
@@ -514,3 +514,11 @@ textarea {
 .stage.doodling { touch-action: none; }
 .ink-swatch { width: 20px; height: 20px; }
 .btn.small.on { background: color-mix(in srgb, var(--accent) 25%, var(--win)); }
+
+/* ============ photo effects ============ */
+.photo { position: relative; width: 100%; height: 100%; box-sizing: border-box; }
+.item-image.framed { filter: drop-shadow(1px 3px 3px rgba(0,0,0,.35)); }
+.item-image.framed .photo { background-color: #fffdf8; background-image: var(--grain); }
+.item-image.framed img { filter: var(--fx, none); }
+.photo .grain { position: absolute; pointer-events: none; mix-blend-mode: multiply; background-image: var(--grain), var(--grain), var(--grain); background-position: 0 0, 61px 37px, 23px 97px; mask-size: 100% 100%; }
+.photo .grain[hidden] { display: none; }
