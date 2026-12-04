@@ -39,7 +39,13 @@ Normal Firefox only keeps add-ons that Mozilla has signed. For a private add-on 
    npx web-ext sign --source-dir extension --channel unlisted --api-key YOUR_KEY --api-secret YOUR_SECRET
    ```
 
-   (Or upload a zip of the `extension` folder at addons.mozilla.org → *Submit a New Add-on* → *On your own*.)
+   Or upload by hand. Build the zip with:
+
+   ```powershell
+   python tools/pack-extension.py
+   ```
+
+   Then upload `web-ext-artifacts/junk-jar-<version>.zip` at addons.mozilla.org → *Submit a New Add-on* → *On your own*. Don't zip the `extension` folder itself: `manifest.json` must be at the top of the zip.
 4. The signed file lands in `web-ext-artifacts/`. Open it in her Firefox (drag it into the window) and click **Add**.
 5. For a new version: bump `version` in `manifest.json` and sign again.
 
