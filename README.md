@@ -23,7 +23,7 @@ See [docs/VISION.md](docs/VISION.md) for the core idea, goals, and the open desi
 
 ## Status
 
-Early design. Nothing to run yet. First build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
+First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, and full undo/redo. Tape, stickers, map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
 
 ## Where it runs
 
@@ -33,4 +33,24 @@ Early design. Nothing to run yet. First build targets Christmas 2026; see the ro
 
 ## Running locally
 
-_To be written once the first prototype exists._
+The app uses ES modules, so it needs to be served over http (opening `index.html` directly won't work):
+
+```powershell
+python tools/serve.py
+```
+
+Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so edits show up on reload.
+
+## Code map
+
+| File | What it does |
+|---|---|
+| `index.html`, `css/app.css` | Page shell and the old-web skin (windows, bevels, papers, shelf, editor). |
+| `js/main.js` | Routing (`#/` shelf, `#/j/<id>/<spread>` editor) and global Ctrl+Z / Ctrl+Y. |
+| `js/db.js` | IndexedDB wrapper: `journals`, `spreads`, `assets` stores. |
+| `js/history.js` | Undo/redo: every action is a list of record changes (before/after). |
+| `js/journals.js` | Journal and spread data model and operations. |
+| `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
+| `js/shelf.js` | Home screen: shelf of journals, new/rename/delete. |
+| `js/editor.js` | Spread editor: library, glue, move/rotate/resize, text, papers. |
+| `js/sparkle.js` | Sparkle cursor trail. |

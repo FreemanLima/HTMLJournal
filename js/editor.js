@@ -1,0 +1,563 @@
+// Spread editor: two pages, a library of scraps, and glue.
+
+import {
+  getJournal, getSpreads, addSpread, deleteSpread, saveSpread,
+  SPREAD_W, SPREAD_H, PAGE_W,
+} from './journals.js';
+import { importFiles, listAssets, assetURL, getAsset } from './assets.js';
+import { PAPERS, isAssetPaper } from './papers.js';
+import { canUndo, canRedo, nextUndoLabel, nextRedoLabel, onHistoryChange } from './history.js';
+import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
+
+const ASSET_MIME = 'application/x-journal-asset';
+const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread units
+
+export const FONTS = [
+  { key: 'caveat',  label: 'Handwriting', css: "'Caveat', cursive" },
+  { key: 'special', label: 'Typewriter',  css: "'Special Elite', 'Courier New', monospace" },
+  { key: 'gaegu',   label: 'Cute',        css: "'Gaegu', cursive" },
+  { key: 'pixel',   label: 'Pixel',       css: "'Pixelify Sans', monospace" },
+  { key: 'comic',   label: 'Comic Sans',  css: "'Comic Sans MS', 'Comic Neue', cursive" },
+  { key: 'times',   label: 'Times',       css: "'Times New Roman', Times, serif" },
+];
+const fontCSS = (key) => (FONTS.find(f => f.key === key) ?? FONTS[0]).css;
+
+export async function mountEditor(root, route, { go }) {
+  let journal = await getJournal(route.journalId);
+  if (!journal) { go('#/'); return null; }
+  let spreads = await getSpreads(journal);
+  let idx = 0;
+  let spread = null;          // working copy of the current spread
+  let selectedId = null;
+  let scale = 1;
+  let libraryKind = 'photo';
+
+  // ---------- DOM ----------
+  const pageL = h('div', { class: 'page left' }, h('span', { class: 'page-num' }));
+  const pageR = h('div', { class: 'page right' }, h('span', { class: 'page-num' }));
+  const itemsLayer = h('div', { class: 'items' });
+  const emptyHint = h('div', { class: 'empty-hint' }, 'drag photos here ✿ or click one in your scrap box');
+  const spreadEl = h('div', { class: 'spread', style: { width: `${SPREAD_W}px`, height: `${SPREAD_H}px` } },
+    pageL, pageR, h('div', { class: 'spine' }), emptyHint, itemsLayer);
+  const stage = h('div', { class: 'stage' }, spreadEl);
+
+  const navLabel = h('span', { class: 'nav-label' });
+  const prevBtn = h('button', { class: 'btn', title: 'Previous spread (←)', onclick: () => flip(-1) }, '◀');
+  const nextBtn = h('button', { class: 'btn', title: 'Next spread (→)', onclick: () => flip(1) }, '▶');
+  const undoBtn = h('button', { class: 'btn', onclick: () => dispatchEvent(new Event('journal:undo')) }, '↶ undo');
+  const redoBtn = h('button', { class: 'btn', onclick: () => dispatchEvent(new Event('journal:redo')) }, '↷ redo');
+
+  const paperSelect = (side) => {
+    const sel = h('select', { title: `${side} page paper`, onchange: () => setPaper(side, sel.value) },
+      PAPERS.map(p => h('option', { value: p.key }, p.label)),
+      h('option', { value: '__asset', disabled: true, hidden: true }, 'my texture'));
+    return sel;
+  };
+  const paperL = paperSelect('left');
+  const paperR = paperSelect('right');
+
+  const selTools = h('div', { class: 'sel-tools' });
+
+  const toolbar = h('header', { class: 'toolbar window' },
+    h('div', { class: 'toolbar-row' },
+      h('button', { class: 'btn', onclick: () => go('#/') }, '⌂ shelf'),
+      h('strong', { class: 'journal-title', style: { '--cover': journal.cover } }, journal.title),
+      h('span', { class: 'sep' }),
+      prevBtn, navLabel, nextBtn,
+      h('button', { class: 'btn', title: 'Add a spread after this one', onclick: onAddSpread }, '+ spread'),
+      h('button', { class: 'btn', title: 'Delete this spread', onclick: onDeleteSpread }, '✂ spread'),
+      h('span', { class: 'sep' }),
+      undoBtn, redoBtn,
+      h('span', { class: 'sep' }),
+      h('button', { class: 'btn', onclick: addText }, '✎ text'),
+      h('label', { class: 'paper-pick' }, 'paper', paperL, paperR),
+    ),
+    selTools,
+  );
+
+  const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true,
+    onchange: async () => { await doImport([...fileInput.files], libraryKind); fileInput.value = ''; } });
+  const libGrid = h('div', { class: 'lib-grid' });
+  const tabBtn = (kind, label) => h('button', { class: 'tab', dataset: { kind }, onclick: () => { libraryKind = kind; renderLibrary(); } }, label);
+  const library = h('aside', { class: 'library window' },
+    h('div', { class: 'titlebar' }, h('span', {}, '✂ scrap box')),
+    h('div', { class: 'window-body' },
+      h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures')),
+      h('button', { class: 'btn import-btn', onclick: () => fileInput.click() }, '⇪ import…'),
+      fileInput,
+      libGrid,
+      h('p', { class: 'hint lib-hint' }),
+    ),
+  );
+
+  const view = h('main', { class: 'editor-view' }, toolbar, library, stage);
+  root.append(view);
+
+  // ---------- layout / scaling ----------
+  const ro = new ResizeObserver(fit);
+  ro.observe(stage);
+  function fit() {
+    const pad = 36;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    scale = Math.max(0.1, Math.min((sw - pad * 2) / SPREAD_W, (sh - pad * 2) / SPREAD_H));
+    spreadEl.style.transform = `scale(${scale})`;
+    spreadEl.style.left = `${(sw - SPREAD_W * scale) / 2}px`;
+    spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2}px`;
+    spreadEl.style.setProperty('--inv', 1 / scale);
+  }
+
+  function toSpread(clientX, clientY) {
+    const r = spreadEl.getBoundingClientRect();
+    return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
+  }
+
+  // ---------- spreads ----------
+  async function showSpread(i) {
+    idx = clamp(i, 0, spreads.length - 1);
+    spread = clone(spreads[idx]);
+    selectedId = null;
+    await renderSpread();
+    updateNav();
+  }
+
+  function setHashFor(i) {
+    const hash = `#/j/${journal.id}/${i + 1}`;
+    if (location.hash === hash) showSpread(i);
+    else location.hash = hash;
+  }
+
+  function flip(d) {
+    const i = idx + d;
+    if (i < 0 || i >= spreads.length) return;
+    setHashFor(i);
+  }
+
+  function updateNav() {
+    navLabel.textContent = `spread ${idx + 1} / ${spreads.length}`;
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === spreads.length - 1;
+    undoBtn.disabled = !canUndo();
+    redoBtn.disabled = !canRedo();
+    undoBtn.title = canUndo() ? `Undo: ${nextUndoLabel()} (Ctrl+Z)` : 'Nothing to undo';
+    redoBtn.title = canRedo() ? `Redo: ${nextRedoLabel()} (Ctrl+Y)` : 'Nothing to redo';
+  }
+  const offHistory = onHistoryChange(updateNav);
+
+  async function onAddSpread() {
+    const res = await addSpread(journal, idx);
+    journal = res.journal;
+    spreads.splice(idx + 1, 0, res.spread);
+    status('Added a new spread ✿');
+    setHashFor(idx + 1);
+  }
+
+  async function onDeleteSpread() {
+    if (spreads.length === 1) { status('A journal needs at least one spread'); return; }
+    if (spread.items.length && !confirm('Delete this spread and everything glued on it? (Ctrl+Z undoes it.)')) return;
+    journal = await deleteSpread(journal, spreads[idx]);
+    spreads.splice(idx, 1);
+    status('Deleted the spread (Ctrl+Z to undo)');
+    setHashFor(Math.min(idx, spreads.length - 1));
+  }
+
+  /** Save the working spread as one undoable step. */
+  async function persist(before, label) {
+    const saved = await saveSpread(before, clone(spread), label);
+    spreads[idx] = clone(spread);
+    if (saved) status(label);
+  }
+
+  /** Run a mutation on the working spread and save it. */
+  async function mutate(label, fn) {
+    const before = clone(spread);
+    fn(spread);
+    await renderSpread();
+    await persist(before, label);
+  }
+
+  // ---------- papers ----------
+  async function applyPaper(pageEl, select, paper) {
+    pageEl.className = `page ${pageEl === pageL ? 'left' : 'right'}`;
+    pageEl.style.backgroundImage = '';
+    if (isAssetPaper(paper)) {
+      pageEl.classList.add('paper-asset');
+      pageEl.style.backgroundImage = `url("${await assetURL(paper.slice(6))}")`;
+      select.value = '__asset';
+    } else {
+      pageEl.classList.add(`paper-${paper}`);
+      select.value = paper;
+    }
+  }
+
+  function setPaper(side, paper) {
+    return mutate(`Changed ${side} paper`, s => { s.papers[side] = paper; });
+  }
+
+  // ---------- rendering ----------
+  async function renderSpread() {
+    await Promise.all([
+      applyPaper(pageL, paperL, spread.papers.left),
+      applyPaper(pageR, paperR, spread.papers.right),
+    ]);
+    pageL.querySelector('.page-num').textContent = idx * 2 + 1;
+    pageR.querySelector('.page-num').textContent = idx * 2 + 2;
+    emptyHint.hidden = spread.items.length > 0;
+    const els = await Promise.all(spread.items.map(itemEl));
+    itemsLayer.replaceChildren(...els);
+    renderSelection();
+  }
+
+  function place(el, item) {
+    el.style.transform = `translate(${item.x}px, ${item.y}px) translate(-50%, -50%) rotate(${item.rot}deg)`;
+    if (item.type === 'image') {
+      el.style.width = `${item.w}px`;
+      el.style.height = `${item.h}px`;
+    } else {
+      el.style.width = `${item.w}px`;
+      el.style.fontSize = `${item.size}px`;
+      el.style.fontFamily = fontCSS(item.font);
+      el.style.color = item.color;
+    }
+  }
+
+  async function itemEl(item) {
+    const el = h('div', { class: `item item-${item.type}`, dataset: { id: item.id } });
+    if (item.type === 'image') {
+      el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
+    } else {
+      el.append(h('div', { class: 'text-body' }, item.text));
+    }
+    el.append(h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }),
+              h('span', { class: 'handle handle-scale', title: 'Drag to resize' }));
+    place(el, item);
+    return el;
+  }
+
+  const elFor = (id) => itemsLayer.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
+  const findItem = (id) => spread.items.find(i => i.id === id);
+  const selected = () => (selectedId ? findItem(selectedId) : null);
+
+  function select(id) {
+    selectedId = id;
+    renderSelection();
+  }
+
+  function renderSelection() {
+    for (const el of itemsLayer.children) el.classList.toggle('selected', el.dataset.id === selectedId);
+    const item = selected();
+    if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to move, rotate or resize it · drag the ◯ to rotate, the ◢ to resize · scroll to resize, Shift+scroll to rotate')); return; }
+    const tools = [
+      h('span', { class: 'hint' }, item.type === 'image' ? 'photo:' : 'text:'),
+      h('button', { class: 'btn small', title: 'Bring forward (])', onclick: () => layer(1) }, '⬆ forward'),
+      h('button', { class: 'btn small', title: 'Send backward ([)', onclick: () => layer(-1) }, '⬇ back'),
+      h('button', { class: 'btn small', title: 'Duplicate (Ctrl+D)', onclick: duplicate }, '⧉ copy'),
+      h('button', { class: 'btn small', title: 'Straighten', onclick: () => mutate('Straightened', () => { item.rot = 0; }) }, '⟂ straighten'),
+      h('button', { class: 'btn small', title: 'Unstick (Delete)', onclick: removeSelected }, '✕ unstick'),
+    ];
+    if (item.type === 'text') {
+      const fontSel = h('select', { onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
+        FONTS.map(f => h('option', { value: f.key, selected: f.key === item.font }, f.label)));
+      const color = h('input', { type: 'color', value: item.color, title: 'Ink color',
+        onchange: () => mutate('Changed ink color', () => { item.color = color.value; }) });
+      tools.push(h('span', { class: 'sep' }), fontSel, color,
+        h('button', { class: 'btn small', onclick: () => editText(item.id) }, '✎ edit'));
+    }
+    selTools.replaceChildren(...tools);
+  }
+
+  // ---------- item actions ----------
+  function layer(d) {
+    const i = spread.items.findIndex(x => x.id === selectedId);
+    const j = i + d;
+    if (i < 0 || j < 0 || j >= spread.items.length) return;
+    return mutate(d > 0 ? 'Brought forward' : 'Sent backward', s => {
+      [s.items[i], s.items[j]] = [s.items[j], s.items[i]];
+    });
+  }
+
+  function duplicate() {
+    const item = selected();
+    if (!item) return;
+    const copy = { ...clone(item), id: uid(), x: item.x + 24, y: item.y + 24, rot: item.rot + rand(-3, 3) };
+    selectedId = copy.id;
+    return mutate('Duplicated', s => { s.items.push(copy); });
+  }
+
+  function removeSelected() {
+    const id = selectedId;
+    if (!id) return;
+    selectedId = null;
+    return mutate('Unstuck an item', s => { s.items = s.items.filter(i => i.id !== id); });
+  }
+
+  async function glueAsset(assetId, at) {
+    const asset = await getAsset(assetId);
+    if (!asset) return;
+    const k = GLUE_SIZE / Math.max(asset.w, asset.h);
+    const item = {
+      id: uid(), type: 'image', assetId,
+      x: at?.x ?? SPREAD_W / 2 + rand(-120, 120),
+      y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
+      w: Math.round(asset.w * k), h: Math.round(asset.h * k),
+      rot: rand(-4, 4),
+    };
+    selectedId = item.id;
+    await mutate(asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
+  }
+
+  async function addText() {
+    const item = {
+      id: uid(), type: 'text', text: 'write something…',
+      x: SPREAD_W / 2 + rand(-80, 80), y: SPREAD_H / 2 + rand(-60, 60),
+      w: 280, size: 40, font: 'caveat', color: '#3a2a1a', rot: rand(-3, 3),
+    };
+    selectedId = item.id;
+    await mutate('Added text', s => { s.items.push(item); });
+    editText(item.id, true);
+  }
+
+  function editText(id, selectAll = true) {
+    const el = elFor(id);
+    const item = findItem(id);
+    if (!el || !item) return;
+    const body = el.querySelector('.text-body');
+    const before = clone(spread);
+    el.classList.add('editing');
+    body.contentEditable = 'plaintext-only';
+    if (body.contentEditable !== 'plaintext-only') body.contentEditable = 'true';
+    body.focus();
+    if (selectAll) document.getSelection().selectAllChildren(body);
+    const finish = async () => {
+      body.removeEventListener('blur', finish);
+      body.contentEditable = 'false';
+      el.classList.remove('editing');
+      const text = body.innerText.replace(/\n$/, '');
+      if (text.trim() === '') {
+        spread.items = spread.items.filter(i => i.id !== id);
+        selectedId = null;
+        await renderSpread();
+        await persist(before, 'Removed empty text');
+        return;
+      }
+      item.text = text;
+      await persist(before, 'Wrote text');
+    };
+    body.addEventListener('blur', finish);
+    body.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); body.blur(); }
+      e.stopPropagation();
+    });
+  }
+
+  // ---------- pointer: move / rotate / scale ----------
+  let gesture = null;
+
+  itemsLayer.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const el = e.target.closest('.item');
+    if (!el || el.classList.contains('editing')) return;
+    const item = findItem(el.dataset.id);
+    if (!item) return;
+    e.preventDefault();
+    const wasSelected = selectedId === item.id;
+    if (!wasSelected) select(item.id);
+    const p = toSpread(e.clientX, e.clientY);
+    const mode = e.target.classList.contains('handle-rot') ? 'rotate'
+      : e.target.classList.contains('handle-scale') ? 'scale' : 'move';
+    gesture = {
+      mode, el, item, wasSelected, before: clone(spread), start: p, moved: false,
+      x0: item.x, y0: item.y, rot0: item.rot, w0: item.w, h0: item.h, size0: item.size,
+      a0: Math.atan2(p.y - item.y, p.x - item.x),
+      d0: Math.max(1, Math.hypot(p.x - item.x, p.y - item.y)),
+    };
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('grabbing');
+  });
+
+  itemsLayer.addEventListener('pointermove', (e) => {
+    if (!gesture) return;
+    const g = gesture, it = g.item;
+    const p = toSpread(e.clientX, e.clientY);
+    if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 2) return;
+    g.moved = true;
+    if (g.mode === 'move') {
+      it.x = g.x0 + (p.x - g.start.x);
+      it.y = g.y0 + (p.y - g.start.y);
+    } else if (g.mode === 'rotate') {
+      let rot = g.rot0 + (Math.atan2(p.y - it.y, p.x - it.x) - g.a0) * 180 / Math.PI;
+      if (e.shiftKey) rot = Math.round(rot / 15) * 15;
+      it.rot = Math.round(rot * 10) / 10;
+    } else {
+      resizeBy(it, g, Math.hypot(p.x - it.x, p.y - it.y) / g.d0);
+    }
+    place(g.el, it);
+  });
+
+  const endGesture = async () => {
+    if (!gesture) return;
+    const g = gesture;
+    gesture = null;
+    g.el.classList.remove('grabbing');
+    if (!g.moved) {
+      if (g.item.type === 'text' && g.wasSelected) editText(g.item.id, false);
+      return;
+    }
+    const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
+    await persist(g.before, `${label} ${g.item.type === 'text' ? 'text' : 'a photo'}`);
+  };
+  itemsLayer.addEventListener('pointerup', endGesture);
+  itemsLayer.addEventListener('pointercancel', endGesture);
+
+  itemsLayer.addEventListener('dblclick', (e) => {
+    const el = e.target.closest('.item-text');
+    if (el) editText(el.dataset.id);
+  });
+
+  function resizeBy(it, base, ratio) {
+    const minSide = 24;
+    if (it.type === 'image') {
+      ratio = Math.max(ratio, minSide / Math.min(base.w0, base.h0));
+      it.w = Math.round(base.w0 * ratio);
+      it.h = Math.round(base.h0 * ratio);
+    } else {
+      ratio = Math.max(ratio, 10 / base.size0);
+      it.w = Math.round(base.w0 * ratio);
+      it.size = Math.round(base.size0 * ratio * 10) / 10;
+    }
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.item') && selectedId) select(null);
+  });
+
+  // Scroll over the selected item: resize; Shift+scroll: rotate. One undo step per burst.
+  let wheel = null;
+  stage.addEventListener('wheel', (e) => {
+    const item = selected();
+    if (!item || !e.target.closest('.item.selected')) return;
+    e.preventDefault();
+    if (!wheel) wheel = { before: clone(spread), w0: item.w, h0: item.h, size0: item.size, ratio: 1, rotated: false };
+    const delta = e.deltaY || e.deltaX;
+    if (e.shiftKey) {
+      item.rot = Math.round((item.rot + Math.sign(delta) * 2) * 10) / 10;
+      wheel.rotated = true;
+    } else {
+      wheel.ratio *= delta > 0 ? 0.95 : 1.05;
+      resizeBy(item, wheel, wheel.ratio);
+    }
+    place(elFor(item.id), item);
+    clearTimeout(wheel.timer);
+    wheel.timer = setTimeout(() => {
+      const w = wheel; wheel = null;
+      persist(w.before, w.rotated ? 'Rotated' : 'Resized');
+    }, 400);
+  }, { passive: false });
+
+  // ---------- drag & drop from library or desktop ----------
+  stage.addEventListener('dragover', (e) => {
+    if (e.dataTransfer.types.includes(ASSET_MIME) || e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      stage.classList.add('drop-target');
+    }
+  });
+  stage.addEventListener('dragleave', (e) => { if (e.target === stage) stage.classList.remove('drop-target'); });
+  stage.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    stage.classList.remove('drop-target');
+    const at = toSpread(e.clientX, e.clientY);
+    const assetId = e.dataTransfer.getData(ASSET_MIME);
+    if (assetId) { await glueAsset(assetId, at); return; }
+    const files = [...e.dataTransfer.files];
+    const assets = await doImport(files, 'photo');
+    let n = 0;
+    for (const a of assets) await glueAsset(a.id, { x: at.x + n * 30, y: at.y + n++ * 30 });
+  });
+
+  // ---------- library ----------
+  async function doImport(files, kind) {
+    if (!files.length) return [];
+    status(`Importing ${files.length} image${files.length === 1 ? '' : 's'}…`, true);
+    const assets = await importFiles(files, kind);
+    status(`Added ${assets.length} to your scrap box ✿`);
+    if (kind === libraryKind) renderLibrary();
+    return assets;
+  }
+
+  async function renderLibrary() {
+    for (const t of library.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.kind === libraryKind);
+    library.querySelector('.lib-hint').textContent = libraryKind === 'photo'
+      ? 'drag a photo onto the page, or click it to glue it in the middle'
+      : 'textures: glue them as scraps, or use ◧ ◨ to make one a page background';
+    const assets = await listAssets(libraryKind);
+    const tiles = await Promise.all(assets.map(async (a) => {
+      const img = h('img', { src: await assetURL(a), alt: a.name, title: a.name, draggable: 'true', loading: 'lazy' });
+      img.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData(ASSET_MIME, a.id);
+        e.dataTransfer.effectAllowed = 'copy';
+      });
+      const tile = h('div', { class: 'lib-tile' }, img);
+      img.addEventListener('click', () => glueAsset(a.id));
+      if (a.kind === 'texture') {
+        tile.append(h('div', { class: 'tile-actions' },
+          h('button', { class: 'mini', title: 'Use as left page', onclick: () => setPaper('left', `asset:${a.id}`) }, '◧'),
+          h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨')));
+      }
+      return tile;
+    }));
+    libGrid.replaceChildren(...(tiles.length ? tiles : [h('p', { class: 'hint' }, 'empty! import some images ✿')]));
+  }
+
+  // ---------- keyboard ----------
+  function onKey(e) {
+    if (isTyping(e) || document.querySelector('dialog[open]')) return;
+    const item = selected();
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod) return;
+    if (item) {
+      const step = e.shiftKey ? 10 : 1;
+      const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (nudge) { e.preventDefault(); mutate('Nudged', () => { item.x += nudge[0]; item.y += nudge[1]; }); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); return; }
+      if (e.key === ']') { layer(1); return; }
+      if (e.key === '[') { layer(-1); return; }
+      if (e.key === 'Escape') { select(null); return; }
+      if (e.key === 'Enter' && item.type === 'text') { e.preventDefault(); editText(item.id); return; }
+    } else {
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') flip(-1);
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') flip(1);
+    }
+  }
+  document.addEventListener('keydown', onKey);
+
+  // ---------- after undo/redo ----------
+  async function afterHistory(entry) {
+    const j = await getJournal(journal.id);
+    if (!j) { go('#/'); return; }
+    journal = j;
+    spreads = await getSpreads(journal);
+    if (!spreads.length) { go('#/'); return; }
+    const keepSel = selectedId;
+    const target = entry.focus?.spreadId ? journal.spreadIds.indexOf(entry.focus.spreadId) : -1;
+    const i = target >= 0 ? target : Math.min(idx, spreads.length - 1);
+    if (i !== idx) { setHashFor(i); return; }
+    await showSpread(i);
+    if (keepSel && findItem(keepSel)) select(keepSel);
+  }
+
+  // ---------- go ----------
+  fit();
+  await renderLibrary();
+  await showSpread(route.spread - 1);
+
+  return {
+    showSpread,
+    afterHistory,
+    unmount() {
+      ro.disconnect();
+      offHistory();
+      document.removeEventListener('keydown', onKey);
+    },
+  };
+}
