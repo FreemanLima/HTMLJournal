@@ -264,7 +264,7 @@ export async function mountEditor(root, route, { go }) {
     if (armedTape) { selTools.replaceChildren(...tapingTools()); return; }
     if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to move, rotate or resize it · drag the ◯ to rotate, the ◢ to resize · scroll to resize, Shift+scroll to rotate')); return; }
     const tools = [
-      h('span', { class: 'hint' }, `${KIND_NAME[item.type]}:`),
+      h('span', { class: 'hint' }, `${item.sticker ? 'sticker' : KIND_NAME[item.type]}:`),
       h('button', { class: 'btn small', title: 'Bring forward (])', onclick: () => layer(1) }, '⬆ forward'),
       h('button', { class: 'btn small', title: 'Send backward ([)', onclick: () => layer(-1) }, '⬇ back'),
       h('button', { class: 'btn small', title: 'Duplicate (Ctrl+D)', onclick: duplicate }, '⧉ copy'),
