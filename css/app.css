@@ -220,7 +220,7 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 .import-btn { margin: 8px 0; }
 .lib-grid {
   flex: 1; overflow: auto; min-height: 0;
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; align-content: start;
+  display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: max-content; gap: 6px; align-content: start;
   padding: 6px; background: var(--win-inset);
   border: 2px solid; border-color: var(--win-dark) #fff #fff var(--win-dark);
 }
