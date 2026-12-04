@@ -2,6 +2,7 @@
 
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
+import { openGuestbook } from './guestbook.js';
 import { wrapDialog, pendingGift, showUnwrap } from './gift.js';
 import { downloadBackup, readBackup, applyBackup, lastBackupText } from './backup.js';
 import { COVER_COLORS } from './papers.js';
@@ -19,7 +20,8 @@ export async function mountShelf(root, { go }) {
   const backupBar = h('div', { class: 'backup-bar' },
     h('button', { class: 'btn small', title: 'Save every journal, picture and setting into one file', onclick: () => save() }, '⇩ save backup'),
     h('button', { class: 'btn small', title: 'Bring journals back from a backup file', onclick: () => picker.click() }, '⇧ restore backup'),
-    lastBackup, picker);
+    lastBackup, picker,
+    h('button', { class: 'btn small guest-open', onclick: () => openGuestbook() }, '✎ guestbook'));
   pendingGift().then((gift) => gift && backupBar.prepend(
     h('button', { class: 'btn small primary', onclick: () => showUnwrap(gift, { go }) }, '🎁 open your present')));
 

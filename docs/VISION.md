@@ -203,10 +203,9 @@ Done (2026-12-04): **pockets and flaps**: envelopes that keep tucked-in pieces a
 
 Done (2026-12-04): **page turn** between spreads and **little sounds** (synthesized, with a mute switch).
 
-Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
+Done (2026-12-04): **more papers** (11 new, including Christmas ones) and the **guestbook** (in backups and the wrapped present).
 
-1. **More papers.**
-2. **Guestbook.**
+Before December 24: rehearse in Firefox (editing, backup, present unwrap on the live site) and decorate her journal.
 
 ### Gift updates (January 2027 onward)
 

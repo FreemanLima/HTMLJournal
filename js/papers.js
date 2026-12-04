@@ -10,6 +10,17 @@ export const PAPERS = [
   { key: 'gingham', label: 'Pink gingham' },
   { key: 'ledger',  label: 'Old ledger' },
   { key: 'night',   label: 'Night' },
+  { key: 'blush',   label: 'Blush dots' },
+  { key: 'hearts',  label: 'Little hearts' },
+  { key: 'floral',  label: 'Floral' },
+  { key: 'stripes', label: 'Candy stripes' },
+  { key: 'checker', label: 'Lilac checker' },
+  { key: 'music',   label: 'Sheet music' },
+  { key: 'graph',   label: 'Blueprint' },
+  { key: 'coffee',  label: 'Coffee stained' },
+  { key: 'starry',  label: 'Starry sky' },
+  { key: 'snow',    label: 'Snowfall ❄' },
+  { key: 'holly',   label: 'Holly ❄' },
 ];
 
 export const COVER_COLORS = ['#ff6fae', '#f7a1c4', '#e0517f', '#c9a7ff', '#b97fd6', '#ffb59e', '#ffd1e3', '#9fd8cb', '#8c3b5e', '#fff1a8'];

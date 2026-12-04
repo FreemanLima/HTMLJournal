@@ -31,13 +31,14 @@ async function collect(journal) {
   const cover = await get('spreads', coverId(journal.id));
   const spreads = [...await getSpreads(journal), ...(cover ? [cover] : [])];
   const theme = await get('settings', 'theme');
+  const guestbook = await get('settings', 'guestbook');
   const used = JSON.stringify([journal, spreads, theme]);
   return {
     journals: [journal],
     spreads,
     assets: (await getAll('assets')).filter(a => used.includes(a.id)),
     fonts: (await getAll('fonts')).filter(f => used.includes(f.id)),
-    settings: theme ? [theme] : [],
+    settings: [theme, guestbook].filter(Boolean),
   };
 }
 
@@ -147,7 +148,7 @@ export function wrapDialog(journal) {
   const error = h('p', { class: 'gift-error', role: 'alert' });
   const button = h('button', { class: 'btn primary' }, '🎁 wrap it');
   const form = h('form', { class: 'window-body' },
-    h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it and your current look into a locked file.`),
+    h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it, your current look and the guestbook into a locked file.`),
     h('label', {}, 'Note she reads after unwrapping', note),
     h('label', {}, `Secret phrase (at least ${MIN_SECRET} characters)`, secret),
     h('label', {}, 'Secret phrase again', again),
