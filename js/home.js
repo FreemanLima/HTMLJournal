@@ -1,30 +1,34 @@
-// Her home page: an old-web blog made of windows in three columns. She drags them
-// by their title bars, and adds, edits or removes them.
+// Her home page, laid out like an old personal site: the shelf and diary fixed in
+// the middle, and windows she adds, edits, removes and drags on either side.
 // Layout record ('settings' store, id 'home'):
-//   { id: 'home', columns: { left, center, right: [windowId] }, windows: { id: {...} } }
-// 'shelf' and 'diary' are built in: movable, never removed.
+//   { id: 'home', layout: 2, columns: { left, right: [windowId] }, windows: { id: {...} } }
 
 import { get } from './db.js';
 import { commit } from './history.js';
 import { importFiles, assetURL } from './assets.js';
 import { mountShelf } from './shelf.js';
 import { diaryBlock } from './diary.js';
+import { WIDGETS } from './widgets.js';
 import { h, uid, clone, status } from './util.js';
 
 const MIME = 'application/x-htmljournal-window';
-const COLUMNS = ['left', 'center', 'right'];
+const COLUMNS = ['left', 'right'];
+const LINKS = { type: 'links', title: '➳ quick links', links: [] };
 
 const DEFAULT_HOME = {
   id: 'home',
-  columns: { left: ['about'], center: ['shelf', 'diary'], right: ['hello'] },
+  layout: 2,
+  columns: { left: ['links'], right: ['about', 'hello'] },
   windows: {
+    links: LINKS,
     about: { type: 'about', title: '✿ about me', photos: [], name: '', text: 'press ✎ to tell the web about you ♡', mood: '', currently: '' },
-    hello: { type: 'text', title: '♡ note', text: 'drag windows by their title bar to move them ✿ add more with “+ add window”' },
+    hello: { type: 'text', title: '♡ note', text: 'drag the side windows by their title bar to move them ✿ add more with “+ add window”' },
   },
 };
 
 // [field, label, kind]
 const TYPES = {
+  ...WIDGETS,
   about: { label: '♡ about me', fresh: { title: '✿ about me', photos: [], name: '', text: '', mood: '', currently: '' },
     fields: [['title', 'Window title'], ['photos', 'Picture', 'photo'], ['name', 'Name'], ['text', 'About you', 'long'], ['mood', 'Mood'], ['currently', 'Currently…']] },
   text: { label: '✎ text window', fresh: { title: '♡ note', text: '' },
@@ -35,8 +39,12 @@ const TYPES = {
 
 async function loadHome() {
   const home = clone((await get('settings', 'home')) ?? DEFAULT_HOME);
-  const placed = COLUMNS.flatMap(c => (home.columns[c] ??= []));
-  for (const built of ['shelf', 'diary']) if (!placed.includes(built)) home.columns.center.push(built);
+  if (home.layout !== 2) {          // the first layout let windows sit in the middle
+    const mine = ['left', 'center', 'right'].flatMap(c => home.columns[c] ?? []).filter(id => home.windows[id] && id !== 'links');
+    home.windows.links ??= clone(LINKS);
+    home.columns = { left: ['links'], right: mine };
+    home.layout = 2;
+  }
   return home;
 }
 
@@ -52,6 +60,7 @@ async function slideshow(ids) {
 }
 
 async function windowBody(w) {
+  if (WIDGETS[w.type]) return WIDGETS[w.type].body(w, assetURL);
   const photos = w.photos?.length ? await slideshow(w.photos) : null;
   if (w.type === 'about') {
     return [photos, w.name && h('h3', {}, w.name), w.text && h('p', {}, w.text),
@@ -62,12 +71,27 @@ async function windowBody(w) {
   return [h('p', {}, w.text || h('span', { class: 'hint' }, 'press ✎ to write here'))];
 }
 
+/** A little list she can add lines to. */
+function rowsField(draft, key, label, parts) {
+  const rows = (draft[key] ??= []);
+  const list = h('div', { class: 'rows' });
+  const draw = () => list.replaceChildren(...rows.map((row, i) => h('div', { class: 'row' },
+    parts.map(([part, hint, type]) => h('input', { type, maxlength: 200, placeholder: hint, 'aria-label': hint, value: row[part] ?? '',
+      oninput: (e) => { row[part] = e.target.value; } })),
+    h('button', { type: 'button', class: 'mini', 'aria-label': 'Remove line', onclick: () => { rows.splice(i, 1); draw(); } }, '×'))));
+  const add = () => { rows.push(Object.fromEntries(parts.map(([part]) => [part, '']))); draw(); };
+  if (!rows.length) add(); else draw();
+  return h('div', {}, h('span', {}, label), list, h('button', { type: 'button', class: 'btn small', onclick: add }, '+ line'));
+}
+
 function editDialog(w, onSave) {
   const draft = clone(w);
-  const inputs = TYPES[w.type].fields.map(([key, label, kind]) => {
+  const inputs = TYPES[w.type].fields.map(([key, label, kind, parts]) => {
+    if (kind === 'rows') return rowsField(draft, key, label, parts);
     if (kind === 'photo' || kind === 'photos') {
       const many = kind === 'photos';
       const info = h('span', { class: 'tiny' });
+      draft.photos ??= [];
       const sync = () => { info.textContent = draft.photos.length ? `${draft.photos.length} picture${draft.photos.length === 1 ? '' : 's'}` : 'none yet'; };
       const file = h('input', { type: 'file', accept: 'image/*', multiple: many, onchange: async () => {
         const added = (await importFiles([...file.files], 'ui', 900)).map(a => a.id);
@@ -97,7 +121,8 @@ function editDialog(w, onSave) {
 
 export async function mountHome(root, { go }) {
   const columns = Object.fromEntries(COLUMNS.map(c => [c, h('div', { class: `column column-${c}`, dataset: { column: c } })]));
-  const page = h('main', { class: 'home-view' }, h('div', { class: 'home' }, COLUMNS.map(c => columns[c])));
+  const middle = h('div', { class: 'column column-center' });
+  const page = h('main', { class: 'home-view' }, h('div', { class: 'home' }, columns.left, middle, columns.right));
   root.append(page);
 
   let home = await loadHome();
@@ -154,13 +179,10 @@ export async function mountHome(root, { go }) {
     });
   }
 
-  // the two built-in blocks are made once and only moved around
-  const shelfBox = h('div', { dataset: { window: 'shelf' } });
-  const shelf = await mountShelf(shelfBox, { go });
-  grip(shelfBox.querySelector('.titlebar'), 'shelf');
+  // the middle never moves: shelf on top, diary underneath
+  const shelf = await mountShelf(middle, { go });
   const diary = diaryBlock();
-  diary.el.dataset.window = 'diary';
-  grip(diary.bar, 'diary');
+  middle.append(diary.el);
 
   async function userWindow(id) {
     const w = home.windows[id];
@@ -189,9 +211,7 @@ export async function mountHome(root, { go }) {
       const w = { type, ...clone(TYPES[type].fresh) };
       editDialog(w, (next) => save('Added a window', (r) => {
         r.windows[id] = next;
-        const list = r.columns[column];
-        const diaryAt = list.indexOf('diary');       // keep new windows above a long diary
-        list.splice(diaryAt < 0 ? list.length : diaryAt, 0, id);
+        r.columns[column].push(id);
       }));
     } }, h('option', { value: '' }, '+ add window'), Object.entries(TYPES).map(([key, t]) => h('option', { value: key }, t.label)));
     return sel;
@@ -199,11 +219,8 @@ export async function mountHome(root, { go }) {
 
   async function render() {
     for (const c of COLUMNS) {
-      const parts = await Promise.all(home.columns[c].map(id => (id === 'shelf' ? shelfBox : id === 'diary' ? diary.el : userWindow(id))));
-      const list = parts.filter(Boolean);
-      const at = list.indexOf(diary.el);
-      list.splice(at < 0 ? list.length : at, 0, adder(c));
-      columns[c].replaceChildren(...list);
+      const parts = await Promise.all(home.columns[c].map(userWindow));
+      columns[c].replaceChildren(...parts.filter(Boolean), adder(c));
     }
   }
 

@@ -106,5 +106,5 @@ export function diaryBlock() {
     for (const d of feed.querySelectorAll('details')) d.open = open.has(d.dataset.post);
   }
 
-  return { el, bar, render };
+  return { el, render };
 }
