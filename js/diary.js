@@ -5,6 +5,7 @@
 import { get, getAll } from './db.js';
 import { commit } from './history.js';
 import { richEditor, renderRich } from './rich.js';
+import { animate } from './textfx.js';
 import { h, uid, clone, status } from './util.js';
 import { play } from './sounds.js';
 
@@ -80,6 +81,7 @@ export function diaryBlock() {
   async function entry(post) {
     const body = h('div', { class: 'rich post-body' });
     await renderRich(body, post.html);
+    animate(body);
     return h('article', { class: 'window post' },
       h('div', { class: 'titlebar' }, h('span', {}, post.title || 'untitled ♡'),
         h('span', { class: 'win-tools' },

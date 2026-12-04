@@ -5,6 +5,7 @@
 import { importFiles, assetURL } from './assets.js';
 import { allFonts } from './fonts.js';
 import { h, status } from './util.js';
+import { EFFECTS, applyEffect, symbolPicker } from './textfx.js';
 
 const TAGS = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'font', 'mark', 'h3', 'ul', 'ol', 'li', 'blockquote', 'img', 'a', 'hr']);
 const DROP = new Set(['script', 'style', 'iframe', 'object', 'embed', 'template', 'svg', 'math', 'noscript', 'title', 'head']);
@@ -95,6 +96,14 @@ export async function richEditor(initial = '') {
   const colour = (title, value, apply) => h('label', { class: 'rich-color', title }, title,
     h('input', { type: 'color', value, onchange: (e) => apply(e.target.value) }));
 
+  function effect(name) {
+    area.focus();
+    if (saved) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(saved); }
+    if (applyEffect(area, saved, name)) remember();
+    else if (name) status('Highlight some words first, then pick an effect ✿');
+  }
+  const symbols = symbolPicker((s) => { remember(); run('insertText', s); });
+
   const picker = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async () => {
     const files = [...picker.files];
     picker.value = '';
@@ -130,15 +139,17 @@ export async function richEditor(initial = '') {
     button(h('s', {}, 'S'), 'Strike through', 'strikeThrough'),
     menu('font', allFonts().map(f => [f.css, f.label]), (v) => run('fontName', v)),
     menu('size', [['2', 'tiny'], ['3', 'normal'], ['5', 'big'], ['6', 'bigger'], ['7', 'HUGE']], (v) => run('fontSize', v)),
+    menu('effects', [...EFFECTS, ['none', '× no effect']], (v) => effect(v === 'none' ? '' : v)),
     colour('ink', '#ff4f9a', (v) => run('foreColor', v)),
     colour('highlight', '#fff3a8', (v) => run('hiliteColor', v, true)),
     button('⇤', 'Align left', 'justifyLeft'),
     button('↔', 'Center', 'justifyCenter'),
     button('⇥', 'Align right', 'justifyRight'),
     button('• list', 'List', 'insertUnorderedList'),
-    button('✁ plain', 'Remove formatting', 'removeFormat'),
+    h('button', { type: 'button', class: 'btn small', title: 'Remove formatting', onmousedown: (e) => e.preventDefault(), onclick: () => { remember(); effect(''); run('removeFormat'); } }, '✁ plain'),
+    h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { symbols.hidden = !symbols.hidden; } }, '♡ symbols'),
     h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { remember(); picker.click(); } }, '❀ picture'),
     picker);
 
-  return { el: h('div', { class: 'rich-editor' }, toolbar, area), area, html: () => sanitize(area.innerHTML) };
+  return { el: h('div', { class: 'rich-editor' }, toolbar, symbols, area), area, html: () => sanitize(area.innerHTML) };
 }

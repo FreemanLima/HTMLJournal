@@ -231,7 +231,7 @@ Build order:
 5. Collage entries.
 6. Blog in backups and the wrapped present (check at every step).
 
-Built 2026-12-04: step 1 (columns and windows) and step 2 (diary), both included in backups and the present. Next: step 3, text effects and the symbol picker.
+Built 2026-12-04: step 1 (columns and windows) and step 2 (diary), both included in backups and the present. Step 3 (text effects and symbol picker) built too. Next: step 4, dates, favorites & music, blinkies.
 
 ### Gift updates (January 2027 onward)
 
