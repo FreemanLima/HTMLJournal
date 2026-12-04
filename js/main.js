@@ -4,6 +4,8 @@ import { status, isTyping } from './util.js';
 import { mountShelf } from './shelf.js';
 import { mountEditor } from './editor.js';
 import { initSparkles } from './sparkle.js';
+import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
+import { openCustomize } from './customize.js';
 
 const app = document.getElementById('app');
 let view = null;
@@ -21,10 +23,10 @@ export function go(hash) {
   else location.hash = hash;
 }
 
-async function route() {
+async function route(force = false) {
   const r = parseRoute();
   // Same journal, different spread: let the editor flip pages without remounting.
-  if (view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId) {
+  if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId) {
     view.route = r;
     await view.showSpread?.(r.spread - 1);
     return;
@@ -39,6 +41,10 @@ async function doHistory(fn, verb) {
   const entry = await fn();
   if (!entry) { status(`Nothing to ${verb.toLowerCase()}`); return; }
   status(`${verb}: ${entry.label}`);
+  if (entry.changes.some(c => c.store === 'settings')) {
+    await reloadSettings();          // listeners below remount the view
+    if (entry.changes.every(c => c.store === 'settings')) return;
+  }
   await view?.afterHistory?.(entry);
 }
 
@@ -55,7 +61,19 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('journal:undo', () => doHistory(undo, 'Undo'));
 window.addEventListener('journal:redo', () => doHistory(redo, 'Redo'));
 
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => route());
+
+// Her settings changed: redraw the current screen with the new words/fonts/defaults.
+let remountQueued = false;
+onSettingsChange(() => {
+  if (remountQueued) return;
+  remountQueued = true;
+  queueMicrotask(async () => {
+    remountQueued = false;
+    if (view?.refreshSettings) await view.refreshSettings();   // editor keeps its place
+    else await route(true);
+  });
+});
 
 (async () => {
   try {
@@ -65,6 +83,8 @@ window.addEventListener('hashchange', route);
     console.error(err);
     return;
   }
+  await loadSettings();
   initSparkles(document.getElementById('sparkle-toggle'));
+  document.getElementById('customize-open').addEventListener('click', openCustomize);
   route();
 })();

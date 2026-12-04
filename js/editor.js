@@ -8,19 +8,13 @@ import { importFiles, listAssets, assetURL, getAsset } from './assets.js';
 import { PAPERS, isAssetPaper } from './papers.js';
 import { canUndo, canRedo, nextUndoLabel, nextRedoLabel, onHistoryChange } from './history.js';
 import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
+import { settings } from './settings.js';
+import { allFonts, fontCSS } from './fonts.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
 const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread units
 
-export const FONTS = [
-  { key: 'caveat',  label: 'Handwriting', css: "'Caveat', cursive" },
-  { key: 'special', label: 'Typewriter',  css: "'Special Elite', 'Courier New', monospace" },
-  { key: 'gaegu',   label: 'Cute',        css: "'Gaegu', cursive" },
-  { key: 'pixel',   label: 'Pixel',       css: "'Pixelify Sans', monospace" },
-  { key: 'comic',   label: 'Comic Sans',  css: "'Comic Sans MS', 'Comic Neue', cursive" },
-  { key: 'times',   label: 'Times',       css: "'Times New Roman', Times, serif" },
-];
-const fontCSS = (key) => (FONTS.find(f => f.key === key) ?? FONTS[0]).css;
+const tilt = () => { const t = settings().defaults.tilt; return rand(-t, t); };
 
 export async function mountEditor(root, route, { go }) {
   let journal = await getJournal(route.journalId);
@@ -36,7 +30,7 @@ export async function mountEditor(root, route, { go }) {
   const pageL = h('div', { class: 'page left' }, h('span', { class: 'page-num' }));
   const pageR = h('div', { class: 'page right' }, h('span', { class: 'page-num' }));
   const itemsLayer = h('div', { class: 'items' });
-  const emptyHint = h('div', { class: 'empty-hint' }, 'drag photos here ✿ or click one in your scrap box');
+  const emptyHint = h('div', { class: 'empty-hint' }, settings().text.emptyHint);
   const spreadEl = h('div', { class: 'spread', style: { width: `${SPREAD_W}px`, height: `${SPREAD_H}px` } },
     pageL, pageR, h('div', { class: 'spine' }), emptyHint, itemsLayer);
   const stage = h('div', { class: 'stage' }, spreadEl);
@@ -80,7 +74,7 @@ export async function mountEditor(root, route, { go }) {
   const libGrid = h('div', { class: 'lib-grid' });
   const tabBtn = (kind, label) => h('button', { class: 'tab', dataset: { kind }, onclick: () => { libraryKind = kind; renderLibrary(); } }, label);
   const library = h('aside', { class: 'library window' },
-    h('div', { class: 'titlebar' }, h('span', {}, '✂ scrap box')),
+    h('div', { class: 'titlebar' }, h('span', { class: 'lib-title' }, settings().text.libraryTitle)),
     h('div', { class: 'window-body' },
       h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures')),
       h('button', { class: 'btn import-btn', onclick: () => fileInput.click() }, '⇪ import…'),
@@ -256,7 +250,7 @@ export async function mountEditor(root, route, { go }) {
     ];
     if (item.type === 'text') {
       const fontSel = h('select', { onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
-        FONTS.map(f => h('option', { value: f.key, selected: f.key === item.font }, f.label)));
+        allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
       const color = h('input', { type: 'color', value: item.color, title: 'Ink color',
         onchange: () => mutate('Changed ink color', () => { item.color = color.value; }) });
       tools.push(h('span', { class: 'sep' }), fontSel, color,
@@ -299,7 +293,7 @@ export async function mountEditor(root, route, { go }) {
       x: at?.x ?? SPREAD_W / 2 + rand(-120, 120),
       y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
       w: Math.round(asset.w * k), h: Math.round(asset.h * k),
-      rot: rand(-4, 4),
+      rot: tilt(),
     };
     selectedId = item.id;
     await mutate(asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
@@ -309,7 +303,8 @@ export async function mountEditor(root, route, { go }) {
     const item = {
       id: uid(), type: 'text', text: 'write something…',
       x: SPREAD_W / 2 + rand(-80, 80), y: SPREAD_H / 2 + rand(-60, 60),
-      w: 280, size: 40, font: 'caveat', color: '#3a2a1a', rot: rand(-3, 3),
+      w: Math.round(settings().defaults.textSize * 7), size: settings().defaults.textSize,
+      font: settings().fonts.journal, color: settings().defaults.ink, rot: tilt() * 0.75,
     };
     selectedId = item.id;
     await mutate('Added text', s => { s.items.push(item); });
@@ -551,9 +546,19 @@ export async function mountEditor(root, route, { go }) {
   await renderLibrary();
   await showSpread(route.spread - 1);
 
+  // Her settings changed: update words and redraw, keeping the current spread and selection.
+  async function refreshSettings() {
+    emptyHint.textContent = settings().text.emptyHint;
+    library.querySelector('.lib-title').textContent = settings().text.libraryTitle;
+    const keep = selectedId;
+    await renderSpread();
+    if (keep && findItem(keep)) select(keep);
+  }
+
   return {
     showSpread,
     afterHistory,
+    refreshSettings,
     unmount() {
       ro.disconnect();
       offHistory();

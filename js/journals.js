@@ -8,6 +8,7 @@
 import { get, getAll } from './db.js';
 import { commit } from './history.js';
 import { uid, clone } from './util.js';
+import { settings } from './settings.js';
 
 export const PAGE_W = 600;
 export const PAGE_H = 820;
@@ -18,7 +19,7 @@ export function newSpread(journalId) {
   return {
     id: uid(),
     journalId,
-    papers: { left: 'cream', right: 'cream' },
+    papers: { left: settings().defaults.paper, right: settings().defaults.paper },
     items: [],
     createdAt: Date.now(),
   };

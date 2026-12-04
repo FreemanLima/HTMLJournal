@@ -6,10 +6,10 @@ import { uid } from './util.js';
 const MAX_SIDE = 2000;          // downscale big photos to save space
 const urlCache = new Map();     // assetId -> object URL
 
-async function downscale(file) {
+async function downscale(file, maxSide = MAX_SIDE) {
   const bitmap = await createImageBitmap(file);
   const { width, height } = bitmap;
-  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  const scale = Math.min(1, maxSide / Math.max(width, height));
   // Keep small images and GIFs untouched (GIFs would lose animation).
   if (scale === 1 || file.type === 'image/gif') {
     bitmap.close?.();
@@ -27,14 +27,17 @@ async function downscale(file) {
   return { blob, w, h };
 }
 
-/** Import image files into the library. kind: 'photo' | 'texture' */
-export async function importFiles(files, kind = 'photo') {
+/**
+ * Import image files. kind: 'photo' | 'texture' (scrap box) or 'ui' (her theme images,
+ * hidden from the scrap box). maxSide caps the longest side in pixels.
+ */
+export async function importFiles(files, kind = 'photo', maxSide = MAX_SIDE) {
   requestPersistence();
   const out = [];
   for (const file of files) {
     if (!file.type.startsWith('image/')) continue;
     try {
-      const { blob, w, h } = await downscale(file);
+      const { blob, w, h } = await downscale(file, maxSide);
       const asset = { id: uid(), kind, name: file.name, blob, w, h, createdAt: Date.now() };
       await put('assets', asset);
       out.push(asset);

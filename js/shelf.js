@@ -3,19 +3,21 @@
 import { listJournals, createJournal, deleteJournal, updateJournal } from './journals.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
+import { settings } from './settings.js';
 
 export async function mountShelf(root, { go }) {
   const shelf = h('div', { class: 'shelf' });
+  const t = settings().text;
 
   const win = h('section', { class: 'window shelf-window' },
     h('div', { class: 'titlebar' },
-      h('span', {}, '✿ my journal shelf ✿'),
+      h('span', {}, t.shelfTitle),
       h('span', { class: 'titlebar-buttons' }, h('i', {}, '_'), h('i', {}, '□'), h('i', {}, '×')),
     ),
     h('div', { class: 'window-body' },
-      h('div', { class: 'marquee' }, h('span', {}, '~*~ welcome to my little corner of the web ~*~ pick a journal or start a new one ~*~')),
+      t.marquee && h('div', { class: 'marquee' }, h('span', {}, t.marquee)),
       shelf,
-      h('p', { class: 'hint' }, 'tip: Ctrl+Z undoes anything, even deleting a journal ♡'),
+      t.tip && h('p', { class: 'hint' }, t.tip),
     ),
   );
   root.append(h('main', { class: 'shelf-view' }, win));

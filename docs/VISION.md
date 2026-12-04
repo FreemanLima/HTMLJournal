@@ -129,6 +129,38 @@ Answers get moved into **Decisions** below as we go.
 
 Firefox checklist for her laptop: don't journal in a private window, and make sure Firefox isn't set to "Delete cookies and site data when Firefox is closed" (or add an exception for the journal site).
 
+### Customization & web junk (2026-12-04)
+
+**Everything is hers to change.** The site should feel like *her* site, so she edits it herself through simple menus, no code. The core is built around this:
+
+- All user-facing text, colors, fonts and decorations come from a **settings/theme record** stored in IndexedDB (and included in the backup file), not from hard-coded HTML/CSS.
+- The CSS is driven by **CSS variables** that the settings fill in; changes preview live.
+- Theme changes go through **undo/redo** like everything else, plus a "reset to default" per section.
+- A **"✿ customize" window** (old-web style, tabbed) is the one place to change it all.
+
+Customize menu, first draft of what she can change:
+
+| Area | Settings |
+|---|---|
+| Words | Site title, welcome marquee text, shelf name, empty-page hint, status bar "Done" text, tip line |
+| Colors | Title bar gradient, window color, accent, desk color, page-background tile |
+| Background | Built-in tiles (stars, hearts, checker, clouds…) or **her own image as a tiled background** |
+| Fonts | UI font, title font, default journal font, the font list in the editor; **upload her own fonts** (.ttf/.otf/.woff, loaded with the FontFace API and stored locally) |
+| Cursor | Sparkles on/off, sparkle glyphs and colors, custom cursor image |
+| Defaults | Default paper, default photo tilt range, default text color |
+
+**Collect junk from the web.** She can grab images (or any part of a web page) and glue them in, without saving screenshots to disk first. Three ways in, one shared tool after:
+
+1. **Paste:** right-click an image on any site → *Copy Image* → Ctrl+V in the journal. Works in Firefox and Chrome, no permissions. Most reliable path.
+2. **Drag in:** drag an image from another browser window straight onto the journal (works for many sites; some only give a link, which may be blocked from loading).
+3. **Snip:** a "✂ snip from screen" button uses the browser's screen-sharing picker (`getDisplayMedia`). She shares the window (or screen) showing what she wants, the app freezes a frame, then she cuts. In Firefox, sharing a single *tab* isn't available by default (only window/screen), so the flow is: open the source in its own window → snip → pick that window. Chrome can share a tab directly.
+
+All three open the **Cut tool**: rectangle select or **lasso** (freehand) on the image, producing a PNG with transparency → saved to the scrap box as a "found junk" item (with the source page noted when known). Lasso cuts get transparent edges, so they work directly as die-cut stickers.
+
+The Cut tool is the same tool as the "crop / torn edges" item on the roadmap, so it moves into the Christmas build.
+
+Not doing: a browser extension (install friction, and it can't write into the site's storage easily). Possible later if she loves collecting.
+
 ### Still open
 
 - Name of the app (is "HTMLJournal" the name she sees?)
@@ -139,22 +171,27 @@ Firefox checklist for her laptop: don't journal in a private window, and make su
 
 ### Christmas build (gift, due 2026-12-24)
 
-1. **Shelf:** several journals, with covers.
-2. **Spread editor:** two pages, paper backgrounds, drag/rotate/scale/layer, small random tilt on drop, text.
-3. **Full undo/redo.**
-4. **Library:** import photos and textures, stored in IndexedDB.
-5. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
-6. **Stickers:** preset sheet + die-cut stickers from her images.
-7. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-8. **Backup:** export/import a journal as one file.
-9. **Old-web UI skin** across the whole app.
-10. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
-11. **Guestbook.**
+Done (first slice, 2026-12-04): shelf with covers, spread editor (papers, glue, move/rotate/resize/layer, text), scrap box import, full undo/redo, old-web skin.
+
+Done (2026-12-04): **customization core**: settings record, CSS variables, "✿ customize" window (words, colors, background pattern or her picture, fonts incl. uploading her own, sparkle cursor and cursor picture, defaults), live preview, undoable.
+
+Next, in order:
+
+1. **Cut tool:** rectangle + lasso cut with transparency (also covers crop).
+2. **Web junk collector:** paste, drag-in, snip from screen → Cut tool → scrap box.
+3. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
+4. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
+5. **Map view:** all spreads on a desk, freely arrangeable, click to open.
+6. **Backup:** export/import a journal (and her settings) as one file.
+7. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
+8. **Guestbook.**
+
+If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 
 ### Gift updates (January 2027 onward)
 
 - Photo filters (sepia, faded, grain, halftone)
-- Crop and torn edges
+- Torn-edge effect for cuts
 - Pen / doodle tool
 - Export a journal as a static web page (Neocities-ready)
 - Map connections: strings, pins, notes

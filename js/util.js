@@ -31,12 +31,23 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 let statusTimer;
+let idleText = 'Done';
+let showingIdle = true;
+
+/** The text the status bar rests on (her "Done" message). */
+export function setIdleStatus(text) {
+  idleText = text;
+  const el = document.getElementById('status');
+  if (el && showingIdle) el.textContent = idleText;
+}
+
 export function status(msg, sticky = false) {
   const el = document.getElementById('status');
   if (!el) return;
   el.textContent = msg;
+  showingIdle = false;
   clearTimeout(statusTimer);
-  if (!sticky) statusTimer = setTimeout(() => { el.textContent = 'Done'; }, 4000);
+  if (!sticky) statusTimer = setTimeout(() => { el.textContent = idleText; showingIdle = true; }, 4000);
 }
 
 export const isTyping = (e) =>

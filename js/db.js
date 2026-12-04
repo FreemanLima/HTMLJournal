@@ -1,9 +1,9 @@
 // Tiny promise wrapper around IndexedDB.
-// Stores: journals, spreads, assets (all keyed by `id`).
+// Stores: journals, spreads, assets, settings, fonts (all keyed by `id`).
 
 const DB_NAME = 'htmljournal';
-const DB_VERSION = 1;
-export const STORES = ['journals', 'spreads', 'assets'];
+const DB_VERSION = 2;
+export const STORES = ['journals', 'spreads', 'assets', 'settings', 'fonts'];
 
 let dbPromise;
 
