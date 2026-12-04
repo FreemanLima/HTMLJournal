@@ -231,6 +231,8 @@ Build order:
 5. Collage entries.
 6. Blog in backups and the wrapped present (check at every step).
 
+Built 2026-12-04: step 1 (columns and windows) and step 2 (diary), both included in backups and the present. Next: step 3, text effects and the symbol picker.
+
 ### Gift updates (January 2027 onward)
 
 - Halftone photo filter

@@ -1,7 +1,7 @@
 import { openDB } from './db.js';
 import { undo, redo } from './history.js';
 import { status, isTyping } from './util.js';
-import { mountShelf } from './shelf.js';
+import { mountHome } from './home.js';
 import { mountEditor } from './editor.js';
 import { mountMap } from './map.js';
 import { initSparkles } from './sparkle.js';
@@ -38,7 +38,7 @@ async function route(force = false) {
   }
   view?.unmount?.();
   app.replaceChildren();
-  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), shelf: () => mountShelf(app, { go }) };
+  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), shelf: () => mountHome(app, { go }) };
   view = await mount[r.name]();
   if (view) view.route = r;
 }
@@ -47,9 +47,10 @@ async function doHistory(fn, verb) {
   const entry = await fn();
   if (!entry) { status(`Nothing to ${verb.toLowerCase()}`); return; }
   status(`${verb}: ${entry.label}`);
-  if (entry.changes.some(c => c.store === 'settings')) {
+  const isTheme = (c) => c.store === 'settings' && c.key === 'theme';
+  if (entry.changes.some(isTheme)) {
     await reloadSettings();          // listeners below remount the view
-    if (entry.changes.every(c => c.store === 'settings')) return;
+    if (entry.changes.every(isTheme)) return;
   }
   await view?.afterHistory?.(entry);
 }

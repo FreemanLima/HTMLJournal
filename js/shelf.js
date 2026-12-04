@@ -46,7 +46,7 @@ export async function mountShelf(root, { go }) {
       const backup = await readBackup(file);
       const names = backup.stores.journals.map(j => `"${j.title}"`).join(', ') || 'no journals';
       const when = new Date(backup.savedAt).toLocaleString();
-      if (!confirm(`Restore the backup from ${when}?\n\nIt holds ${names}. Those journals and your look settings go back to how they were then. Anything else stays.\n\nThis can't be undone.`)) { status('Nothing restored'); return; }
+      if (!confirm(`Restore the backup from ${when}?\n\nIt holds ${names}. Those journals, your home page, diary and look go back to how they were then. Anything else stays.\n\nThis can't be undone.`)) { status('Nothing restored'); return; }
       await applyBackup(backup);
       location.reload();   // fresh start: fonts, pictures, settings and undo history
     } catch (err) {
@@ -68,7 +68,7 @@ export async function mountShelf(root, { go }) {
       backupBar,
     ),
   );
-  root.append(h('main', { class: 'shelf-view' }, win));
+  root.append(win);
 
   async function render() {
     const journals = await listJournals();

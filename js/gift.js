@@ -5,6 +5,7 @@
 import { get, getAll, applyChanges } from './db.js';
 import { toDataURL, pack, unpack } from './backup.js';
 import { getSpreads, coverId } from './journals.js';
+import { listPosts } from './diary.js';
 import { reloadSettings } from './settings.js';
 import { h, status, uid } from './util.js';
 import { play } from './sounds.js';
@@ -32,13 +33,14 @@ async function collect(journal) {
   const spreads = [...await getSpreads(journal), ...(cover ? [cover] : [])];
   const theme = await get('settings', 'theme');
   const guestbook = await get('settings', 'guestbook');
-  const used = JSON.stringify([journal, spreads, theme]);
+  const blog = [await get('settings', 'home'), ...await listPosts()];
+  const used = JSON.stringify([journal, spreads, theme, blog]);
   return {
     journals: [journal],
     spreads,
     assets: (await getAll('assets')).filter(a => used.includes(a.id)),
     fonts: (await getAll('fonts')).filter(f => used.includes(f.id)),
-    settings: [theme, guestbook].filter(Boolean),
+    settings: [theme, guestbook, ...blog].filter(Boolean),
   };
 }
 
@@ -148,7 +150,7 @@ export function wrapDialog(journal) {
   const error = h('p', { class: 'gift-error', role: 'alert' });
   const button = h('button', { class: 'btn primary' }, '🎁 wrap it');
   const form = h('form', { class: 'window-body' },
-    h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it, your current look and the guestbook into a locked file.`),
+    h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it, your current look, the home page, diary and guestbook into a locked file.`),
     h('label', {}, 'Note she reads after unwrapping', note),
     h('label', {}, `Secret phrase (at least ${MIN_SECRET} characters)`, secret),
     h('label', {}, 'Secret phrase again', again),
