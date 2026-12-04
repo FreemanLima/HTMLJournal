@@ -8,6 +8,7 @@ import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
 import { openCustomize } from './customize.js';
 import { initJunkBridge } from './junk.js';
+import { initSounds } from './sounds.js';
 import { pendingGift, showUnwrap } from './gift.js';
 
 const app = document.getElementById('app');
@@ -80,6 +81,8 @@ onSettingsChange(() => {
   });
 });
 
+navigator.serviceWorker?.register('sw.js').catch((err) => console.warn('No update helper', err));
+
 (async () => {
   try {
     await openDB();
@@ -90,6 +93,7 @@ onSettingsChange(() => {
   }
   await loadSettings();
   initSparkles(document.getElementById('sparkle-toggle'));
+  initSounds(document.getElementById('sound-toggle'));
   document.getElementById('customize-open').addEventListener('click', openCustomize);
   initJunkBridge();
   await route();

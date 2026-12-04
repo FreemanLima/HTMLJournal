@@ -201,12 +201,12 @@ Done (2026-12-04): **photo effects**: polaroid, white edge, torn paper and posta
 
 Done (2026-12-04): **pockets and flaps**: envelopes that keep tucked-in pieces and slide them out when opened; paper flaps, and any piece can be made a flap that swings open on a tap.
 
+Done (2026-12-04): **page turn** between spreads and **little sounds** (synthesized, with a mute switch).
+
 Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
 
-1. **Page-turn animation.**
-2. **Little sounds:** paper, tape, sticker, with a mute switch.
-3. **More papers.**
-4. **Guestbook.**
+1. **More papers.**
+2. **Guestbook.**
 
 ### Gift updates (January 2027 onward)
 

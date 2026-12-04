@@ -7,6 +7,7 @@ import { toDataURL, pack, unpack } from './backup.js';
 import { getSpreads, coverId } from './journals.js';
 import { reloadSettings } from './settings.js';
 import { h, status, uid } from './util.js';
+import { play } from './sounds.js';
 
 const GIFT_URL = 'gift/present.json';
 const FORMAT = 'htmljournal-gift';
@@ -115,6 +116,7 @@ export function showUnwrap(gift, { go }) {
     try {
       const { note, journalId } = await openGift(gift, input.value);
       box.classList.add('open');
+      play('chime');
       await reloadSettings();
       const open = h('button', { class: 'btn primary', onclick: () => { dlg.close(); go(`#/j/${journalId}`); } }, 'open my journal ✿');
       form.replaceWith(h('div', { class: 'gift-note' }, note && h('p', {}, note), open));

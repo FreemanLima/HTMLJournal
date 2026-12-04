@@ -544,3 +544,11 @@ textarea {
 .tray figure { margin: 0; display: grid; justify-items: center; gap: 8px; animation: slide-out .5s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: calc(var(--i) * .12s); }
 .tray .item { position: relative; transform: none; rotate: var(--tilt); cursor: default; }
 @keyframes slide-out { from { opacity: 0; transform: translateY(70px) scale(.7); } }
+
+/* ============ page turn ============ */
+.turn-part, .turn-face { position: absolute; top: 0; width: 600px; height: 820px; pointer-events: none; }
+.turn-part { z-index: 4; }
+.turn-copy { box-shadow: none; }
+.turn-leaf { z-index: 6; transform-style: preserve-3d; }
+.turn-leaf .turn-face { left: 0; backface-visibility: hidden; }
+.turn-leaf .turn-back { transform: rotateY(180deg); }

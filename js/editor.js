@@ -16,6 +16,8 @@ import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stic
 import { PENS, INKS, canExtend, spreadStrokes, doodleFrom, ghostStroke } from './doodle.js';
 import { FRAMES, EFFECTS, bareSize, setFrame } from './effects.js';
 import { HINGES, newPocket, newCard, isOver, openPocket } from './pockets.js';
+import { turnPage } from './turn.js';
+import { play, playFor } from './sounds.js';
 import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
@@ -169,12 +171,16 @@ export async function mountEditor(root, route, { go }) {
 
   // ---------- spreads ----------
   async function showSpread(i) {
-    idx = clamp(i, 0, spreads.length - 1);
+    const next = clamp(i, 0, spreads.length - 1);
+    // turn the page only when moving between two spreads that are already showing
+    const dir = spread && !isCover && spreads[next].id !== spread.id ? Math.sign(next - idx) || 1 : 0;
+    idx = next;
     spread = clone(spreads[idx]);
     selectedId = null;
     doodleId = null;
     openFlaps.clear();
-    await renderSpread();
+    if (dir) { play('page'); await turnPage(spreadEl, dir, renderSpread); }
+    else await renderSpread();
     updateNav();
   }
 
@@ -221,6 +227,7 @@ export async function mountEditor(root, route, { go }) {
 
   /** Save the working spread as one undoable step. */
   async function persist(before, label) {
+    playFor(label);
     const saved = await saveSpread(before, clone(spread), label);
     spreads[idx] = clone(spread);
     if (saved) status(label);
@@ -576,6 +583,7 @@ export async function mountEditor(root, route, { go }) {
 
   function toggleFlap(id) {
     if (!openFlaps.delete(id)) openFlaps.add(id);
+    play('flap');
     elFor(id)?.classList.toggle('open', openFlaps.has(id));
     renderSelection();
   }
@@ -592,6 +600,7 @@ export async function mountEditor(root, route, { go }) {
   }
 
   function lookInside(pocket) {
+    play('flap');
     return openPocket(pocket, { itemElement, onTake: async (n) => {
       const piece = { ...clone(pocket.contents[n]), x: pocket.x + rand(-40, 40), y: pocket.y - pocket.h / 2 - 30 };
       clampToSpread(piece, sheetW);
