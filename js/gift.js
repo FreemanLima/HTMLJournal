@@ -171,14 +171,18 @@ export function wrapDialog(journal) {
     error.textContent = 'Wrapping…';
     try {
       const gift = await buildGift(journal, { secret: secret.value, note: note.value.trim(), hint: hint.value.trim() });
-      const url = URL.createObjectURL(new Blob([JSON.stringify(gift)], { type: 'application/json' }));
+      const file = new Blob([JSON.stringify(gift)], { type: 'application/json' });
+      const mb = file.size / 1e6;
+      const url = URL.createObjectURL(file);
       const a = h('a', { href: url, download: 'present.json' });
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       dlg.close();
-      status('Wrapped ✿ present.json is in your downloads: put it in the gift folder', true);
+      status(`Wrapped ✿ present.json (${mb.toFixed(1)} MB) is in your downloads: put it in the gift folder`, true);
+      if (mb > 95) alert(`This present is ${Math.round(mb)} MB. GitHub refuses files over 100 MB, so use fewer or smaller pictures, or give her a backup file instead.`);
+      else if (mb > 24) alert(`This present is ${Math.round(mb)} MB. Add it with git push: the GitHub website only accepts uploads up to 25 MB.`);
     } catch (err) {
       console.error(err);
       error.textContent = 'Could not wrap it.';

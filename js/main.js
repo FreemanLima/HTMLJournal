@@ -24,12 +24,24 @@ function parseRoute() {
   return { name: 'shelf' };
 }
 
+// Screen changes and undo/redo run one at a time: two at once could draw a page twice.
+let queue = Promise.resolve();
+function inTurn(fn) {
+  queue = queue.then(fn).catch((err) => {
+    console.error(err);
+    status('Something went wrong ♡ reload the page and try again', true);
+  });
+  return queue;
+}
+
 export function go(hash) {
   if (location.hash === hash) route();
   else location.hash = hash;
 }
 
-async function route(force = false) {
+const route = (force = false) => inTurn(() => showRoute(force));
+
+async function showRoute(force) {
   const r = parseRoute();
   // Same journal, different spread: let the editor flip pages without remounting.
   if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId && view.route.cover === r.cover && view.route.postId === r.postId) {
@@ -44,7 +56,9 @@ async function route(force = false) {
   if (view) view.route = r;
 }
 
-async function doHistory(fn, verb) {
+const doHistory = (fn, verb) => inTurn(() => stepHistory(fn, verb));
+
+async function stepHistory(fn, verb) {
   const entry = await fn();
   if (!entry) { status(`Nothing to ${verb.toLowerCase()}`); return; }
   status(`${verb}: ${entry.label}`);
@@ -57,7 +71,7 @@ async function doHistory(fn, verb) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (isTyping(e)) return;
+  if (isTyping(e) || document.querySelector('dialog:modal')) return;   // not behind an open box
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doHistory(undo, 'Undo'); }
   else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
@@ -70,6 +84,13 @@ window.addEventListener('journal:undo', () => doHistory(undo, 'Undo'));
 window.addEventListener('journal:redo', () => doHistory(redo, 'Redo'));
 
 window.addEventListener('hashchange', () => route());
+
+// A save the browser refused must never pass silently.
+window.addEventListener('unhandledrejection', (e) => {
+  const full = e.reason?.name === 'QuotaExceededError';
+  status(full ? '⚠ Not saved: this browser is out of space. Save a backup, then remove some big pictures.'
+    : '⚠ Something went wrong, the last change may not be saved', true);
+});
 
 // Her settings changed: redraw the current screen with the new words/fonts/defaults.
 let remountQueued = false;

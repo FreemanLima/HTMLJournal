@@ -49,8 +49,12 @@ async function writeDialog(post, done) {
           status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿');
           done();
         } }, post ? 'save ♡' : 'post ♡'))));
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });   // Escape asks first
-  dlg.addEventListener('close', () => dlg.remove());
+  // Escape asks first (caught at keydown: some browsers ignore a second blocked "cancel")
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); leave(); } });
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
+  const warn = (e) => { if (dirty()) e.preventDefault(); };      // closing or reloading the tab
+  addEventListener('beforeunload', warn);
+  dlg.addEventListener('close', () => { removeEventListener('beforeunload', warn); dlg.remove(); });
   document.body.append(dlg);
   dlg.showModal();
   title.focus();

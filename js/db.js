@@ -73,13 +73,20 @@ export async function applyChanges(changes, which) {
   const db = await openDB();
   const stores = [...new Set(changes.map(c => c.store))];
   const tx = db.transaction(stores, 'readwrite');
-  for (const c of changes) {
-    const value = c[which];
-    const os = tx.objectStore(c.store);
-    if (value == null) os.delete(c.key);
-    else os.put(value);
+  const finished = done(tx);
+  try {
+    for (const c of changes) {
+      const value = c[which];
+      const os = tx.objectStore(c.store);
+      if (value == null) os.delete(c.key);
+      else os.put(value);
+    }
+  } catch (err) {
+    finished.catch(() => {});
+    tx.abort();                 // all or nothing
+    throw err;
   }
-  return done(tx);
+  return finished;
 }
 
 /** Ask the browser not to evict our data (Firefox shows an "Allow" prompt). */

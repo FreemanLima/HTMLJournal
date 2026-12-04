@@ -1,7 +1,7 @@
 // Undo/redo over database record changes.
 // Every user action becomes one entry: a list of { store, key, before, after }.
 
-import { applyChanges } from './db.js';
+import { applyChanges, requestPersistence } from './db.js';
 
 const MAX_ENTRIES = 300;
 const undoStack = [];
@@ -25,6 +25,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export async function commit(label, changes, focus = null) {
   const real = changes.filter(c => !same(c.before, c.after));
   if (!real.length) return false;
+  requestPersistence();   // writing counts too, not only imported pictures
   await applyChanges(real, 'after');
   undoStack.push({ label, changes: real, focus });
   if (undoStack.length > MAX_ENTRIES) undoStack.shift();

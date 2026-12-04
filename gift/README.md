@@ -7,6 +7,14 @@ Put `present.json` in this folder to wrap a journal up for the first visit.
 3. Move the file here, then commit and push.
 4. Whoever visits the site sees a present. Only the secret opens it.
 
+The present carries the one journal you pressed 🎁 on, plus your look, home page,
+diary (with collages) and guestbook. Other journals and unused scrap-box pictures
+stay behind: to hand over absolutely everything, use **save backup** on your
+computer and **restore backup** on theirs.
+
+Wrap from the same browser and address you decorated in: the live site and a local
+copy keep separate storage.
+
 Rules:
 
 - **Never write the secret in this repo**, in a commit message or in the hint.
