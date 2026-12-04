@@ -15,6 +15,7 @@ import { doodleSVG } from './doodle.js';
 import { styleImage } from './effects.js';
 import { pocketSVG } from './pockets.js';
 import { h, clamp } from './util.js';
+import { animate } from './textfx.js';
 
 export const overhang = () => settings().defaults.overhang ?? 40;
 
@@ -50,6 +51,7 @@ export function placeItem(el, item) {
   el.style.width = `${item.w}px`;
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
+    el.classList.toggle('stretched', !!item.stretch);
     styleImage(el, item);
   } else if (item.type === 'pocket' || item.type === 'card') {
     el.style.height = `${item.h}px`;
@@ -66,6 +68,15 @@ export function placeItem(el, item) {
     el.style.fontFamily = fontCSS(item.font);
     el.style.color = item.color;
     el.style.textAlign = item.align ?? '';
+    el.style.fontWeight = item.bold ? 'bold' : '';
+    el.style.fontStyle = item.italic ? 'italic' : '';
+    el.style.lineHeight = item.spacing ?? '';
+    const body = el.firstElementChild;
+    body.style.textDecoration = item.underline ? 'underline' : '';
+    body.style.lineHeight = item.spacing ? 'inherit' : '';
+    body.style.backgroundColor = item.bg ?? '';
+    el.classList.toggle('outlined', item.edge === 'outline');
+    el.classList.toggle('shadowed', item.edge === 'shadow');
   }
 }
 
@@ -84,7 +95,11 @@ export async function itemElement(item) {
     const body = h('div', { class: 'tape-body' });
     await setTapeImage(body, item.pattern);
     el.append(body);
-  } else el.append(h('div', { class: 'text-body' }, item.text));
+  } else {
+    const body = h('div', { class: 'text-body' }, item.fx ? h('span', { class: `fx-${item.fx}` }, item.text) : item.text);
+    if (item.fx) animate(body);
+    el.append(body);
+  }
   placeItem(el, item);
   return el;
 }

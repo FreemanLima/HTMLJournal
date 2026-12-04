@@ -703,3 +703,44 @@ textarea {
 .help-list li { margin-bottom: 4px; }
 .backup-nudge { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 8px 0; padding: 8px; border: 2px dashed var(--accent); border-radius: 6px; }
 .write-head { flex-wrap: wrap; }
+
+/* ============ readable window buttons ============ */
+.mini { color: var(--ink); text-shadow: none; font-weight: bold; }
+.titlebar .mini { width: 22px; height: 22px; font-size: 14px; background: #fff; color: #3a1a2c; border-color: #fff #3a1a2c #3a1a2c #fff; }
+.titlebar .mini:hover { background: #ffe066; }
+
+/* ============ sticker maker always fits the screen ============ */
+.sticker-dialog { max-height: calc(100vh - 24px); }
+.sticker-dialog .window-body { width: min(420px, calc(100vw - 40px)); grid-template-columns: minmax(0, 1fr); }
+.sticker-preview { height: min(300px, 40vh); grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+.sticker-canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+
+/* ============ side handles, text pieces ============ */
+.handle-side { width: calc(12px * var(--inv)); height: calc(30px * var(--inv)); border-radius: calc(5px * var(--inv)); }
+.handle-l { left: calc(-12px * var(--inv)); top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.handle-r { right: calc(-12px * var(--inv)); top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.handle-t, .handle-b { width: calc(30px * var(--inv)); height: calc(12px * var(--inv)); left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.handle-t { top: calc(-12px * var(--inv)); }
+.handle-b { bottom: calc(-12px * var(--inv)); }
+.selbox[data-type=text] .handle-t, .selbox[data-type=text] .handle-b { display: none; }
+.item-image.stretched img { object-fit: fill; }
+.item-text.outlined .text-body { text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff; }
+.item-text.shadowed .text-body { text-shadow: 3px 3px 3px rgba(60,20,40,.45); }
+.item-text .fx-scroll { display: block; overflow: hidden; }
+.text-bg { display: flex; align-items: center; gap: 3px; font-size: 10px; }
+.symbol-dialog { width: min(520px, calc(100vw - 24px)); }
+.symbol-dialog .symbols { max-height: 50vh; }
+@media (prefers-reduced-motion: reduce) { .text-body [class^="fx-"], .text-body [class^="fx-"] * { animation: none !important; } }
+
+/* ============ removing scraps ============ */
+.tile-remove { position: absolute; top: 1px; right: 1px; z-index: 2; opacity: 0; }
+.lib-tile:hover .tile-remove, .tape-wrap:hover .tile-remove, .tile-remove:focus-visible { opacity: 1; }
+.tape-wrap { position: relative; display: grid; grid-column: 1 / -1; }
+.bring-back { grid-column: 1 / -1; justify-self: center; }
+@media (hover: none) { .tile-remove { opacity: 1; } }
+
+/* ============ rectangle select ============ */
+.stage.selecting, .stage.selecting .item { cursor: crosshair; }
+.stage.selecting .item.grouped { cursor: move; }
+.item.grouped { outline: 3px dashed var(--accent); outline-offset: 4px; cursor: move; }
+.rubber { position: absolute; z-index: 6; pointer-events: none; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }

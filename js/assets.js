@@ -1,6 +1,7 @@
 // The library ("scrap box"): imported photos and textures stored as blobs.
 
 import { getAll, put, get, requestPersistence } from './db.js';
+import { commit } from './history.js';
 import { uid } from './util.js';
 
 const MAX_SIDE = 2000;          // downscale big photos to save space
@@ -50,7 +51,24 @@ export async function importFiles(files, kind = 'photo', maxSide = MAX_SIDE) {
 
 export async function listAssets(kind) {
   const all = await getAll('assets');
-  return all.filter(a => !kind || a.kind === kind).sort((a, b) => b.createdAt - a.createdAt);
+  return all.filter(a => !a.removed && (!kind || a.kind === kind)).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/**
+ * Take a picture out of the scrap box. If a page still uses it, the page keeps it
+ * and it is only hidden from the box.
+ */
+export async function removeAsset(asset) {
+  const used = JSON.stringify(await Promise.all(['spreads', 'settings', 'journals'].map(getAll))).includes(asset.id);
+  await commit('Removed from the scrap box', [{ store: 'assets', key: asset.id, before: asset, after: used ? { ...asset, removed: true } : null }]);
+}
+
+// Built-in stickers and tapes she doesn't want: { id: 'hidden-presets', sticker: [], tape: [] }
+export const hiddenPresets = async () => ({ sticker: [], tape: [], ...(await get('settings', 'hidden-presets')) });
+
+export async function setPresetHidden(kind, keys, label) {
+  const before = (await get('settings', 'hidden-presets')) ?? null;
+  await commit(label, [{ store: 'settings', key: 'hidden-presets', before, after: { ...(await hiddenPresets()), id: 'hidden-presets', [kind]: keys } }]);
 }
 
 export async function getAsset(id) {

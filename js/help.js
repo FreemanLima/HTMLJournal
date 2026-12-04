@@ -14,7 +14,9 @@ const TOPICS = [
   ]],
   ['❀ your journals', [
     'Click a book to open it. Hover over it to decorate the cover, see the map, rename or delete it.',
-    'In a journal, drag pictures from the scrap box. Corners resize, ↻ rotates.',
+    'In a journal, drag pictures from the scrap box. Corners resize, side bars make a piece wider or taller, ↻ rotates.',
+    'Drag across empty paper (or use “⬚ select”) to pick up several pieces at once.',
+    'The × on a scrap removes it from your scrap box, built-in stickers and tapes too.',
     'Copied a picture on another site? Press Ctrl+V inside a journal.',
   ]],
   ['↶ oops', [

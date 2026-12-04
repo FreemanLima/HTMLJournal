@@ -4,7 +4,8 @@ import {
   getJournal, getSpreads, getCollage, collageId, addSpread, deleteSpread, saveSpread,
   SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, getCover, sheetWidth, inkOn,
 } from './journals.js';
-import { importFiles, listAssets, assetURL, getAsset } from './assets.js';
+import { importFiles, listAssets, assetURL, getAsset, removeAsset, hiddenPresets, setPresetHidden } from './assets.js';
+import { EFFECTS as TEXT_FX, symbolPicker } from './textfx.js';
 import { get } from './db.js';
 import { PAPERS, isAssetPaper } from './papers.js';
 import { canUndo, canRedo, nextUndoLabel, nextRedoLabel, onHistoryChange } from './history.js';
@@ -49,6 +50,8 @@ export async function mountEditor(root, route, { go }) {
   let idx = 0;
   let spread = null;          // working copy of the current spread
   let selectedId = null;
+  const group = new Set();    // several pieces picked up with the rectangle
+  let selecting = false;      // the select tool is out
   let scale = 1;
   let libraryKind = 'photo';
   let armedTape = null;       // pattern she is laying down by dragging
@@ -69,7 +72,8 @@ export async function mountEditor(root, route, { go }) {
   // always grabbable even when a piece hangs off the page.
   const selBox = h('div', { class: 'selbox', hidden: true },
     h('span', { class: 'handle handle-rot', title: 'Drag to rotate (Shift snaps)' }, '↻'),
-    ['tl', 'tr', 'bl', 'br'].map(c => h('span', { class: `handle handle-scale handle-${c}`, title: 'Drag to resize' })));
+    ['tl', 'tr', 'bl', 'br'].map(c => h('span', { class: `handle handle-scale handle-${c}`, title: 'Drag to resize' })),
+    ['l', 'r', 't', 'b'].map(c => h('span', { class: `handle handle-side handle-${c}`, dataset: { side: c }, title: c === 'l' || c === 'r' ? 'Drag to make wider or narrower' : 'Drag to make taller or shorter' })));
   const selLayer = h('div', { class: 'sel-layer' }, selBox);
   spreadEl.append(selLayer);
   const menu = h('div', { class: 'float-menu window', hidden: true, role: 'toolbar', 'aria-label': 'Selected piece' });
@@ -111,6 +115,7 @@ export async function mountEditor(root, route, { go }) {
       h('span', { class: 'sep' }),
       undoBtn, redoBtn,
       h('span', { class: 'sep' }),
+      h('button', { class: 'btn select-tool', title: 'Drag a rectangle around pieces to move them together', onclick: () => setSelecting(!selecting) }, '⬚ select'),
       h('button', { class: 'btn', onclick: addText }, '✎ text'),
       h('button', { class: 'btn', title: 'Draw on the page', onclick: () => setDoodling(!doodling) }, '🖊 doodle'),
       h('button', { class: 'btn', title: 'An envelope that keeps pieces inside', onclick: () => addPiece(newPocket, 'Added an envelope') }, '✉ pocket'),
@@ -184,6 +189,7 @@ export async function mountEditor(root, route, { go }) {
     idx = next;
     spread = clone(spreads[idx]);
     selectedId = null;
+    group.clear();
     doodleId = null;
     openFlaps.clear();
     if (dir) { play('page'); await turnPage(spreadEl, dir, renderSpread); }
@@ -287,6 +293,7 @@ export async function mountEditor(root, route, { go }) {
     selBox.style.transform = el.style.transform;
     selBox.style.width = `${el.offsetWidth}px`;
     selBox.style.height = `${el.offsetHeight}px`;
+    selBox.dataset.type = item.type;
     positionMenu();
   }
 
@@ -298,12 +305,18 @@ export async function mountEditor(root, route, { go }) {
 
   function select(id) {
     selectedId = id;
+    group.clear();
     renderSelection();
     if (id && findItem(id)?.type === 'tape' && libraryKind !== 'tape') { libraryKind = 'tape'; renderLibrary(); }
   }
 
   function renderSelection() {
-    for (const el of itemsLayer.children) el.classList.toggle('selected', el.dataset.id === selectedId);
+    if (selectedId) group.clear();
+    for (const id of group) if (!findItem(id)) group.delete(id);
+    for (const el of itemsLayer.children) {
+      el.classList.toggle('selected', el.dataset.id === selectedId);
+      el.classList.toggle('grouped', group.has(el.dataset.id));
+    }
     const item = selected();
     selBox.hidden = !item;
     if (item) placeSelBox(item);
@@ -311,7 +324,11 @@ export async function mountEditor(root, route, { go }) {
     menu.hidden = !item || !!armedTape || doodling;
     if (armedTape) { selTools.replaceChildren(...tapingTools()); return; }
     if (doodling) { selTools.replaceChildren(...penTools()); return; }
-    if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to pick it up')); return; }
+    if (!item && group.size) { renderGroupMenu(); return; }
+    if (!item) {
+      selTools.replaceChildren(h('span', { class: 'hint' }, selecting ? 'drag a rectangle around the pieces you want · Esc to put the tool away' : 'click a piece to pick it up · drag across empty paper to pick up several'));
+      return;
+    }
     selTools.replaceChildren(h('span', { class: 'hint' }, 'drag to move · corners resize · ↻ rotates · scroll resizes, Shift+scroll rotates'));
     const act = (icon, label, title, onclick) => h('button', { class: 'btn small', title, onclick }, h('b', {}, icon), label);
     const pocket = item.type !== 'pocket' && [...spread.items].reverse().find(p => p.type === 'pocket' && isOver(p, item));
@@ -365,7 +382,8 @@ export async function mountEditor(root, route, { go }) {
         allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
       const color = h('input', { type: 'color', value: item.color, title: 'Ink color',
         onchange: () => mutate('Changed ink color', () => { item.color = color.value; }) });
-      extras.push(fontSel, color);
+      extras.push(fontSel, color,
+        slider('size', 12, 200, Math.round(item.size), (v) => { item.size = v; place(elFor(item.id), item); }, 'Changed text size'));
     }
     if (item.type === 'image' || item.type === 'doodle') {
       extras.push(slider('see-through', 10, 100, Math.round((item.opacity ?? 1) * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed opacity'));
@@ -373,15 +391,132 @@ export async function mountEditor(root, route, { go }) {
     if (item.type === 'tape') extras.push(h('span', { class: 'hint' }, 'ends, pattern & width: tape tab ←'));
     menu.replaceChildren(
       h('div', { class: 'float-row' }, actions.filter(Boolean)),
-      extras.length ? h('div', { class: 'float-row' }, extras) : '');
+      extras.length ? h('div', { class: 'float-row' }, extras) : '',
+      item.type === 'text' ? h('div', { class: 'float-row' }, textStyles(item)) : '');
     positionMenu();
+  }
+
+  /** Bold, alignment, background, edges, moving effects and symbols for a text piece. */
+  function textStyles(item) {
+    const change = (label, fn) => mutate(label, fn);
+    const toggle = (key, face, title) => h('button', { type: 'button', class: `btn small${item[key] ? ' on' : ''}`, title, 'aria-label': title,
+      onclick: () => change(`Changed ${title.toLowerCase()}`, () => { if (item[key]) delete item[key]; else item[key] = true; }) }, face);
+    const choose = (key, title, none, options) => h('select', { title, 'aria-label': title,
+      onchange: (e) => change(`Changed ${title.toLowerCase()}`, () => { if (e.target.value) item[key] = e.target.value; else delete item[key]; }) },
+      h('option', { value: '' }, none), options.map(([value, text]) => h('option', { value, selected: String(item[key] ?? '') === value }, text)));
+    const bg = h('input', { type: 'color', value: item.bg ?? '#fff3a8', title: 'Background color', 'aria-label': 'Background color',
+      onchange: () => change('Changed text background', () => { item.bg = bg.value; }) });
+    return [
+      toggle('bold', h('b', {}, 'B'), 'Bold'), toggle('italic', h('i', {}, 'I'), 'Italic'), toggle('underline', h('u', {}, 'U'), 'Underline'),
+      choose('align', 'Alignment', 'left', [['center', 'center'], ['right', 'right']]),
+      choose('spacing', 'Line spacing', 'normal lines', [['0.9', 'tight'], ['1.5', 'roomy'], ['2', 'double']]),
+      choose('edge', 'Edge', 'no edge', [['outline', 'white outline'], ['shadow', 'shadow']]),
+      choose('fx', 'Effect', 'no effect', TEXT_FX),
+      h('label', { class: 'text-bg' }, 'back', bg),
+      item.bg && h('button', { type: 'button', class: 'btn small', onclick: () => change('Removed text background', () => { delete item.bg; }) }, 'clear back'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => symbolDialog(item) }, '♡ symbols'),
+    ];
+  }
+
+  function symbolDialog(item) {
+    const picker = symbolPicker((s) => { dlg.close(); mutate('Added a symbol', () => { item.text += ` ${s}`; delete item.bind; }); });
+    picker.hidden = false;
+    const dlg = h('dialog', { class: 'window dialog symbol-dialog' },
+      h('div', { class: 'titlebar' }, h('span', {}, '♡ add a symbol')),
+      h('div', { class: 'window-body' }, picker, h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'close'))));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  // ---------- several pieces at once ----------
+  const groupItems = () => spread.items.filter(i => group.has(i.id));
+
+  function renderGroupMenu() {
+    selTools.replaceChildren(h('span', { class: 'hint' }, `${group.size} pieces picked up · drag any of them to move them all · arrows nudge`));
+    const act = (icon, label, onclick) => h('button', { class: 'btn small', onclick }, h('b', {}, icon), label);
+    menu.hidden = false;
+    menu.replaceChildren(h('div', { class: 'float-row' },
+      act('⬆', 'front', () => restack(true)), act('⬇', 'back', () => restack(false)),
+      act('⧉', 'copy', duplicateGroup), act('✕', 'unstick', removeGroup), act('✓', 'done', () => select(null))));
+    positionMenu();
+  }
+
+  function restack(front) {
+    return mutate(front ? 'Brought forward' : 'Sent backward', s => {
+      const picked = s.items.filter(i => group.has(i.id)), rest = s.items.filter(i => !group.has(i.id));
+      s.items = front ? [...rest, ...picked] : [...picked, ...rest];
+    });
+  }
+
+  function duplicateGroup() {
+    const copies = groupItems().map(i => ({ ...clone(i), id: uid(), x: i.x + 28, y: i.y + 28 }));
+    group.clear();
+    for (const c of copies) group.add(c.id);
+    return mutate('Duplicated', s => { s.items.push(...copies); });
+  }
+
+  function removeGroup() {
+    const ids = new Set(group);
+    group.clear();
+    return mutate('Unstuck several pieces', s => { s.items = s.items.filter(i => !ids.has(i.id)); });
+  }
+
+  function setSelecting(on) {
+    if (on && armedTape) armTape(null);
+    if (on) setDoodling(false);
+    selecting = on;
+    stage.classList.toggle('selecting', on);
+    toolbar.querySelector('.select-tool').classList.toggle('on', on);
+    if (!on) group.clear();
+    renderSelection();
+  }
+
+  let band = null;    // the rectangle being dragged
+  function startBand(e) {
+    const box = h('div', { class: 'rubber' });
+    band = { x: e.clientX, y: e.clientY, box, moved: false, add: e.shiftKey ? [...group] : [] };
+    try { stage.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
+  }
+  function moveBand(e) {
+    if (!band) return;
+    if (!band.moved && Math.hypot(e.clientX - band.x, e.clientY - band.y) < 4) return;
+    if (!band.moved) { band.moved = true; stage.append(band.box); }
+    const s = stage.getBoundingClientRect();
+    const r = { left: Math.min(band.x, e.clientX), top: Math.min(band.y, e.clientY), right: Math.max(band.x, e.clientX), bottom: Math.max(band.y, e.clientY) };
+    Object.assign(band.box.style, { left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.right - r.left}px`, height: `${r.bottom - r.top}px` });
+    selectedId = null;
+    group.clear();
+    for (const id of band.add) group.add(id);
+    for (const el of itemsLayer.querySelectorAll('.item')) {
+      const b = el.getBoundingClientRect();
+      if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) group.add(el.dataset.id);
+    }
+    for (const el of itemsLayer.children) {
+      el.classList.remove('selected');
+      el.classList.toggle('grouped', group.has(el.dataset.id));
+    }
+    selBox.hidden = true;
+    menu.hidden = true;
+  }
+  function endBand() {
+    if (!band) return;
+    const { moved, box } = band;
+    band = null;
+    box.remove();
+    if (!moved) { select(null); return; }
+    if (group.size === 1) select([...group][0]);
+    else renderSelection();
   }
 
   /** Keep the little menu beside the selected piece: under it, or above if there's no room. */
   function positionMenu() {
-    const el = selectedId ? elFor(selectedId) : null;
-    if (!el || menu.hidden) return;
-    const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const els = selectedId ? [elFor(selectedId)] : [...group].map(elFor);
+    if (!els.length || !els.every(Boolean) || menu.hidden) return;
+    const rects = els.map(el => el.getBoundingClientRect());
+    const left = Math.min(...rects.map(b => b.left)), right = Math.max(...rects.map(b => b.right));
+    const r = { left, width: right - left, top: Math.min(...rects.map(b => b.top)), bottom: Math.max(...rects.map(b => b.bottom)) };
+    const s = stage.getBoundingClientRect();
     const w = menu.offsetWidth, hh = menu.offsetHeight;
     let top = r.bottom - s.top + 24;
     if (top + hh > s.height - 6) top = r.top - s.top - hh - 58;     // clear of the rotate knob
@@ -486,7 +621,7 @@ export async function mountEditor(root, route, { go }) {
   // ---------- taping ----------
   function armTape(pattern) {
     armedTape = pattern;
-    if (pattern) { tapeStyle.pattern = pattern; selectedId = null; setDoodling(false); }
+    if (pattern) { tapeStyle.pattern = pattern; selectedId = null; if (selecting) setSelecting(false); setDoodling(false); }
     stage.classList.toggle('taping', !!pattern);
     renderSelection();
   }
@@ -623,6 +758,7 @@ export async function mountEditor(root, route, { go }) {
   function setDoodling(on) {
     if (on === doodling) return;
     if (on && armedTape) armTape(null);
+    if (on && selecting) setSelecting(false);
     doodling = on;
     doodleId = null;
     if (on) selectedId = null;
@@ -751,6 +887,7 @@ export async function mountEditor(root, route, { go }) {
     if (!el || !item) return;
     const body = el.querySelector('.text-body');
     const before = clone(spread);
+    body.textContent = item.text;             // edit the plain words, without effect spans
     el.classList.add('editing');
     selLayer.classList.add('editing');
     menu.classList.add('away');
@@ -775,6 +912,7 @@ export async function mountEditor(root, route, { go }) {
       if (text !== item.text) delete item.bind;   // her own words now
       item.text = text;
       await persist(before, 'Wrote text');
+      if (item.fx) await renderSpread();
     };
     body.addEventListener('blur', finish);
     body.addEventListener('keydown', (e) => {
@@ -794,13 +932,25 @@ export async function mountEditor(root, route, { go }) {
     const item = findItem(el.dataset.id);
     if (!item) return;
     e.preventDefault();
+    if (!handle && e.shiftKey) {          // Shift+click adds or drops a piece
+      if (selectedId) { group.add(selectedId); selectedId = null; }
+      if (!group.delete(item.id)) group.add(item.id);
+      if (group.size === 1) select([...group][0]); else renderSelection();
+      return;
+    }
+    if (!handle && group.has(item.id)) {
+      gesture = { mode: 'group', el, item, before: clone(spread), start: toSpread(e.clientX, e.clientY), moved: false,
+        from: groupItems().map(i => ({ i, x: i.x, y: i.y })) };
+      try { el.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
+      return;
+    }
     const wasSelected = selectedId === item.id;
     if (!wasSelected) select(item.id);
     const p = toSpread(e.clientX, e.clientY);
     const mode = handle?.classList.contains('handle-rot') ? 'rotate'
-      : handle?.classList.contains('handle-scale') ? 'scale' : 'move';
+      : handle?.classList.contains('handle-scale') ? 'scale' : handle?.classList.contains('handle-side') ? 'side' : 'move';
     gesture = {
-      mode, el, item, wasSelected, before: clone(spread), start: p, moved: false,
+      mode, el, item, wasSelected, before: clone(spread), start: p, moved: false, side: handle?.dataset.side,
       x0: item.x, y0: item.y, rot0: item.rot, w0: item.w, h0: item.h, size0: item.size,
       a0: Math.atan2(p.y - item.y, p.x - item.x),
       d0: Math.max(1, Math.hypot(p.x - item.x, p.y - item.y)),
@@ -816,6 +966,15 @@ export async function mountEditor(root, route, { go }) {
     if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < 2) return;
     g.moved = true;
     menu.classList.add('away');
+    if (g.mode === 'group') {
+      for (const { i, x, y } of g.from) {
+        i.x = x + (p.x - g.start.x);
+        i.y = y + (p.y - g.start.y);
+        place(elFor(i.id), i);
+      }
+      return;
+    }
+    if (g.mode === 'side') { stretch(it, g, p); place(g.el, it); return; }
     if (g.mode === 'move') {
       it.x = g.x0 + (p.x - g.start.x);
       it.y = g.y0 + (p.y - g.start.y);
@@ -842,6 +1001,13 @@ export async function mountEditor(root, route, { go }) {
     menu.classList.remove('away');
     g.el.classList.remove('grabbing');
     positionMenu();
+    if (g.mode === 'group') {
+      if (!g.moved) { select(g.item.id); return; }
+      for (const { i } of g.from) { clampToSpread(i, sheetW); place(elFor(i.id), i); }
+      await persist(g.before, 'Moved several pieces');
+      positionMenu();
+      return;
+    }
     if (!g.moved) {
       if (g.mode !== 'move') return;
       if (g.item.flap) toggleFlap(g.item.id);
@@ -852,7 +1018,7 @@ export async function mountEditor(root, route, { go }) {
     // Dragged too far off the page? It slides back until it just hangs off the edge.
     const caught = g.mode === 'move' && clampToSpread(g.item, sheetW);
     if (caught) { settle(g.el); place(g.el, g.item); }
-    const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
+    const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized', side: 'Reshaped' }[g.mode];
     await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape', doodle: 'a doodle', pocket: 'an envelope', card: 'a flap' }[g.item.type]}`);
     renderSelection();   // the menu depends on where the piece ended up (e.g. over an envelope)
     if (caught) status('Whoops, it almost fell off the journal ♡');
@@ -873,6 +1039,22 @@ export async function mountEditor(root, route, { go }) {
     if (el) editText(el.dataset.id);
   });
 
+  /** Pull one side: only the width or the height changes, and the opposite side stays put. */
+  function stretch(it, g, p) {
+    const a = g.rot0 * Math.PI / 180;
+    const across = g.side === 'l' || g.side === 'r';
+    const sign = g.side === 'r' || g.side === 'b' ? 1 : -1;
+    const dx = sign * (across ? Math.cos(a) : -Math.sin(a)), dy = sign * (across ? Math.sin(a) : Math.cos(a));
+    const was = across ? g.w0 : g.h0;
+    let size = Math.max(across && it.type === 'text' ? 60 : 24, was + (p.x - g.start.x) * dx + (p.y - g.start.y) * dy);
+    if (it.type === 'tape') size = across ? Math.max(30, size) : clamp(size, 14, 160);
+    size = Math.round(size);
+    if (across) it.w = size; else it.h = size;
+    it.x = g.x0 + dx * (size - was) / 2;
+    it.y = g.y0 + dy * (size - was) / 2;
+    if (it.type === 'image') it.stretch = true;
+  }
+
   function resizeBy(it, base, ratio) {
     const minSide = 24;
     if (it.type === 'tape') {          // scrolling changes the length, not the width
@@ -890,9 +1072,21 @@ export async function mountEditor(root, route, { go }) {
     }
   }
 
+  // The select tool starts a rectangle anywhere; otherwise dragging empty paper does.
   stage.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.item, .handle, .float-menu') && selectedId) select(null);
+    if (!selecting || e.button !== 0 || e.target.closest('.float-menu, .item.grouped')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    startBand(e);
+  }, true);
+  stage.addEventListener('pointerdown', (e) => {
+    if (armedTape || doodling || band || e.button !== 0 || e.target.closest('.item, .handle, .float-menu')) return;
+    e.preventDefault();
+    startBand(e);
   });
+  stage.addEventListener('pointermove', moveBand);
+  stage.addEventListener('pointerup', endBand);
+  stage.addEventListener('pointercancel', endBand);
 
   // Scroll over the selected item: resize; Shift+scroll: rotate. One undo step per burst.
   let wheel = null;
@@ -991,6 +1185,8 @@ export async function mountEditor(root, route, { go }) {
     }[libraryKind];
     library.querySelector('.import-btn').hidden = libraryKind === 'junk';
     const assets = await listAssets(libraryKind);
+    const hidden = await hiddenPresets();
+    hiddenCount = { sticker: hidden.sticker.length, tape: hidden.tape.length };
     const tiles = await Promise.all(assets.map(async (a) => {
       const img = h('img', { src: await assetURL(a), alt: a.name, title: a.name, draggable: 'true', loading: 'lazy' });
       img.addEventListener('dragstart', (e) => {
@@ -1001,6 +1197,7 @@ export async function mountEditor(root, route, { go }) {
 from ${a.source}`;
       const tile = h('div', { class: 'lib-tile' }, img);
       img.addEventListener('click', () => glueAsset(a.id));
+      tile.append(removeButton(a.name, () => dropAsset(a)));
       tile.append(h('div', { class: 'tile-actions' },
         h('button', { class: 'mini', title: 'Cut a piece out (keeps the original)', onclick: () => cutAsset(a) }, '✂'),
         h('button', { class: 'mini', title: 'Make washi tape from this', onclick: () => tapeFrom(a) }, '▤'),
@@ -1015,10 +1212,12 @@ from ${a.source}`;
     if (libraryKind === 'tape') {
       libGrid.replaceChildren(
         h('p', { class: 'lib-section' }, 'my tapes'),
-        ...(assets.length ? await Promise.all(assets.map(a => tapeTile(`asset:${a.id}`, a.name)))
+        ...(assets.length ? await Promise.all(assets.map(async a => removable(await tapeTile(`asset:${a.id}`, a.name), a.name, () => dropAsset(a))))
           : [h('p', { class: 'hint lib-section-hint' }, 'none yet ✿ import a picture, or use ▤ on any photo')]),
         h('p', { class: 'lib-section' }, 'washi tape'),
-        ...await Promise.all(Object.entries(TAPES).map(([key, t]) => tapeTile(`preset:${key}`, t.label))));
+        ...await Promise.all(Object.entries(TAPES).filter(([key]) => !hidden.tape.includes(key))
+          .map(async ([key, t]) => removable(await tapeTile(`preset:${key}`, t.label), t.label, () => hidePreset('tape', key)))),
+        ...bringBack('tape'));
       dispenser.sync();
       return;
     }
@@ -1028,11 +1227,44 @@ from ${a.source}`;
         ...(tiles.length ? tiles : [h('p', { class: 'hint lib-section-hint' }, 'none yet ✿ use ✿ on any picture')]),
         ...STICKER_SHEETS.flatMap(sheet => [
           h('p', { class: 'lib-section' }, sheet.label),
-          ...Object.entries(sheet.stickers).map(([key, svgText]) => presetTile(key, svgText)),
-        ]));
+          ...Object.entries(sheet.stickers).filter(([key]) => !hidden.sticker.includes(key))
+            .map(([key, svgText]) => removable(presetTile(key, svgText), `${key} sticker`, () => hidePreset('sticker', key))),
+        ]),
+        ...bringBack('sticker'));
       return;
     }
     libGrid.replaceChildren(...(tiles.length ? tiles : [h('p', { class: 'hint' }, 'empty! import some images ✿')]));
+  }
+
+  function removeButton(name, onclick) {
+    return h('button', { type: 'button', class: 'mini tile-remove', title: `Remove ${name}`, 'aria-label': `Remove ${name}`,
+      onclick: (e) => { e.stopPropagation(); onclick(); } }, '×');
+  }
+  /** Give a tile its × button. */
+  function removable(tile, name, onclick) {
+    if (tile.classList.contains('lib-tile')) { tile.append(removeButton(name, onclick)); return tile; }
+    return h('div', { class: 'tape-wrap' }, tile, removeButton(name, onclick));
+  }
+
+  async function dropAsset(asset) {
+    if (!confirm('Remove this from your scrap box? Pages that already use it keep it.')) return;
+    await removeAsset(asset);
+    status('Removed (Ctrl+Z brings it back)');
+    await renderLibrary();
+  }
+
+  async function hidePreset(kind, key) {
+    const hidden = await hiddenPresets();
+    await setPresetHidden(kind, [...hidden[kind], key], `Removed a built-in ${kind}`);
+    if (kind === 'tape' && armedTape === `preset:${key}`) armTape(null);
+    await renderLibrary();
+  }
+
+  let hiddenCount = { sticker: 0, tape: 0 };
+  function bringBack(kind) {
+    return hiddenCount[kind] ? [h('button', { type: 'button', class: 'btn small bring-back',
+      onclick: async () => { await setPresetHidden(kind, [], `Brought back the built-in ${kind}s`); await renderLibrary(); } },
+      `↺ bring back ${hiddenCount[kind]} removed`)] : [];
   }
 
   async function tapeTile(pattern, name) {
@@ -1131,8 +1363,24 @@ from ${a.source}`;
     if (doodling && e.key === 'Escape') { setDoodling(false); return; }
     const item = selected();
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
+    if (mod && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selectedId = null;
+      for (const i of spread.items) group.add(i.id);
+      renderSelection();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); if (group.size) duplicateGroup(); else duplicate(); return; }
     if (mod) return;
+    if (e.key === 'Escape' && selecting) { setSelecting(false); return; }
+    if (group.size) {
+      const step = e.shiftKey ? 10 : 1;
+      const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (nudge) { e.preventDefault(); mutate('Nudged', () => { for (const i of groupItems()) { i.x += nudge[0]; i.y += nudge[1]; clampToSpread(i, sheetW); } }); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeGroup(); }
+      else if (e.key === 'Escape') select(null);
+      return;
+    }
     if (item) {
       const step = e.shiftKey ? 10 : 1;
       const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
@@ -1164,6 +1412,7 @@ from ${a.source}`;
     if (i !== idx) { setHashFor(i); return; }
     await showSpread(i);
     if (keepSel && findItem(keepSel)) select(keepSel);
+    await renderLibrary();       // undo may have brought back (or removed) a scrap
   }
 
   // ---------- go ----------

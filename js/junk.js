@@ -3,7 +3,7 @@
 //
 // Talks to the extension's bridge.js with window.postMessage (see extension/bridge.js).
 
-import { getAll } from './db.js';
+import { getAll, put } from './db.js';
 import { saveBlobAsset, importFiles } from './assets.js';
 import { status } from './util.js';
 
@@ -32,6 +32,10 @@ async function importNow(items) {
   for (const it of items) {
     if (!it?.id || typeof it.dataUrl !== 'string' || !it.dataUrl.startsWith('data:image/')) continue;
     let asset = existing.get(it.id);
+    if (asset?.removed) {                      // collected again: back into the box
+      delete asset.removed;
+      await put('assets', asset);
+    }
     if (!asset) {
       const blob = await (await fetch(it.dataUrl)).blob();
       asset = await saveBlobAsset(blob, {

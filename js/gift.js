@@ -35,7 +35,7 @@ async function collect(journal) {
   const spreads = [...await getSpreads(journal), ...(cover ? [cover] : []), ...collages];
   const theme = await get('settings', 'theme');
   const guestbook = await get('settings', 'guestbook');
-  const blog = [await get('settings', 'home'), ...posts];
+  const blog = [await get('settings', 'home'), await get('settings', 'hidden-presets'), ...posts];
   const used = JSON.stringify([journal, spreads, theme, blog]);
   return {
     journals: [journal],
