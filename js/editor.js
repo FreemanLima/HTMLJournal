@@ -15,6 +15,7 @@ import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, ENDS, newTape, tapeSource
 import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
 import { PENS, INKS, canExtend, spreadStrokes, doodleFrom, ghostStroke } from './doodle.js';
 import { FRAMES, EFFECTS, bareSize, setFrame } from './effects.js';
+import { HINGES, newPocket, newCard, isOver, openPocket } from './pockets.js';
 import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
@@ -44,6 +45,7 @@ export async function mountEditor(root, route, { go }) {
   let libraryKind = 'photo';
   let armedTape = null;       // pattern she is laying down by dragging
   let doodling = false;       // the pen is out
+  const openFlaps = new Set(); // flaps currently swung open (not saved)
   let doodleId = null;        // the piece this pen session is adding to
   const pen = { pen: 'pen', color: '#ff4f9a', size: 5 };
 
@@ -102,6 +104,8 @@ export async function mountEditor(root, route, { go }) {
       h('span', { class: 'sep' }),
       h('button', { class: 'btn', onclick: addText }, '✎ text'),
       h('button', { class: 'btn', title: 'Draw on the page', onclick: () => setDoodling(!doodling) }, '🖊 doodle'),
+      h('button', { class: 'btn', title: 'An envelope that keeps pieces inside', onclick: () => addPiece(newPocket, 'Added an envelope') }, '✉ pocket'),
+      h('button', { class: 'btn', title: 'A paper flap that lifts to show what is underneath', onclick: () => addPiece(newCard, 'Added a flap') }, '❏ flap'),
       isCover ? [partPick('back', 'left', paperL), partPick('spine', 'spine', paperS), partPick('front', 'right', paperR)]
         : h('label', { class: 'paper-pick' }, 'paper', paperL, paperR),
     ),
@@ -169,6 +173,7 @@ export async function mountEditor(root, route, { go }) {
     spread = clone(spreads[idx]);
     selectedId = null;
     doodleId = null;
+    openFlaps.clear();
     await renderSpread();
     updateNav();
   }
@@ -252,6 +257,7 @@ export async function mountEditor(root, route, { go }) {
     emptyHint.hidden = isCover || spread.items.length > 0;
     spreadEl.style.setProperty('--overhang', overhang());
     const els = await Promise.all(spread.items.map(itemEl));
+    for (const el of els) el.classList.toggle('open', openFlaps.has(el.dataset.id));
     itemsLayer.replaceChildren(...els);
     renderSelection();
   }
@@ -294,7 +300,11 @@ export async function mountEditor(root, route, { go }) {
     if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to pick it up')); return; }
     selTools.replaceChildren(h('span', { class: 'hint' }, 'drag to move · corners resize · ↻ rotates · scroll resizes, Shift+scroll rotates'));
     const act = (icon, label, title, onclick) => h('button', { class: 'btn small', title, onclick }, h('b', {}, icon), label);
+    const pocket = item.type !== 'pocket' && [...spread.items].reverse().find(p => p.type === 'pocket' && isOver(p, item));
     const actions = [
+      pocket && act('✉', 'tuck in', 'Slip it into the envelope', () => tuckIn(item, pocket)),
+      item.type === 'pocket' && act('✉', 'open', 'Look inside', () => lookInside(item)),
+      item.flap && act('↺', openFlaps.has(item.id) ? 'close' : 'lift', 'Open or close the flap (or just click it)', () => toggleFlap(item.id)),
       item.type === 'text' && act('✎', 'edit', 'Change the words', () => editText(item.id)),
       item.type === 'image' && act('✂', 'cut', 'Cut a shape out of this photo', () => cutItem(item)),
       item.type === 'image' && !item.sticker && act('✿', 'sticker', 'Turn it into a sticker with a die-cut border', () => stickerItem(item)),
@@ -306,6 +316,24 @@ export async function mountEditor(root, route, { go }) {
       act('✕', 'unstick', 'Unstick (Delete)', removeSelected),
     ];
     const extras = [];
+    if (item.type === 'pocket' || item.type === 'card') {
+      const color = h('input', { type: 'color', value: item.color, title: 'Paper color',
+        onchange: () => mutate('Changed paper color', () => { item.color = color.value; }) });
+      extras.push(color);
+    }
+    if (item.type === 'card') {
+      const label = h('input', { type: 'text', value: item.label, maxlength: 40, title: 'Writing on the flap', placeholder: 'writing on the flap',
+        onchange: () => mutate('Wrote on a flap', () => { item.label = label.value; }) });
+      extras.push(label);
+    }
+    if (item.type !== 'pocket') {
+      const hinge = h('select', { title: 'Flap', 'aria-label': 'Flap', onchange: () => mutate('Changed flap', () => {
+        openFlaps.delete(item.id);
+        if (hinge.value) item.flap = hinge.value; else delete item.flap;
+      }) }, h('option', { value: '' }, 'not a flap'),
+        Object.entries(HINGES).map(([key, text]) => h('option', { value: key, selected: key === item.flap }, text)));
+      extras.push(hinge);
+    }
     if (item.type === 'image') {
       const choose = (title, none, options, value, apply) => {
         const sel = h('select', { title, 'aria-label': title, onchange: () => apply(sel.value) },
@@ -537,6 +565,44 @@ export async function mountEditor(root, route, { go }) {
   stage.addEventListener('pointerup', endLaying);
   stage.addEventListener('pointercancel', endLaying);
 
+  // ---------- pockets & flaps ----------
+  async function addPiece(make, label) {
+    setDoodling(false);
+    if (armedTape) armTape(null);
+    const item = make(dropX() + rand(-80, 80), SPREAD_H / 2 + rand(-60, 60), tilt());
+    selectedId = item.id;
+    await mutate(label, s => { s.items.push(item); });
+  }
+
+  function toggleFlap(id) {
+    if (!openFlaps.delete(id)) openFlaps.add(id);
+    elFor(id)?.classList.toggle('open', openFlaps.has(id));
+    renderSelection();
+  }
+
+  async function tuckIn(item, pocket) {
+    const { flap, ...piece } = item;
+    openFlaps.delete(item.id);
+    selectedId = pocket.id;
+    await mutate('Tucked it into the envelope', s => {
+      s.items = s.items.filter(i => i.id !== item.id);
+      s.items.find(i => i.id === pocket.id).contents.push(piece);
+    });
+    status('Tucked in ♡ click the envelope again to look inside');
+  }
+
+  function lookInside(pocket) {
+    return openPocket(pocket, { itemElement, onTake: async (n) => {
+      const piece = { ...clone(pocket.contents[n]), x: pocket.x + rand(-40, 40), y: pocket.y - pocket.h / 2 - 30 };
+      clampToSpread(piece, sheetW);
+      selectedId = piece.id;
+      await mutate('Took it out of the envelope', s => {
+        s.items.find(i => i.id === pocket.id).contents.splice(n, 1);
+        s.items.push(piece);
+      });
+    } });
+  }
+
   // ---------- doodling ----------
   function setDoodling(on) {
     if (on === doodling) return;
@@ -761,14 +827,18 @@ export async function mountEditor(root, route, { go }) {
     g.el.classList.remove('grabbing');
     positionMenu();
     if (!g.moved) {
-      if (g.item.type === 'text' && g.wasSelected) editText(g.item.id, false);
+      if (g.mode !== 'move') return;
+      if (g.item.flap) toggleFlap(g.item.id);
+      else if (g.item.type === 'text' && g.wasSelected) editText(g.item.id, false);
+      else if (g.item.type === 'pocket' && g.wasSelected) lookInside(g.item);
       return;
     }
     // Dragged too far off the page? It slides back until it just hangs off the edge.
     const caught = g.mode === 'move' && clampToSpread(g.item, sheetW);
     if (caught) { settle(g.el); place(g.el, g.item); }
     const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
-    await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape', doodle: 'a doodle' }[g.item.type]}`);
+    await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape', doodle: 'a doodle', pocket: 'an envelope', card: 'a flap' }[g.item.type]}`);
+    renderSelection();   // the menu depends on where the piece ended up (e.g. over an envelope)
     if (caught) status('Whoops, it almost fell off the journal ♡');
   };
   spreadEl.addEventListener('pointerup', endGesture);
@@ -793,7 +863,7 @@ export async function mountEditor(root, route, { go }) {
       it.w = Math.round(Math.max(30, base.w0 * ratio));
       return;
     }
-    if (it.type === 'image' || it.type === 'doodle') {
+    if (['image', 'doodle', 'pocket', 'card'].includes(it.type)) {
       ratio = Math.max(ratio, minSide / Math.min(base.w0, base.h0));
       it.w = Math.round(base.w0 * ratio);
       it.h = Math.round(base.h0 * ratio);

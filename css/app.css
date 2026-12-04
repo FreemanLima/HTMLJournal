@@ -522,3 +522,25 @@ textarea {
 .item-image.framed img { filter: var(--fx, none); }
 .photo .grain { position: absolute; pointer-events: none; mix-blend-mode: multiply; background-image: var(--grain), var(--grain), var(--grain); background-position: 0 0, 61px 37px, 23px 97px; mask-size: 100% 100%; }
 .photo .grain[hidden] { display: none; }
+
+/* ============ pockets & flaps ============ */
+.envelope { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(1px 3px 3px rgba(0,0,0,.3)); }
+.envelope .paper { fill: var(--paper); }
+.card-body { width: 100%; height: 100%; box-sizing: border-box; display: grid; place-items: center; padding: 8px; overflow: hidden; text-align: center;
+  font-family: var(--journal-font); color: #5a2140; background-color: var(--paper); background-image: var(--grain); border-radius: 4px; box-shadow: 1px 3px 5px rgba(0,0,0,.3); }
+.item[data-flap] > :first-child { transition: transform .7s cubic-bezier(.4, 1.3, .6, 1), filter .5s; }
+.item[data-flap="left"] > :first-child { transform-origin: 0 50%; }
+.item[data-flap="right"] > :first-child { transform-origin: 100% 50%; }
+.item[data-flap="top"] > :first-child { transform-origin: 50% 0; }
+.item[data-flap="bottom"] > :first-child { transform-origin: 50% 100%; }
+.item.open[data-flap="left"] > :first-child { transform: perspective(1100px) rotateY(-152deg); }
+.item.open[data-flap="right"] > :first-child { transform: perspective(1100px) rotateY(152deg); }
+.item.open[data-flap="top"] > :first-child { transform: perspective(1100px) rotateX(152deg); }
+.item.open[data-flap="bottom"] > :first-child { transform: perspective(1100px) rotateX(-152deg); }
+.item.open > :first-child { filter: saturate(.12) brightness(1.12) contrast(.6); pointer-events: auto; }   /* the back of the paper */
+.item.open { pointer-events: none; }
+.pocket-dialog { width: min(680px, calc(100vw - 24px)); }
+.tray { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 16px; max-height: 65vh; overflow: auto; padding: 12px; background: var(--win-inset); }
+.tray figure { margin: 0; display: grid; justify-items: center; gap: 8px; animation: slide-out .5s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: calc(var(--i) * .12s); }
+.tray .item { position: relative; transform: none; rotate: var(--tilt); cursor: default; }
+@keyframes slide-out { from { opacity: 0; transform: translateY(70px) scale(.7); } }

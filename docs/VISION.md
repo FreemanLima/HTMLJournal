@@ -199,13 +199,14 @@ Done (2026-12-04): **doodle pen**: pen, highlighter, stitches and dots in pink i
 
 Done (2026-12-04): **photo effects**: polaroid, white edge, torn paper and postage stamp frames; sepia, faded, black and white, rosy and grainy film looks.
 
+Done (2026-12-04): **pockets and flaps**: envelopes that keep tucked-in pieces and slide them out when opened; paper flaps, and any piece can be made a flap that swings open on a tap.
+
 Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
 
-1. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
-2. **Page-turn animation.**
-3. **Little sounds:** paper, tape, sticker, with a mute switch.
-4. **More papers.**
-5. **Guestbook.**
+1. **Page-turn animation.**
+2. **Little sounds:** paper, tape, sticker, with a mute switch.
+3. **More papers.**
+4. **Guestbook.**
 
 ### Gift updates (January 2027 onward)
 

@@ -13,6 +13,7 @@ import { settings } from './settings.js';
 import { styleTape, setTapeImage } from './tape.js';
 import { doodleSVG } from './doodle.js';
 import { styleImage } from './effects.js';
+import { pocketSVG } from './pockets.js';
 import { h, clamp } from './util.js';
 
 export const overhang = () => settings().defaults.overhang ?? 40;
@@ -43,11 +44,17 @@ export async function paperize(pageEl, side, paper) {
 }
 
 export function placeItem(el, item) {
+  if (item.flap) el.dataset.flap = item.flap;
+  else delete el.dataset.flap;
   el.style.transform = `translate(${item.x}px, ${item.y}px) translate(-50%, -50%) rotate(${item.rot}deg)`;
   el.style.width = `${item.w}px`;
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
     styleImage(el, item);
+  } else if (item.type === 'pocket' || item.type === 'card') {
+    el.style.height = `${item.h}px`;
+    el.style.setProperty('--paper', item.color);
+    if (item.type === 'card') el.firstElementChild.style.fontSize = `${Math.round(item.w * .14)}px`;
   } else if (item.type === 'doodle') {
     el.style.height = `${item.h}px`;
     el.firstElementChild.style.opacity = item.opacity ?? 1;
@@ -71,6 +78,8 @@ export async function itemElement(item) {
     el.append(h('div', { class: 'photo' }, h('img', { src: url, alt: '', draggable: 'false' }), grain));
   }
   else if (item.type === 'doodle') el.append(doodleSVG(item));
+  else if (item.type === 'pocket') el.append(pocketSVG(item));
+  else if (item.type === 'card') el.append(h('div', { class: 'card-body' }, item.label));
   else if (item.type === 'tape') {
     const body = h('div', { class: 'tape-body' });
     await setTapeImage(body, item.pattern);
