@@ -191,19 +191,21 @@ Done (2026-12-04): **map view** (cover and spreads on a desk, drag to arrange wi
 
 Done (2026-12-04): **backup**: one file with every journal, picture, font and setting; restoring returns the journals in it (and the look) to how they were, and leaves newer journals alone. The shelf shows how long ago the last backup was saved.
 
-Next, in order:
+Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
 
-1. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
-2. **Guestbook.**
-
-If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
+1. **Easier editing:** bigger resize and rotate handles, a small menu next to the selected piece.
+2. **Gift unwrap:** a journal decorated for her, shipped encrypted (the repo and site are public) and opened on first visit with a secret only the two of them know.
+3. **Doodle pen:** pens and highlighters on the page.
+4. **Photo effects:** polaroid frames, torn edges, sepia, grain, faded film.
+5. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
+6. **Page-turn animation.**
+7. **Little sounds:** paper, tape, sticker, with a mute switch.
+8. **More papers.**
+9. **Guestbook.**
 
 ### Gift updates (January 2027 onward)
 
-- Photo filters (sepia, faded, grain, halftone)
-- Torn-edge effect for cuts
-- Pen / doodle tool
+- Halftone photo filter
 - Export a journal as a static web page (Neocities-ready)
 - Map connections: strings, pins, notes
-- Pockets & flaps
 - Tablet / touch support
