@@ -11,7 +11,7 @@ import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
 import { settings } from './settings.js';
 import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
-import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, newTape, tapeSource, tornClip } from './tape.js';
+import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, ENDS, newTape, tapeSource, styleTape, tapeClip } from './tape.js';
 import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
 import { spreadSkeleton, paperize, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
@@ -23,6 +23,9 @@ const PRESET_MIME = 'application/x-journal-sticker';
 const TAPE_MIME = 'application/x-journal-tape';
 const KIND_NAME = { image: 'photo', text: 'text', tape: 'tape' };
 const isStickerKind = (kind) => kind === 'sticker' || kind === 'sticker-preset';
+
+// What the next strip of tape will look like (kept while the app is open).
+const tapeStyle = { pattern: 'preset:gingham', end: 'torn', h: TAPE_WIDTH, opacity: TAPE_OPACITY };
 
 const tilt = () => { const t = settings().defaults.tilt; return rand(-t, t); };
 
@@ -36,7 +39,6 @@ export async function mountEditor(root, route, { go }) {
   let scale = 1;
   let libraryKind = 'photo';
   let armedTape = null;       // pattern she is laying down by dragging
-  let tapeWidth = TAPE_WIDTH;
 
   // ---------- DOM ----------
   const sk = spreadSkeleton();
@@ -104,12 +106,14 @@ export async function mountEditor(root, route, { go }) {
     } });
   const libGrid = h('div', { class: 'lib-grid' });
   const tabBtn = (kind, label) => h('button', { class: 'tab', dataset: { kind }, onclick: () => { libraryKind = kind; renderLibrary(); } }, label);
+  const dispenser = buildDispenser();
   const library = h('aside', { class: 'library window' },
     h('div', { class: 'titlebar' }, h('span', { class: 'lib-title' }, settings().text.libraryTitle)),
     h('div', { class: 'window-body' },
       h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures'), tabBtn('junk', 'web junk'), tabBtn('sticker', 'stickers'), tabBtn('tape', 'tape')),
       h('button', { class: 'btn import-btn', onclick: () => fileInput.click() }, '⇪ import…'),
       fileInput,
+      dispenser.el,
       libGrid,
       h('p', { class: 'hint lib-hint' }),
     ),
@@ -248,6 +252,7 @@ export async function mountEditor(root, route, { go }) {
   function select(id) {
     selectedId = id;
     renderSelection();
+    if (id && findItem(id)?.type === 'tape' && libraryKind !== 'tape') { libraryKind = 'tape'; renderLibrary(); }
   }
 
   function renderSelection() {
@@ -255,6 +260,7 @@ export async function mountEditor(root, route, { go }) {
     const item = selected();
     selBox.hidden = !item;
     if (item) placeSelBox(item);
+    dispenser.sync();
     if (armedTape) { selTools.replaceChildren(...tapingTools()); return; }
     if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to move, rotate or resize it · drag the ◯ to rotate, the ◢ to resize · scroll to resize, Shift+scroll to rotate')); return; }
     const tools = [
@@ -278,22 +284,25 @@ export async function mountEditor(root, route, { go }) {
       tools.push(h('span', { class: 'sep' }), fontSel, color,
         h('button', { class: 'btn small', onclick: () => editText(item.id) }, '✎ edit'));
     }
+    if (item.type === 'image') {
+      tools.push(h('span', { class: 'sep' }),
+        slider('opacity', 10, 100, Math.round((item.opacity ?? 1) * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed opacity'));
+    }
     if (item.type === 'tape') {
       tools.push(h('span', { class: 'sep' }),
-        slider('width', 14, 160, item.h, (v) => { item.h = v; place(elFor(item.id), item); }, 'Changed tape width'),
-        slider('see-through', 30, 100, Math.round(item.opacity * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed tape opacity', true),
-        h('button', { class: 'btn small', title: 'Tear the ends again', onclick: () => mutate('Tore new ends', () => { item.seed += 1; }) }, '⌇ re-tear'));
+        (item.end ?? 'torn') === 'torn' && h('button', { class: 'btn small', title: 'Tear the ends again', onclick: () => mutate('Tore new ends', () => { item.seed += 1; }) }, '⌇ re-tear'),
+        h('span', { class: 'hint' }, 'ends, pattern, width & opacity: tape tab ←'));
     }
-    selTools.replaceChildren(...tools);
+    selTools.replaceChildren(...tools.filter(Boolean));
   }
 
   /** Toolbar slider that previews while dragging and saves one undo step on release. */
-  function slider(label, min, max, value, apply, undoLabel, invert = false) {
-    const input = h('input', { type: 'range', min, max, value: invert ? max + min - value : value, class: 'mini-range' });
+  function slider(label, min, max, value, apply, undoLabel) {
+    const input = h('input', { type: 'range', min, max, value, class: 'mini-range' });
     let before = null;
     input.addEventListener('input', () => {
       before ??= clone(spread);
-      apply(invert ? max + min - Number(input.value) : Number(input.value));
+      apply(Number(input.value));
     });
     input.addEventListener('change', async () => {
       const b = before; before = null;
@@ -303,33 +312,123 @@ export async function mountEditor(root, route, { go }) {
     return h('label', { class: 'tool-range' }, label, input);
   }
 
-  // ---------- taping ----------
-  function armTape(pattern) {
-    armedTape = pattern === armedTape ? null : pattern;
-    selectedId = null;
-    stage.classList.toggle('taping', !!armedTape);
-    renderSelection();
-    markArmed();
+  // ---------- tape dispenser: ends, width, opacity (patterns are listed below it) ----------
+  // With a strip selected it edits that strip; otherwise it sets up the next one.
+  function buildDispenser() {
+    const title = h('div', { class: 'disp-title' });
+    const body = h('div', { class: 'tape-body' });
+    const preview = h('div', { class: 'disp-preview' }, body);
+    const endBtns = Object.entries(ENDS).map(([key, e]) => {
+      const chip = h('span', { class: 'end-chip' });
+      chip.style.clipPath = tapeClip(34, 16, key, 7);
+      return h('button', { type: 'button', class: 'end-btn', title: e.label, 'aria-label': `${e.label} ends`, dataset: { end: key },
+        onclick: () => change('end', key, 'Changed tape ends') }, chip);
+    });
+    const range = (label, key, min, max, unit, toValue, undoLabel) => {
+      const input = h('input', { type: 'range', min, max });
+      const out = h('output');
+      let before = null;
+      input.addEventListener('input', () => {
+        const item = editing();
+        tapeStyle[key] = toValue(Number(input.value));
+        out.textContent = `${input.value}${unit}`;
+        if (item) { before ??= clone(spread); item[key] = tapeStyle[key]; place(elFor(item.id), item); }
+        drawPreview();
+      });
+      input.addEventListener('change', async () => {
+        const b = before; before = null;
+        if (b) await persist(b, undoLabel);
+        input.blur();
+      });
+      return { input, out, unit, el: h('label', { class: 'disp-row' }, h('span', {}, label), input, out) };
+    };
+    const width = range('width', 'h', 14, 160, '', (v) => v, 'Changed tape width');
+    const opacity = range('opacity', 'opacity', 10, 100, '%', (v) => v / 100, 'Changed tape opacity');
+
+    const el = h('div', { class: 'dispenser', hidden: true },
+      title, preview,
+      h('div', { class: 'disp-label' }, 'end shape'),
+      h('div', { class: 'end-grid' }, endBtns),
+      width.el, opacity.el,
+      h('div', { class: 'disp-label' }, 'pattern'));
+
+    function editing() {
+      const item = selectedId && spread ? findItem(selectedId) : null;
+      return item?.type === 'tape' ? item : null;
+    }
+    const current = () => {
+      const item = editing();
+      return item ? { pattern: item.pattern, end: item.end ?? 'torn', h: item.h, opacity: item.opacity } : tapeStyle;
+    };
+    async function change(key, value, label) {
+      tapeStyle[key] = value;
+      const item = editing();
+      if (item) await mutate(label, () => { item[key] = value; });
+      else sync();
+    }
+    let drawn = 0;
+    async function drawPreview() {
+      const turn = ++drawn;
+      const c = current();
+      const src = await tapeSource(c.pattern);
+      if (turn !== drawn || !src) return;
+      body.style.backgroundImage = `url("${src.url}")`;
+      const hh = Math.min(c.h, 52);
+      body.style.width = '150px';
+      body.style.height = `${hh}px`;
+      styleTape(body, { w: 150, h: hh, aspect: src.aspect, end: c.end, seed: 7, opacity: c.opacity });
+    }
+    function sync() {
+      const c = current();
+      title.textContent = editing() ? '✎ editing this strip' : '✿ new tape';
+      for (const b of endBtns) b.classList.toggle('on', b.dataset.end === c.end);
+      width.input.value = c.h; width.out.textContent = `${c.h}`;
+      opacity.input.value = Math.round(c.opacity * 100); opacity.out.textContent = `${opacity.input.value}%`;
+      drawPreview();
+      markPattern();
+    }
+    return { el, sync, change };
   }
 
-  function markArmed() {
-    for (const t of libGrid.querySelectorAll('.tape-tile')) t.classList.toggle('on', t.dataset.pattern === armedTape);
+  // ---------- taping ----------
+  function armTape(pattern) {
+    armedTape = pattern;
+    if (pattern) { tapeStyle.pattern = pattern; selectedId = null; }
+    stage.classList.toggle('taping', !!pattern);
+    renderSelection();
+  }
+
+  /** Clicking a pattern restyles the selected strip, or picks up that tape. */
+  function pickPattern(pattern) {
+    const item = selected();
+    if (item?.type === 'tape') {
+      tapeSource(pattern).then((src) => src && mutate('Changed tape pattern', () => {
+        tapeStyle.pattern = pattern;
+        item.pattern = pattern;
+        item.aspect = src.aspect;
+      }));
+      return;
+    }
+    armTape(pattern === armedTape ? null : pattern);
+  }
+
+  function markPattern() {
+    const item = selectedId && spread ? findItem(selectedId) : null;
+    const on = item?.type === 'tape' ? item.pattern : armedTape;
+    for (const t of libGrid.querySelectorAll('.tape-tile')) t.classList.toggle('on', t.dataset.pattern === on);
   }
 
   function tapingTools() {
-    const range = h('input', { type: 'range', min: 14, max: 160, value: tapeWidth, class: 'mini-range',
-      oninput: () => { tapeWidth = Number(range.value); } });
     return [
       h('span', { class: 'hint' }, 'taping: drag on the page to lay a strip · Shift keeps it straight · click for a short piece'),
-      h('label', { class: 'tool-range' }, 'width', range),
-      h('button', { class: 'btn small primary', onclick: () => armTape(armedTape) }, '✓ done taping (Esc)'),
+      h('button', { class: 'btn small primary', onclick: () => armTape(null) }, '✓ done taping (Esc)'),
     ];
   }
 
   async function glueTape(pattern, at, opts = {}) {
     const item = await newTape(pattern, {
       x: at?.x ?? SPREAD_W / 2 + rand(-120, 120), y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
-      h: tapeWidth, rot: tilt() * 2, ...opts,
+      h: tapeStyle.h, end: tapeStyle.end, opacity: tapeStyle.opacity, rot: tilt() * 2, ...opts,
     });
     if (!item) return;
     item.id = uid();
@@ -367,7 +466,7 @@ export async function mountEditor(root, route, { go }) {
   function drawGhost() {
     if (!laying?.ghost.isConnected) return;
     const s = stripBetween(laying.start, laying.end, laying.shift);
-    placeItem(laying.ghost, { type: 'tape', x: s.x, y: s.y, w: Math.max(1, s.len), h: tapeWidth, rot: s.rot, aspect: laying.aspect, opacity: TAPE_OPACITY, seed: 1 });
+    placeItem(laying.ghost, { type: 'tape', x: s.x, y: s.y, w: Math.max(1, s.len), h: tapeStyle.h, rot: s.rot, aspect: laying.aspect, opacity: tapeStyle.opacity, end: tapeStyle.end, seed: 1 });
   }
   stage.addEventListener('pointermove', (e) => {
     if (!laying) return;
@@ -664,7 +763,7 @@ export async function mountEditor(root, route, { go }) {
 
   async function renderLibrary() {
     for (const t of library.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.kind === libraryKind);
-    if (armedTape && libraryKind !== 'tape') armTape(armedTape);   // leaving the tape tab ends taping
+    if (armedTape && libraryKind !== 'tape') armTape(null);   // leaving the tape tab ends taping
     library.querySelector('.lib-hint').textContent = {
       photo: 'drag a photo onto the page, or click it to glue it in the middle',
       texture: 'textures: glue them as scraps, or use ◧ ◨ to make one a page background',
@@ -695,6 +794,7 @@ from ${a.source}`;
       return tile;
     }));
     libGrid.classList.toggle('tapes', libraryKind === 'tape');
+    dispenser.el.hidden = libraryKind !== 'tape';
     if (libraryKind === 'tape') {
       libGrid.replaceChildren(
         h('p', { class: 'lib-section' }, 'my tapes'),
@@ -702,7 +802,7 @@ from ${a.source}`;
           : [h('p', { class: 'hint lib-section-hint' }, 'none yet ✿ import a picture, or use ▤ on any photo')]),
         h('p', { class: 'lib-section' }, 'washi tape'),
         ...await Promise.all(Object.entries(TAPES).map(([key, t]) => tapeTile(`preset:${key}`, t.label))));
-      markArmed();
+      dispenser.sync();
       return;
     }
     if (libraryKind === 'sticker') {
@@ -723,9 +823,9 @@ from ${a.source}`;
     const strip = h('div', { class: 'tape-strip' });
     strip.style.backgroundImage = `url("${src.url}")`;
     strip.style.backgroundSize = `${30 * src.aspect}px 30px`;
-    strip.style.clipPath = tornClip(140, 30, name.length * 97);
+    strip.style.clipPath = tapeClip(140, 30, 'torn', name.length * 97);
     return h('button', { type: 'button', class: 'tape-tile', title: name, draggable: 'true', dataset: { pattern },
-      onclick: () => armTape(pattern),
+      onclick: () => pickPattern(pattern),
       ondragstart: (e) => { e.dataTransfer.setData(TAPE_MIME, pattern); e.dataTransfer.effectAllowed = 'copy'; } },
       strip);
   }
@@ -807,7 +907,7 @@ from ${a.source}`;
   // ---------- keyboard ----------
   function onKey(e) {
     if (isTyping(e) || document.querySelector('dialog[open]')) return;
-    if (armedTape && e.key === 'Escape') { armTape(armedTape); return; }
+    if (armedTape && e.key === 'Escape') { armTape(null); return; }
     const item = selected();
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }

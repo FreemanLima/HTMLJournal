@@ -42,6 +42,7 @@ export function placeItem(el, item) {
   el.style.width = `${item.w}px`;
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
+    el.firstElementChild.style.opacity = item.opacity ?? 1;
   } else if (item.type === 'tape') {
     el.style.height = `${item.h}px`;
     styleTape(el.firstElementChild, item);

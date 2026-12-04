@@ -29,6 +29,9 @@ export const TAPES = {
   lace:      { label: 'lace', url: tile('#ffd9e8', `<g fill='#fff'><circle cx='16' cy='6' r='9'/><circle cx='48' cy='6' r='9'/><circle cx='16' cy='58' r='9'/><circle cx='48' cy='58' r='9'/></g><g fill='#ff9ec7'><circle cx='16' cy='8' r='2.5'/><circle cx='48' cy='8' r='2.5'/><circle cx='16' cy='56' r='2.5'/><circle cx='48' cy='56' r='2.5'/><circle cx='32' cy='32' r='4'/></g>`) },
   kraft:     { label: 'kraft', url: tile('#caa37c', `<g stroke='#a87f58' stroke-width='1' opacity='.6'><path d='M3 9l7 1M30 20l9-1M50 40l8 2M12 48l6-1M40 58l7 1M22 34l5 2'/></g>`) },
   mint:      { label: 'mint check', url: tile('#e9fbf4', `<rect width='32' height='32' fill='#9fd8cb' opacity='.7'/><rect x='32' y='32' width='32' height='32' fill='#9fd8cb' opacity='.7'/>`) },
+  glitter:   { label: 'pink glitter', url: tile('#ff9ecb', Array.from({ length: 70 }, (_, i) => `<circle cx='${(i * 37) % 64}' cy='${(i * 23 + (i % 7) * 5) % 64}' r='${1 + (i % 3) * 0.6}' fill='${['#fff', '#ffd6ec', '#ff5fa8', '#ffe9a8'][i % 4]}'/>`).join('')) },
+  linen:     { label: 'linen', url: tile('#f3e3d8', Array.from({ length: 16 }, (_, i) => `<path d='M0 ${i * 4 + 1}H64' stroke='#d9bfb0' stroke-width='${i % 3 ? 0.8 : 1.6}'/><path d='M${i * 4 + 2} 0V64' stroke='#fff' stroke-opacity='.7' stroke-width='${i % 2 ? 0.7 : 1.4}'/>`).join('')) },
+  holo:      { label: 'holographic', url: tile('#e6d6ff', `<path d='M0 64L64 0V22L22 64Z' fill='#bff3ff'/><path d='M0 22L22 0H44L0 44Z' fill='#ffd1ec'/><path d='M44 64L64 44V64Z' fill='#fff3b8'/>`) },
   candycane: { label: 'candy cane ❄', url: tile('#ffffff', `<path d='M-16 16 L16 -16 M0 64 L64 0 M48 80 L80 48' stroke='#ff4f6d' stroke-width='20'/>`) },
   snow:      { label: 'snowfall ❄', url: tile('#a9d4f2', `<text x='6' y='28' font-size='26' fill='#fff'>❄</text><text x='38' y='56' font-size='18' fill='#fff' opacity='.85'>❅</text><circle cx='50' cy='14' r='2.5' fill='#fff'/>`) },
   holly:     { label: 'holly ❄', url: tile('#2f7a5a', `<g fill='#8fd1a0'><ellipse cx='17' cy='26' rx='12' ry='6' transform='rotate(-30 17 26)'/><ellipse cx='36' cy='26' rx='12' ry='6' transform='rotate(30 36 26)'/></g><g fill='#ff4f6d'><circle cx='26' cy='32' r='5'/><circle cx='33' cy='37' r='4'/><circle cx='49' cy='52' r='3'/></g>`) },
@@ -45,10 +48,10 @@ export async function tapeSource(pattern) {
   return { url: await assetURL(asset), aspect: asset.w / asset.h };
 }
 
-export async function newTape(pattern, { x, y, w = TAPE_LENGTH, h = TAPE_WIDTH, rot = 0, opacity = TAPE_OPACITY } = {}) {
+export async function newTape(pattern, { x, y, w = TAPE_LENGTH, h = TAPE_WIDTH, rot = 0, opacity = TAPE_OPACITY, end = 'torn' } = {}) {
   const src = await tapeSource(pattern);
   if (!src) return null;
-  return { type: 'tape', pattern, aspect: src.aspect, x, y, w: Math.round(w), h: Math.round(h), rot, opacity, seed: Math.floor(rand(1, 1e9)) };
+  return { type: 'tape', pattern, aspect: src.aspect, x, y, w: Math.round(w), h: Math.round(h), rot, opacity, end, seed: Math.floor(rand(1, 1e9)) };
 }
 
 // ---------- torn ends ----------
@@ -63,24 +66,44 @@ function rng(seed) {
   };
 }
 
-/** CSS clip-path with jagged short ends; the same seed always tears the same way. */
-export function tornClip(w, h, seed) {
-  const r = rng(seed);
-  const teeth = Math.max(4, Math.round(h / 7));
-  const depth = Math.min(9, w / 6);
-  const edge = () => Array.from({ length: teeth + 1 }, (_, i) => [r() * depth, (i / teeth) * h]);
+// How the two short ends are cut. depth(t, D, h): how far the edge sits in from
+// the end, at height fraction t (0 top .. 1 bottom).
+const frac = (v) => v - Math.floor(v);
+const teethFor = (h, size) => Math.max(2, Math.round(h / size));
+export const ENDS = {
+  torn:     { label: 'torn' },
+  straight: { label: 'straight', depth: () => 0 },
+  pinked:   { label: 'zigzag', depth: (t, D, h) => D * 0.6 * Math.abs(2 * frac(t * teethFor(h, 13)) - 1) },
+  scallop:  { label: 'scallop', depth: (t, D, h) => D * 0.7 * (1 - Math.sin(Math.PI * frac(Math.min(t, 0.9999) * teethFor(h, 18)))) },
+  wave:     { label: 'wave', depth: (t, D) => D * 0.35 * (1 + Math.sin(t * Math.PI * 3)) },
+  ribbon:   { label: 'ribbon', depth: (t, D) => D * 1.5 * (1 - Math.abs(2 * t - 1)) },
+  arrow:    { label: 'pointed', depth: (t, D) => D * 1.5 * Math.abs(2 * t - 1) },
+  round:    { label: 'round', depth: (t, D) => D * 1.4 * (1 - Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2))) },
+  ticket:   { label: 'ticket', depth: (t, D) => D * Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.3) ** 2)) },
+  heart:    { label: 'heart bites', depth: (t, D) => D * 1.2 * (1 - Math.abs(Math.sin(t * Math.PI * 2)) ** 0.5) },
+};
+
+/** CSS clip-path for a strip with the chosen end shape; a seed always tears the same way. */
+export function tapeClip(w, h, end = 'torn', seed = 1) {
+  const D = Math.min(h * 0.35, w / 6);
+  let edge;
+  if (!ENDS[end]?.depth) {
+    const r = rng(seed);
+    const teeth = Math.max(4, Math.round(h / 7));
+    const depth = Math.min(9, w / 6);
+    edge = () => Array.from({ length: teeth + 1 }, (_, i) => [r() * depth, (i / teeth) * h]);
+  } else {
+    edge = () => Array.from({ length: 61 }, (_, i) => [ENDS[end].depth(i / 60, D, h), (i / 60) * h]);
+  }
   const left = edge(), right = edge();
-  const pts = [
-    ...right.map(([d, y]) => [w - d, y]),
-    ...left.reverse(),
-  ];
+  const pts = [...right.map(([d, y]) => [w - d, y]), ...left.reverse()];
   return `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`;
 }
 
 /** Apply a tape item's geometry and look to its strip element. */
 export function styleTape(body, item) {
   body.style.backgroundSize = `${item.h * (item.aspect || 1)}px ${item.h}px`;
-  body.style.clipPath = tornClip(item.w, item.h, item.seed);
+  body.style.clipPath = tapeClip(item.w, item.h, item.end, item.seed);
   body.style.opacity = item.opacity;
 }
 

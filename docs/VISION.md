@@ -185,6 +185,8 @@ Done (2026-12-04): **stickers**: "stickers" tab with a built-in sheet (13 cute +
 
 Done (2026-12-04): **washi tape**: "tape" tab with 13 patterns (pink basics + winter) and tape from her own pictures (import, or ▤ on any picture). Pick a tape and drag on the page to lay a strip (Shift keeps it straight, click for a short piece), or drag it over. Torn ends, translucent; width, see-through, re-tear, and corner handle for length/width.
 
+Done (2026-12-04): **tape dispenser**: on the tape tab, pick end shape (torn, straight, zigzag, scallop, wave, ribbon, pointed, round, ticket, heart bites), pattern (16 incl. glitter, linen, holographic), width and opacity, with a live preview; selecting a strip edits it with the same panel. Stickers and photos have an opacity slider.
+
 Next, in order:
 
 1. **Map view:** all spreads on a desk, freely arrangeable, click to open.
