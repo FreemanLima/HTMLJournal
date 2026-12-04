@@ -189,11 +189,12 @@ Done (2026-12-04): **tape dispenser**: on the tape tab, pick end shape (torn, st
 
 Done (2026-12-04): **map view** (cover and spreads on a desk, drag to arrange with saved and undoable positions, scroll to zoom, click to open, tidy up) and **covers with depth**: back, spine and front are one decorable sheet (papers, any color, textures, anything from the scrap box), shown as 3D books on the shelf that can be turned around.
 
+Done (2026-12-04): **backup**: one file with every journal, picture, font and setting; restoring returns the journals in it (and the look) to how they were, and leaves newer journals alone. The shelf shows how long ago the last backup was saved.
+
 Next, in order:
 
-1. **Backup:** export/import a journal (and her settings) as one file.
-2. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
-3. **Guestbook.**
+1. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
+2. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

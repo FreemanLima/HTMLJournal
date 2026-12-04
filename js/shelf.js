@@ -2,6 +2,7 @@
 
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
+import { downloadBackup, readBackup, applyBackup, lastBackupText } from './backup.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
 import { settings } from './settings.js';
@@ -12,6 +13,44 @@ export async function mountShelf(root, { go }) {
   const shelf = h('div', { class: 'shelf' });
   const t = settings().text;
 
+  const lastBackup = h('span', { class: 'hint' }, lastBackupText());
+  const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => restore() });
+  const backupBar = h('div', { class: 'backup-bar' },
+    h('button', { class: 'btn small', title: 'Save every journal, picture and setting into one file', onclick: () => save() }, '⇩ save backup'),
+    h('button', { class: 'btn small', title: 'Bring journals back from a backup file', onclick: () => picker.click() }, '⇧ restore backup'),
+    lastBackup, picker);
+
+  async function save() {
+    status('Packing up your journals…');
+    try {
+      await downloadBackup();
+      lastBackup.textContent = lastBackupText();
+      status('Backup saved to your downloads ✿');
+    } catch (err) {
+      console.error(err);
+      status('Could not make the backup');
+    }
+  }
+
+  async function restore() {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      status('Opening the backup…');
+      const backup = await readBackup(file);
+      const names = backup.stores.journals.map(j => `"${j.title}"`).join(', ') || 'no journals';
+      const when = new Date(backup.savedAt).toLocaleString();
+      if (!confirm(`Restore the backup from ${when}?\n\nIt holds ${names}. Those journals and your look settings go back to how they were then. Anything else stays.\n\nThis can't be undone.`)) { status('Nothing restored'); return; }
+      await applyBackup(backup);
+      location.reload();   // fresh start: fonts, pictures, settings and undo history
+    } catch (err) {
+      console.error(err);
+      alert(err.message || 'Could not restore that file.');
+      status('Nothing restored');
+    }
+  }
+
   const win = h('section', { class: 'window shelf-window' },
     h('div', { class: 'titlebar' },
       h('span', {}, t.shelfTitle),
@@ -21,6 +60,7 @@ export async function mountShelf(root, { go }) {
       t.marquee && h('div', { class: 'marquee' }, h('span', {}, t.marquee)),
       shelf,
       t.tip && h('p', { class: 'hint' }, t.tip),
+      backupBar,
     ),
   );
   root.append(h('main', { class: 'shelf-view' }, win));
