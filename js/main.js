@@ -3,6 +3,7 @@ import { undo, redo } from './history.js';
 import { status, isTyping } from './util.js';
 import { mountShelf } from './shelf.js';
 import { mountEditor } from './editor.js';
+import { mountMap } from './map.js';
 import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
 import { openCustomize } from './customize.js';
@@ -14,7 +15,8 @@ let view = null;
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'j' && parts[1]) {
-    return { name: 'editor', journalId: parts[1], spread: Math.max(1, parseInt(parts[2], 10) || 1) };
+    if (parts[2] === 'map') return { name: 'map', journalId: parts[1] };
+    return { name: 'editor', journalId: parts[1], cover: parts[2] === 'cover', spread: Math.max(1, parseInt(parts[2], 10) || 1) };
   }
   return { name: 'shelf' };
 }
@@ -27,14 +29,15 @@ export function go(hash) {
 async function route(force = false) {
   const r = parseRoute();
   // Same journal, different spread: let the editor flip pages without remounting.
-  if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId) {
+  if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId && view.route.cover === r.cover) {
     view.route = r;
     await view.showSpread?.(r.spread - 1);
     return;
   }
   view?.unmount?.();
   app.replaceChildren();
-  view = r.name === 'editor' ? await mountEditor(app, r, { go }) : await mountShelf(app, { go });
+  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), shelf: () => mountShelf(app, { go }) };
+  view = await mount[r.name]();
   if (view) view.route = r;
 }
 

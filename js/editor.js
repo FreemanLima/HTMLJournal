@@ -2,7 +2,7 @@
 
 import {
   getJournal, getSpreads, addSpread, deleteSpread, saveSpread,
-  SPREAD_W, SPREAD_H, PAGE_W,
+  SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, getCover, sheetWidth, inkOn,
 } from './journals.js';
 import { importFiles, listAssets, assetURL, getAsset } from './assets.js';
 import { PAPERS, isAssetPaper } from './papers.js';
@@ -13,7 +13,7 @@ import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
 import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, ENDS, newTape, tapeSource, styleTape, tapeClip } from './tape.js';
 import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
-import { spreadSkeleton, paperize, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
+import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
@@ -32,7 +32,10 @@ const tilt = () => { const t = settings().defaults.tilt; return rand(-t, t); };
 export async function mountEditor(root, route, { go }) {
   let journal = await getJournal(route.journalId);
   if (!journal) { go('#/'); return null; }
-  let spreads = await getSpreads(journal);
+  const isCover = !!route.cover;
+  const loadSheets = async () => (isCover ? [await getCover(journal)] : getSpreads(journal));
+  let spreads = await loadSheets();
+  const sheetW = sheetWidth(spreads[0]);
   let idx = 0;
   let spread = null;          // working copy of the current spread
   let selectedId = null;
@@ -41,7 +44,8 @@ export async function mountEditor(root, route, { go }) {
   let armedTape = null;       // pattern she is laying down by dragging
 
   // ---------- DOM ----------
-  const sk = spreadSkeleton();
+  const sk = spreadSkeleton(isCover ? 'cover' : undefined);
+  sk.el.style.setProperty('--cover', journal.cover);
   const { pageL, pageR, itemsLayer } = sk;
   const spreadEl = sk.el;
   const emptyHint = h('div', { class: 'empty-hint' }, settings().text.emptyHint);
@@ -61,14 +65,19 @@ export async function mountEditor(root, route, { go }) {
   const undoBtn = h('button', { class: 'btn', onclick: () => dispatchEvent(new Event('journal:undo')) }, '↶ undo');
   const redoBtn = h('button', { class: 'btn', onclick: () => dispatchEvent(new Event('journal:redo')) }, '↷ redo');
 
-  const paperSelect = (side) => {
-    const sel = h('select', { title: `${side} page paper`, onchange: () => setPaper(side, sel.value) },
+  const paperSelect = (side, name = `${side} page`) => {
+    const sel = h('select', { title: `${name} paper`, onchange: () => setPaper(side, sel.value) },
+      isCover && h('option', { value: 'cover' }, 'cover color'),
+      h('option', { value: '__color', disabled: true, hidden: true }, 'my color'),
       PAPERS.map(p => h('option', { value: p.key }, p.label)),
       h('option', { value: '__asset', disabled: true, hidden: true }, 'my texture'));
     return sel;
   };
-  const paperL = paperSelect('left');
-  const paperR = paperSelect('right');
+  const paperL = paperSelect('left', isCover ? 'back cover' : undefined);
+  const paperR = paperSelect('right', isCover ? 'front cover' : undefined);
+  const paperS = isCover ? paperSelect('spine', 'spine') : null;
+  const partPick = (label, side, sel) => h('label', { class: 'paper-pick' }, label, sel,
+    h('input', { type: 'color', value: journal.cover, title: `${label}: any color`, onchange: (e) => setPaper(side, `color:${e.target.value}`) }));
 
   const selTools = h('div', { class: 'sel-tools' });
 
@@ -76,15 +85,19 @@ export async function mountEditor(root, route, { go }) {
     h('div', { class: 'toolbar-row' },
       h('button', { class: 'btn', onclick: () => go('#/') }, '⌂ shelf'),
       h('strong', { class: 'journal-title', style: { '--cover': journal.cover } }, journal.title),
+      h('button', { class: 'btn', title: 'See every page at once', onclick: () => go(`#/j/${journal.id}/map`) }, '❖ map'),
+      h('button', { class: 'btn', onclick: () => go(isCover ? `#/j/${journal.id}` : `#/j/${journal.id}/cover`) }, isCover ? '✎ pages' : '♡ cover'),
       h('span', { class: 'sep' }),
-      prevBtn, navLabel, nextBtn,
-      h('button', { class: 'btn', title: 'Add a spread after this one', onclick: onAddSpread }, '+ spread'),
-      h('button', { class: 'btn', title: 'Delete this spread', onclick: onDeleteSpread }, '✂ spread'),
+      !isCover && [prevBtn, navLabel, nextBtn,
+        h('button', { class: 'btn', title: 'Add a spread after this one', onclick: onAddSpread }, '+ spread'),
+        h('button', { class: 'btn', title: 'Delete this spread', onclick: onDeleteSpread }, '✂ spread')],
+      isCover && h('span', { class: 'nav-label' }, 'back · spine · front'),
       h('span', { class: 'sep' }),
       undoBtn, redoBtn,
       h('span', { class: 'sep' }),
       h('button', { class: 'btn', onclick: addText }, '✎ text'),
-      h('label', { class: 'paper-pick' }, 'paper', paperL, paperR),
+      isCover ? [partPick('back', 'left', paperL), partPick('spine', 'spine', paperS), partPick('front', 'right', paperR)]
+        : h('label', { class: 'paper-pick' }, 'paper', paperL, paperR),
     ),
     selTools,
   );
@@ -122,6 +135,8 @@ export async function mountEditor(root, route, { go }) {
   const view = h('main', { class: 'editor-view' }, toolbar, library, stage);
   root.append(view);
 
+  const dropX = () => (isCover ? PAGE_W + SPINE_W + PAGE_W / 2 : SPREAD_W / 2);
+
   // ---------- layout / scaling ----------
   const ro = new ResizeObserver(fit);
   ro.observe(stage);
@@ -129,9 +144,9 @@ export async function mountEditor(root, route, { go }) {
     const pad = 36;
     const sw = stage.clientWidth, sh = stage.clientHeight;
     const ov = overhang();   // leave room for pieces hanging off the edge
-    scale = Math.max(0.1, Math.min((sw - pad * 2) / (SPREAD_W + ov * 2), (sh - pad * 2) / (SPREAD_H + ov * 2)));
+    scale = Math.max(0.1, Math.min((sw - pad * 2) / (sheetW + ov * 2), (sh - pad * 2) / (SPREAD_H + ov * 2)));
     spreadEl.style.transform = `scale(${scale})`;
-    spreadEl.style.left = `${(sw - SPREAD_W * scale) / 2}px`;
+    spreadEl.style.left = `${(sw - sheetW * scale) / 2}px`;
     spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2}px`;
     spreadEl.style.setProperty('--inv', 1 / scale);
   }
@@ -151,6 +166,7 @@ export async function mountEditor(root, route, { go }) {
   }
 
   function setHashFor(i) {
+    if (isCover) { showSpread(0); return; }
     const hash = `#/j/${journal.id}/${i + 1}`;
     if (location.hash === hash) showSpread(i);
     else location.hash = hash;
@@ -206,9 +222,12 @@ export async function mountEditor(root, route, { go }) {
   }
 
   // ---------- papers ----------
-  async function applyPaper(pageEl, select, paper) {
-    await paperize(pageEl, pageEl === pageL ? 'left' : 'right', paper);
-    select.value = isAssetPaper(paper) ? '__asset' : paper;
+  async function applyPapers() {
+    await paperSheet(sk, spread);
+    for (const [sel, side] of [[paperL, 'left'], [paperR, 'right'], [paperS, 'spine']]) {
+      const paper = spread.papers[side];
+      if (sel) sel.value = isAssetPaper(paper) ? '__asset' : paper.startsWith('color:') ? '__color' : paper;
+    }
   }
 
   function setPaper(side, paper) {
@@ -217,13 +236,12 @@ export async function mountEditor(root, route, { go }) {
 
   // ---------- rendering ----------
   async function renderSpread() {
-    await Promise.all([
-      applyPaper(pageL, paperL, spread.papers.left),
-      applyPaper(pageR, paperR, spread.papers.right),
-    ]);
-    pageL.querySelector('.page-num').textContent = idx * 2 + 1;
-    pageR.querySelector('.page-num').textContent = idx * 2 + 2;
-    emptyHint.hidden = spread.items.length > 0;
+    await applyPapers();
+    if (!isCover) {
+      pageL.querySelector('.page-num').textContent = idx * 2 + 1;
+      pageR.querySelector('.page-num').textContent = idx * 2 + 2;
+    }
+    emptyHint.hidden = isCover || spread.items.length > 0;
     spreadEl.style.setProperty('--overhang', overhang());
     const els = await Promise.all(spread.items.map(itemEl));
     itemsLayer.replaceChildren(...els);
@@ -427,12 +445,12 @@ export async function mountEditor(root, route, { go }) {
 
   async function glueTape(pattern, at, opts = {}) {
     const item = await newTape(pattern, {
-      x: at?.x ?? SPREAD_W / 2 + rand(-120, 120), y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
+      x: at?.x ?? dropX() + rand(-120, 120), y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
       h: tapeStyle.h, end: tapeStyle.end, opacity: tapeStyle.opacity, rot: tilt() * 2, ...opts,
     });
     if (!item) return;
     item.id = uid();
-    clampToSpread(item);
+    clampToSpread(item, sheetW);
     if (!armedTape) selectedId = item.id;
     await mutate('Taped it down', s => { s.items.push(item); });
   }
@@ -518,12 +536,12 @@ export async function mountEditor(root, route, { go }) {
     const k = (sticker ? STICKER_SIZE : GLUE_SIZE) / Math.max(asset.w, asset.h);
     const item = {
       id: uid(), type: 'image', assetId, ...(sticker && { sticker: true }),
-      x: at?.x ?? SPREAD_W / 2 + rand(-120, 120),
+      x: at?.x ?? dropX() + rand(-120, 120),
       y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
       w: Math.round(asset.w * k), h: Math.round(asset.h * k),
       rot: tilt(),
     };
-    clampToSpread(item);
+    clampToSpread(item, sheetW);
     selectedId = item.id;
     await mutate(sticker ? 'Stuck a sticker' : asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
   }
@@ -531,9 +549,9 @@ export async function mountEditor(root, route, { go }) {
   async function addText() {
     const item = {
       id: uid(), type: 'text', text: 'write something…',
-      x: SPREAD_W / 2 + rand(-80, 80), y: SPREAD_H / 2 + rand(-60, 60),
+      x: dropX() + rand(-80, 80), y: SPREAD_H / 2 + rand(-60, 60),
       w: Math.round(settings().defaults.textSize * 7), size: settings().defaults.textSize,
-      font: settings().fonts.journal, color: settings().defaults.ink, rot: tilt() * 0.75,
+      font: settings().fonts.journal, color: isCover ? inkOn(journal.cover) : settings().defaults.ink, rot: tilt() * 0.75,
     };
     selectedId = item.id;
     await mutate('Added text', s => { s.items.push(item); });
@@ -565,6 +583,7 @@ export async function mountEditor(root, route, { go }) {
         await persist(before, 'Removed empty text');
         return;
       }
+      if (text !== item.text) delete item.bind;   // her own words now
       item.text = text;
       await persist(before, 'Wrote text');
     };
@@ -635,7 +654,7 @@ export async function mountEditor(root, route, { go }) {
       return;
     }
     // Dragged too far off the page? It slides back until it just hangs off the edge.
-    const caught = g.mode === 'move' && clampToSpread(g.item);
+    const caught = g.mode === 'move' && clampToSpread(g.item, sheetW);
     if (caught) { settle(g.el); place(g.el, g.item); }
     const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
     await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape' }[g.item.type]}`);
@@ -790,7 +809,8 @@ from ${a.source}`;
         h('button', { class: 'mini', title: 'Make washi tape from this', onclick: () => tapeFrom(a) }, '▤'),
         a.kind !== 'sticker' && h('button', { class: 'mini', title: 'Make a sticker from this', onclick: async () => { if (await openStickerMaker(a)) renderLibrary(); } }, '✿'),
         a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as left page', onclick: () => setPaper('left', `asset:${a.id}`) }, '◧'),
-        a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨')));
+        a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨'),
+        a.kind === 'texture' && isCover && h('button', { class: 'mini', title: 'Use on the spine', onclick: () => setPaper('spine', `asset:${a.id}`) }, '▌')));
       return tile;
     }));
     libGrid.classList.toggle('tapes', libraryKind === 'tape');
@@ -915,13 +935,14 @@ from ${a.source}`;
     if (item) {
       const step = e.shiftKey ? 10 : 1;
       const nudge = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (nudge) { e.preventDefault(); mutate('Nudged', () => { item.x += nudge[0]; item.y += nudge[1]; clampToSpread(item); }); return; }
+      if (nudge) { e.preventDefault(); mutate('Nudged', () => { item.x += nudge[0]; item.y += nudge[1]; clampToSpread(item, sheetW); }); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); return; }
       if (e.key === ']') { layer(1); return; }
       if (e.key === '[') { layer(-1); return; }
       if (e.key === 'Escape') { select(null); return; }
       if (e.key === 'Enter' && item.type === 'text') { e.preventDefault(); editText(item.id); return; }
     } else {
+      if (isCover) return;
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') flip(-1);
       if (e.key === 'ArrowRight' || e.key === 'PageDown') flip(1);
     }
@@ -933,10 +954,11 @@ from ${a.source}`;
     const j = await getJournal(journal.id);
     if (!j) { go('#/'); return; }
     journal = j;
-    spreads = await getSpreads(journal);
+    sk.el.style.setProperty('--cover', journal.cover);
+    spreads = await loadSheets();
     if (!spreads.length) { go('#/'); return; }
     const keepSel = selectedId;
-    const target = entry.focus?.spreadId ? journal.spreadIds.indexOf(entry.focus.spreadId) : -1;
+    const target = !isCover && entry.focus?.spreadId ? journal.spreadIds.indexOf(entry.focus.spreadId) : -1;
     const i = target >= 0 ? target : Math.min(idx, spreads.length - 1);
     if (i !== idx) { setHashFor(i); return; }
     await showSpread(i);

@@ -23,7 +23,7 @@ See [docs/VISION.md](docs/VISION.md) for the core idea, goals, and the open desi
 
 ## Status
 
-First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape too (drag to lay it). Map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
+First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape too (drag to lay it). The map view (every spread on a desk: drag to arrange, scroll to zoom, click to open), a decorable cover, spine and back, and 3D books on the shelf are in. Backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
 
 ## Where it runs
 
@@ -52,7 +52,8 @@ Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so 
 | `js/journals.js` | Journal and spread data model and operations. |
 | `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
 | `js/shelf.js` | Home screen: shelf of journals, new/rename/delete. |
-| `js/spreadview.js` | Draws a spread (papers, items, overhang clip) for the editor and previews; `spreadThumbnail()` for the map view. |
+| `js/spreadview.js` | Draws a spread or cover wrap (papers, items, overhang clip) for the editor and previews; `spreadThumbnail()`, `coverFace()`. |
+| `js/map.js` | Map view: cover and spreads laid out on a desk. |
 | `js/editor.js` | Spread editor: library, glue, move/rotate/resize, text, papers. |
 | `js/settings.js` | Her settings: every word, color, font, background and default. Defaults, live preview, undoable saves, CSS variables. |
 | `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |

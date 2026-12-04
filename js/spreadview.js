@@ -5,7 +5,7 @@
 // Overhang: items may stick out past the page edge by `overhang` spread units;
 // anything further out is cut off, like paper hanging off a real journal.
 
-import { SPREAD_W, SPREAD_H } from './journals.js';
+import { SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, COVER_W, sheetWidth } from './journals.js';
 import { assetURL } from './assets.js';
 import { fontCSS } from './fonts.js';
 import { isAssetPaper } from './papers.js';
@@ -16,9 +16,9 @@ import { h, clamp } from './util.js';
 export const overhang = () => settings().defaults.overhang ?? 40;
 
 /** Keep an item's center within the spread plus the overhang zone. Returns true if it moved. */
-export function clampToSpread(item) {
+export function clampToSpread(item, width = SPREAD_W) {
   const ov = overhang();
-  const x = clamp(item.x, -ov, SPREAD_W + ov);
+  const x = clamp(item.x, -ov, width + ov);
   const y = clamp(item.y, -ov, SPREAD_H + ov);
   const moved = x !== item.x || y !== item.y;
   item.x = x; item.y = y;
@@ -29,9 +29,12 @@ export function clampToSpread(item) {
 export async function paperize(pageEl, side, paper) {
   pageEl.className = `page ${side}`;
   pageEl.style.backgroundImage = '';
+  pageEl.style.backgroundColor = '';
   if (isAssetPaper(paper)) {
     pageEl.classList.add('paper-asset');
     pageEl.style.backgroundImage = `url("${await assetURL(paper.slice(6))}")`;
+  } else if (paper?.startsWith('color:')) {
+    pageEl.style.backgroundColor = paper.slice(6);
   } else {
     pageEl.classList.add(`paper-${paper}`);
   }
@@ -50,6 +53,7 @@ export function placeItem(el, item) {
     el.style.fontSize = `${item.size}px`;
     el.style.fontFamily = fontCSS(item.font);
     el.style.color = item.color;
+    el.style.textAlign = item.align ?? '';
   }
 }
 
@@ -66,7 +70,16 @@ export async function itemElement(item) {
 }
 
 /** Build the bare spread DOM (no editing UI). */
-export function spreadSkeleton() {
+export function spreadSkeleton(kind) {
+  if (kind === 'cover') {
+    const page = (cls, left, width) => h('div', { class: `page ${cls}`, style: { left: `${left}px`, width: `${width}px` } });
+    const pageL = page('cover-back', 0, PAGE_W);
+    const spineEl = page('cover-spine', PAGE_W, SPINE_W);
+    const pageR = page('cover-front', PAGE_W + SPINE_W, PAGE_W);
+    const itemsLayer = h('div', { class: 'items' });
+    const el = h('div', { class: 'spread cover-wrap', style: { width: `${COVER_W}px`, height: `${SPREAD_H}px` } }, pageL, spineEl, pageR, itemsLayer);
+    return { el, pageL, spineEl, pageR, itemsLayer };
+  }
   const pageL = h('div', { class: 'page left' }, h('span', { class: 'page-num' }));
   const pageR = h('div', { class: 'page right' }, h('span', { class: 'page-num' }));
   const itemsLayer = h('div', { class: 'items' });
@@ -75,12 +88,23 @@ export function spreadSkeleton() {
   return { el, pageL, pageR, itemsLayer };
 }
 
+export function paperSheet(sk, spread) {
+  const cover = spread.kind === 'cover';
+  return Promise.all([
+    paperize(sk.pageL, cover ? 'cover-back' : 'left', spread.papers.left),
+    paperize(sk.pageR, cover ? 'cover-front' : 'right', spread.papers.right),
+    cover && paperize(sk.spineEl, 'cover-spine', spread.papers.spine),
+  ]);
+}
+
 /** Fill a skeleton with a spread's papers and items. */
 export async function fillSpread(sk, spread, index = 0) {
   sk.el.style.setProperty('--overhang', overhang());
-  await Promise.all([paperize(sk.pageL, 'left', spread.papers.left), paperize(sk.pageR, 'right', spread.papers.right)]);
-  sk.pageL.querySelector('.page-num').textContent = index * 2 + 1;
-  sk.pageR.querySelector('.page-num').textContent = index * 2 + 2;
+  await paperSheet(sk, spread);
+  if (spread.kind !== 'cover') {
+    sk.pageL.querySelector('.page-num').textContent = index * 2 + 1;
+    sk.pageR.querySelector('.page-num').textContent = index * 2 + 2;
+  }
   sk.itemsLayer.replaceChildren(...await Promise.all(spread.items.map(itemElement)));
 }
 
@@ -90,10 +114,22 @@ export async function fillSpread(sk, spread, index = 0) {
  */
 export async function spreadThumbnail(spread, index = 0, width = 240) {
   const ov = overhang();
-  const k = width / (SPREAD_W + ov * 2);
-  const sk = spreadSkeleton();
+  const k = width / (sheetWidth(spread) + ov * 2);
+  const sk = spreadSkeleton(spread.kind);
   await fillSpread(sk, spread, index);
   sk.el.classList.add('thumb');
   Object.assign(sk.el.style, { position: 'absolute', left: `${ov * k}px`, top: `${ov * k}px`, transform: `scale(${k})`, transformOrigin: '0 0' });
   return h('div', { class: 'spread-thumb', style: { width: `${width}px`, height: `${(SPREAD_H + ov * 2) * k}px` } }, sk.el);
+}
+
+/** One face of the cover ('front' | 'spine' | 'back') at `height` px, for the 3D books. */
+export async function coverFace(cover, color, part, height) {
+  const k = height / SPREAD_H;
+  const [from, width] = { back: [0, PAGE_W], spine: [PAGE_W, SPINE_W], front: [PAGE_W + SPINE_W, PAGE_W] }[part];
+  const sk = spreadSkeleton('cover');
+  sk.el.style.setProperty('--cover', color);
+  await fillSpread(sk, cover);
+  sk.el.classList.add('thumb');
+  Object.assign(sk.el.style, { position: 'absolute', left: `${-from * k}px`, top: '0', transform: `scale(${k})`, transformOrigin: '0 0' });
+  return h('div', { class: 'cover-face', style: { width: `${width * k}px`, height: `${height}px` } }, sk.el);
 }

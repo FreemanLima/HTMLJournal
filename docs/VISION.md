@@ -187,12 +187,13 @@ Done (2026-12-04): **washi tape**: "tape" tab with 13 patterns (pink basics + wi
 
 Done (2026-12-04): **tape dispenser**: on the tape tab, pick end shape (torn, straight, zigzag, scallop, wave, ribbon, pointed, round, ticket, heart bites), pattern (16 incl. glitter, linen, holographic), width and opacity, with a live preview; selecting a strip edits it with the same panel. Stickers and photos have an opacity slider.
 
+Done (2026-12-04): **map view** (cover and spreads on a desk, drag to arrange with saved and undoable positions, scroll to zoom, click to open, tidy up) and **covers with depth**: back, spine and front are one decorable sheet (papers, any color, textures, anything from the scrap box), shown as 3D books on the shelf that can be turned around.
+
 Next, in order:
 
-1. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-2. **Backup:** export/import a journal (and her settings) as one file.
-3. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
-4. **Guestbook.**
+1. **Backup:** export/import a journal (and her settings) as one file.
+2. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
+3. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

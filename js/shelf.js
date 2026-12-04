@@ -1,9 +1,12 @@
 // Home screen: a shelf of journals.
 
-import { listJournals, createJournal, deleteJournal, updateJournal } from './journals.js';
+import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
+import { coverFace } from './spreadview.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
 import { settings } from './settings.js';
+
+const BOOK_H = 205;
 
 export async function mountShelf(root, { go }) {
   const shelf = h('div', { class: 'shelf' });
@@ -25,30 +28,38 @@ export async function mountShelf(root, { go }) {
   async function render() {
     const journals = await listJournals();
     shelf.replaceChildren(
-      ...journals.map(bookEl),
+      ...await Promise.all(journals.map(bookEl)),
       h('button', { class: 'book book-new', title: 'Start a new journal', onclick: () => journalDialog() },
         h('span', {}, '+'), h('small', {}, 'new journal')),
     );
   }
 
-  function bookEl(j) {
-    return h('div', { class: 'book', style: { '--cover': j.cover }, tabindex: 0, role: 'button',
-      'aria-label': `Open ${j.title}`,
+  async function bookEl(j) {
+    const cover = await getCover(j);
+    const [front, spine, back] = await Promise.all(['front', 'spine', 'back'].map(p => coverFace(cover, j.cover, p, BOOK_H)));
+    const box = h('div', { class: 'book3d', style: { '--cover': j.cover, '--h': `${BOOK_H}px` } },
+      h('div', { class: 'face f-front' }, front), h('div', { class: 'face f-back' }, back),
+      h('div', { class: 'face f-spine' }, spine), h('div', { class: 'face f-pages' }),
+      h('div', { class: 'face f-top' }));
+    const act = (label, title, fn) => h('button', { class: 'mini', title, 'aria-label': title,
+      onclick: (e) => { e.stopPropagation(); fn(); }, onkeydown: (e) => e.stopPropagation() }, label);
+    const slot = h('div', { class: 'book-slot', tabindex: 0, role: 'button', 'aria-label': `Open ${j.title}`, title: j.title,
       onclick: () => go(`#/j/${j.id}`),
       onkeydown: (e) => { if (e.key === 'Enter') go(`#/j/${j.id}`); } },
-      h('span', { class: 'book-label' }, j.title),
+      h('div', { class: 'book-scene' }, box),
       h('span', { class: 'book-count' }, `${j.spreadIds.length} spread${j.spreadIds.length === 1 ? '' : 's'}`),
       h('span', { class: 'book-actions' },
-        h('button', { class: 'mini', title: 'Rename / recolor', onclick: (e) => { e.stopPropagation(); journalDialog(j); } }, '✎'),
-        h('button', { class: 'mini', title: 'Delete journal', onclick: async (e) => {
-          e.stopPropagation();
+        act('♡', 'Decorate cover, spine and back', () => go(`#/j/${j.id}/cover`)),
+        act('❖', 'Map of every page', () => go(`#/j/${j.id}/map`)),
+        act('↻', 'Turn the book around', () => slot.classList.toggle('flipped')),
+        act('✎', 'Rename / recolor', () => journalDialog(j)),
+        act('×', 'Delete journal', async () => {
           if (!confirm(`Delete "${j.title}"? (You can undo with Ctrl+Z.)`)) return;
           await deleteJournal(j);
           status(`Deleted "${j.title}" (Ctrl+Z to undo)`);
           render();
-        } }, '×'),
-      ),
-    );
+        })));
+    return slot;
   }
 
   function journalDialog(existing = null) {

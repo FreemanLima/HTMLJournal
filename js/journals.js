@@ -15,6 +15,38 @@ export const PAGE_H = 820;
 export const SPREAD_W = PAGE_W * 2;
 export const SPREAD_H = PAGE_H;
 
+// The cover is one wrap-around sheet: back | spine | front. It lives in the
+// 'spreads' store under a fixed id and is only written once she edits it.
+export const SPINE_W = 110;
+export const COVER_W = PAGE_W * 2 + SPINE_W;
+export const coverId = (journalId) => `cover-${journalId}`;
+export const sheetWidth = (spread) => (spread.kind === 'cover' ? COVER_W : SPREAD_W);
+
+export const inkOn = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 165 ? '#5a2140' : '#ffffff';
+};
+
+function defaultCover(journal) {
+  const text = (id, extra) => ({ id, type: 'text', bind: 'title', align: 'center', text: journal.title, font: settings().fonts.journal, color: inkOn(journal.cover), rot: 0, ...extra });
+  return {
+    id: coverId(journal.id), journalId: journal.id, kind: 'cover',
+    papers: { left: 'cover', spine: 'cover', right: 'cover' },
+    items: [
+      text('title', { x: PAGE_W + SPINE_W + PAGE_W / 2, y: 280, w: 460, size: 88 }),
+      text('spine-title', { x: PAGE_W + SPINE_W / 2, y: PAGE_H / 2, w: 640, size: 52, rot: 90 }),
+    ],
+    createdAt: journal.createdAt,
+  };
+}
+
+/** Her cover (or the plain default). Untouched title labels follow the journal's name. */
+export async function getCover(journal) {
+  const cover = clone((await get('spreads', coverId(journal.id))) ?? defaultCover(journal));
+  for (const it of cover.items) if (it.bind === 'title') it.text = journal.title;
+  return cover;
+}
+
 export function newSpread(journalId) {
   return {
     id: uid(),
@@ -55,6 +87,8 @@ export async function updateJournal(before, after, label = 'Edited journal') {
 
 export async function deleteJournal(journal) {
   const spreads = await getSpreads(journal);
+  const cover = await get('spreads', coverId(journal.id));
+  if (cover) spreads.push(cover);
   await commit(`Deleted journal "${journal.title}"`, [
     { store: 'journals', key: journal.id, before: journal, after: null },
     ...spreads.map(s => ({ store: 'spreads', key: s.id, before: s, after: null })),
