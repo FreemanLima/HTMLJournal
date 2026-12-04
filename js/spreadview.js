@@ -11,6 +11,7 @@ import { fontCSS } from './fonts.js';
 import { isAssetPaper } from './papers.js';
 import { settings } from './settings.js';
 import { styleTape, setTapeImage } from './tape.js';
+import { doodleSVG } from './doodle.js';
 import { h, clamp } from './util.js';
 
 export const overhang = () => settings().defaults.overhang ?? 40;
@@ -46,6 +47,9 @@ export function placeItem(el, item) {
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
     el.firstElementChild.style.opacity = item.opacity ?? 1;
+  } else if (item.type === 'doodle') {
+    el.style.height = `${item.h}px`;
+    el.firstElementChild.style.opacity = item.opacity ?? 1;
   } else if (item.type === 'tape') {
     el.style.height = `${item.h}px`;
     styleTape(el.firstElementChild, item);
@@ -60,6 +64,7 @@ export function placeItem(el, item) {
 export async function itemElement(item) {
   const el = h('div', { class: `item item-${item.type}${item.sticker ? ' sticker' : ''}`, dataset: { id: item.id } });
   if (item.type === 'image') el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
+  else if (item.type === 'doodle') el.append(doodleSVG(item));
   else if (item.type === 'tape') {
     const body = h('div', { class: 'tape-body' });
     await setTapeImage(body, item.pattern);

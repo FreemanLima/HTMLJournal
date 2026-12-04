@@ -503,3 +503,14 @@ textarea {
 .present.wiggle { animation: wiggle .4s; }
 @keyframes wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 .dialog label.tiny { display: flex; align-items: center; justify-content: center; gap: 4px; }
+
+/* ============ doodles ============ */
+.doodle { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.item-doodle:not(.selected) { pointer-events: none; }
+.spread:not(.thumb) .item-doodle .hit { pointer-events: stroke; }
+.ghost-ink { position: absolute; left: 0; top: 0; pointer-events: none; }
+.ghost-ink path { fill: none; }
+.stage.doodling, .stage.doodling .item, .stage.doodling .hit { cursor: crosshair !important; }
+.stage.doodling { touch-action: none; }
+.ink-swatch { width: 20px; height: 20px; }
+.btn.small.on { background: color-mix(in srgb, var(--accent) 25%, var(--win)); }

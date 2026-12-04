@@ -13,6 +13,7 @@ import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
 import { TAPES, TAPE_WIDTH, TAPE_LENGTH, TAPE_OPACITY, ENDS, newTape, tapeSource, styleTape, tapeClip } from './tape.js';
 import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
+import { PENS, INKS, canExtend, spreadStrokes, doodleFrom, ghostStroke } from './doodle.js';
 import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
@@ -41,6 +42,9 @@ export async function mountEditor(root, route, { go }) {
   let scale = 1;
   let libraryKind = 'photo';
   let armedTape = null;       // pattern she is laying down by dragging
+  let doodling = false;       // the pen is out
+  let doodleId = null;        // the piece this pen session is adding to
+  const pen = { pen: 'pen', color: '#ff4f9a', size: 5 };
 
   // ---------- DOM ----------
   const sk = spreadSkeleton(isCover ? 'cover' : undefined);
@@ -96,6 +100,7 @@ export async function mountEditor(root, route, { go }) {
       undoBtn, redoBtn,
       h('span', { class: 'sep' }),
       h('button', { class: 'btn', onclick: addText }, '✎ text'),
+      h('button', { class: 'btn', title: 'Draw on the page', onclick: () => setDoodling(!doodling) }, '🖊 doodle'),
       isCover ? [partPick('back', 'left', paperL), partPick('spine', 'spine', paperS), partPick('front', 'right', paperR)]
         : h('label', { class: 'paper-pick' }, 'paper', paperL, paperR),
     ),
@@ -162,6 +167,7 @@ export async function mountEditor(root, route, { go }) {
     idx = clamp(i, 0, spreads.length - 1);
     spread = clone(spreads[idx]);
     selectedId = null;
+    doodleId = null;
     await renderSpread();
     updateNav();
   }
@@ -281,8 +287,9 @@ export async function mountEditor(root, route, { go }) {
     selBox.hidden = !item;
     if (item) placeSelBox(item);
     dispenser.sync();
-    menu.hidden = !item || !!armedTape;
+    menu.hidden = !item || !!armedTape || doodling;
     if (armedTape) { selTools.replaceChildren(...tapingTools()); return; }
+    if (doodling) { selTools.replaceChildren(...penTools()); return; }
     if (!item) { selTools.replaceChildren(h('span', { class: 'hint' }, 'click something on the page to pick it up')); return; }
     selTools.replaceChildren(h('span', { class: 'hint' }, 'drag to move · corners resize · ↻ rotates · scroll resizes, Shift+scroll rotates'));
     const act = (icon, label, title, onclick) => h('button', { class: 'btn small', title, onclick }, h('b', {}, icon), label);
@@ -305,7 +312,7 @@ export async function mountEditor(root, route, { go }) {
         onchange: () => mutate('Changed ink color', () => { item.color = color.value; }) });
       extras.push(fontSel, color);
     }
-    if (item.type === 'image') {
+    if (item.type === 'image' || item.type === 'doodle') {
       extras.push(slider('see-through', 10, 100, Math.round((item.opacity ?? 1) * 100), (v) => { item.opacity = v / 100; place(elFor(item.id), item); }, 'Changed opacity'));
     }
     if (item.type === 'tape') extras.push(h('span', { class: 'hint' }, 'ends, pattern & width: tape tab ←'));
@@ -424,7 +431,7 @@ export async function mountEditor(root, route, { go }) {
   // ---------- taping ----------
   function armTape(pattern) {
     armedTape = pattern;
-    if (pattern) { tapeStyle.pattern = pattern; selectedId = null; }
+    if (pattern) { tapeStyle.pattern = pattern; selectedId = null; setDoodling(false); }
     stage.classList.toggle('taping', !!pattern);
     renderSelection();
   }
@@ -516,6 +523,78 @@ export async function mountEditor(root, route, { go }) {
   };
   stage.addEventListener('pointerup', endLaying);
   stage.addEventListener('pointercancel', endLaying);
+
+  // ---------- doodling ----------
+  function setDoodling(on) {
+    if (on === doodling) return;
+    if (on && armedTape) armTape(null);
+    doodling = on;
+    doodleId = null;
+    if (on) selectedId = null;
+    stage.classList.toggle('doodling', on);
+    renderSelection();
+  }
+
+  function penTools() {
+    const pick = (change) => { Object.assign(pen, change); renderSelection(); };
+    const size = h('input', { type: 'range', min: 1, max: 24, value: pen.size, class: 'mini-range',
+      oninput: () => { pen.size = Number(size.value); } });
+    return [
+      ...Object.entries(PENS).map(([key, p]) => h('button', { class: `btn small${key === pen.pen ? ' on' : ''}`, onclick: () => pick({ pen: key }) }, p.label)),
+      h('span', { class: 'sep' }),
+      ...INKS.map(c => h('button', { class: `swatch ink-swatch${c === pen.color ? ' on' : ''}`, style: { background: c }, title: c, 'aria-label': `Ink ${c}`, onclick: () => pick({ color: c }) })),
+      h('input', { type: 'color', value: pen.color, title: 'Any color', onchange: (e) => pick({ color: e.target.value }) }),
+      h('label', { class: 'tool-range' }, 'thickness', size),
+      h('button', { class: 'btn small primary', onclick: () => setDoodling(false) }, '✓ done (Esc)'),
+    ];
+  }
+
+  let drawing = null;
+  let strokeQueue = Promise.resolve();     // quick handwriting: save strokes one at a time
+  stage.addEventListener('pointerdown', (e) => {
+    if (!doodling || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { stage.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
+    const p = toSpread(e.clientX, e.clientY);
+    drawing = { stroke: { ...pen, pts: [[p.x, p.y]] }, ghost: null };
+    drawLive();
+  }, true);
+  function drawLive() {
+    const ghost = ghostStroke(drawing.stroke, sheetW, SPREAD_H);
+    drawing.ghost?.remove();
+    drawing.ghost = ghost;
+    itemsLayer.append(ghost);
+  }
+  stage.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const ov = overhang();
+    const p = toSpread(e.clientX, e.clientY);
+    const x = clamp(p.x, -ov, sheetW + ov), y = clamp(p.y, -ov, SPREAD_H + ov);
+    const [lx, ly] = drawing.stroke.pts.at(-1);
+    if (Math.hypot(x - lx, y - ly) < 2.5) return;
+    drawing.stroke.pts.push([x, y]);
+    drawLive();
+  });
+  const endStroke = () => {
+    if (!drawing) return;
+    const { stroke, ghost } = drawing;
+    drawing = null;
+    strokeQueue = strokeQueue.then(async () => {
+      const old = doodleId ? findItem(doodleId) : null;
+      const grow = old && canExtend(old);
+      const item = doodleFrom([...(grow ? spreadStrokes(old) : []), stroke], grow ? old.id : uid());
+      if (grow) item.opacity = old.opacity;
+      doodleId = item.id;
+      await mutate('Doodled', s => {
+        if (grow) s.items[s.items.findIndex(i => i.id === item.id)] = item;
+        else s.items.push(item);
+      });
+      ghost.remove();
+    }).catch((err) => { console.error(err); ghost.remove(); });
+  };
+  stage.addEventListener('pointerup', endStroke);
+  stage.addEventListener('pointercancel', endStroke);
 
   // ---------- item actions ----------
   function layer(d) {
@@ -676,7 +755,7 @@ export async function mountEditor(root, route, { go }) {
     const caught = g.mode === 'move' && clampToSpread(g.item, sheetW);
     if (caught) { settle(g.el); place(g.el, g.item); }
     const label = { move: 'Moved', rotate: 'Rotated', scale: 'Resized' }[g.mode];
-    await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape' }[g.item.type]}`);
+    await persist(g.before, `${label} ${{ image: 'a photo', text: 'text', tape: 'tape', doodle: 'a doodle' }[g.item.type]}`);
     if (caught) status('Whoops, it almost fell off the journal ♡');
   };
   spreadEl.addEventListener('pointerup', endGesture);
@@ -701,7 +780,7 @@ export async function mountEditor(root, route, { go }) {
       it.w = Math.round(Math.max(30, base.w0 * ratio));
       return;
     }
-    if (it.type === 'image') {
+    if (it.type === 'image' || it.type === 'doodle') {
       ratio = Math.max(ratio, minSide / Math.min(base.w0, base.h0));
       it.w = Math.round(base.w0 * ratio);
       it.h = Math.round(base.h0 * ratio);
@@ -947,6 +1026,7 @@ from ${a.source}`;
   function onKey(e) {
     if (isTyping(e) || document.querySelector('dialog[open]')) return;
     if (armedTape && e.key === 'Escape') { armTape(null); return; }
+    if (doodling && e.key === 'Escape') { setDoodling(false); return; }
     const item = selected();
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }

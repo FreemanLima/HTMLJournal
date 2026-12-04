@@ -195,15 +195,16 @@ Done (2026-12-04): **easier editing**: four large corner handles and a bigger ro
 
 Done (2026-12-04): **gift unwrap**: "wrap as a present" on a journal saves a file locked with a secret phrase; placed in `gift/` it greets visitors with a present to unwrap.
 
+Done (2026-12-04): **doodle pen**: pen, highlighter, stitches and dots in pink inks or any color; one pen session makes one piece that moves, resizes and layers like the rest.
+
 Next, in order (grill round 4, 2026-12-04; cut from the bottom if time runs short):
 
-1. **Doodle pen:** pens and highlighters on the page.
-2. **Photo effects:** polaroid frames, torn edges, sepia, grain, faded film.
-3. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
-4. **Page-turn animation.**
-5. **Little sounds:** paper, tape, sticker, with a mute switch.
-6. **More papers.**
-7. **Guestbook.**
+1. **Photo effects:** polaroid frames, torn edges, sepia, grain, faded film.
+2. **Pockets and flaps:** envelopes that hold notes and photos, and fold-outs that flip open.
+3. **Page-turn animation.**
+4. **Little sounds:** paper, tape, sticker, with a mute switch.
+5. **More papers.**
+6. **Guestbook.**
 
 ### Gift updates (January 2027 onward)
 
