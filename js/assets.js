@@ -71,3 +71,11 @@ export async function assetURL(assetOrId) {
   urlCache.set(id, url);
   return url;
 }
+
+/** Save an already-prepared image blob (e.g. a cut-out) as a new asset. */
+export async function saveBlobAsset(blob, { kind = 'photo', name = 'cut-out', w, h, source = null } = {}) {
+  requestPersistence();
+  const asset = { id: uid(), kind, name, blob, w, h, source, createdAt: Date.now() };
+  await put('assets', asset);
+  return asset;
+}

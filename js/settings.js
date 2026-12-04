@@ -6,6 +6,7 @@ import { get } from './db.js';
 import { commit } from './history.js';
 import { assetURL } from './assets.js';
 import { fontCSS, loadUploadedFonts } from './fonts.js';
+import { CURSORS } from './cursors.js';
 import { clone, setIdleStatus, status } from './util.js';
 
 export const DEFAULTS = {
@@ -19,19 +20,19 @@ export const DEFAULTS = {
     statusDone: 'Done',
     zone: '✿ My Computer',
   },
-  colors: {
-    bg: '#2a1f4a',
-    tileInk: '#ffd6ec',
-    titleA: '#ff8fc4',
-    titleB: '#b388ff',
+  colors: {               // "Strawberry milk"
+    bg: '#f9b8d0',
+    tileInk: '#ffffff',
+    titleA: '#ff6fae',
+    titleB: '#c9a7ff',
     titleText: '#ffffff',
-    window: '#f4eee2',
-    ink: '#2b1d14',
-    accent: '#e0518f',
-    desk: '#b98a5c',
+    window: '#fff0f6',
+    ink: '#5a2140',
+    accent: '#ff4f9a',
+    desk: '#e3a9bd',
   },
   background: {
-    tile: 'stars',          // a TILES key or 'asset:<id>'
+    tile: 'hearts',         // a TILES key or 'asset:<id>'
     tileSize: 64,
   },
   fonts: {
@@ -43,8 +44,8 @@ export const DEFAULTS = {
   cursor: {
     sparkles: true,
     glyphs: '✦✧⋆✩♡',
-    colors: ['#ff7eb6', '#ffd166', '#9be7ff', '#c3a6ff'],
-    image: null,            // asset id of a small cursor image
+    colors: ['#ff6fae', '#ffd1e3', '#c9a7ff', '#ffffff'],
+    image: null,            // null, 'preset:<key>' (see cursors.js) or an asset id
   },
   defaults: {
     paper: 'cream',
@@ -53,6 +54,16 @@ export const DEFAULTS = {
     textSize: 44,
   },
 };
+
+// ---------- one-click color palettes (all pink-adjacent) ----------
+export const PALETTES = [
+  { name: 'Strawberry milk', colors: DEFAULTS.colors },
+  { name: 'Bubblegum pop', colors: { bg: '#ff8cc6', tileInk: '#fff3a8', titleA: '#ff3d9a', titleB: '#ff9de0', titleText: '#ffffff', window: '#fff5fb', ink: '#4a1235', accent: '#ff1f8e', desk: '#f2a0c4' } },
+  { name: 'Cherry blossom', colors: { bg: '#fde2ea', tileInk: '#f59bb8', titleA: '#e97aa0', titleB: '#f7c1d3', titleText: '#ffffff', window: '#fffafb', ink: '#6b3445', accent: '#e0517f', desk: '#d7b2a4' } },
+  { name: 'Lavender dream', colors: { bg: '#d9c8f5', tileInk: '#ffffff', titleA: '#b48cf2', titleB: '#f7a8d4', titleText: '#ffffff', window: '#fbf6ff', ink: '#3f2a5c', accent: '#c35bd6', desk: '#c3aad6' } },
+  { name: 'Peach sorbet', colors: { bg: '#ffc9b5', tileInk: '#fff6ee', titleA: '#ff8f8f', titleB: '#ffc48c', titleText: '#ffffff', window: '#fff7f2', ink: '#5c2e25', accent: '#f2637a', desk: '#d9a58a' } },
+  { name: 'Midnight pink', colors: { bg: '#2d1b33', tileInk: '#ff8cc6', titleA: '#ff4f9a', titleB: '#8a5cf6', titleText: '#ffffff', window: '#fbeff5', ink: '#3a1a2c', accent: '#ff4f9a', desk: '#6e4a5c' } },
+];
 
 // ---------- background tiles ----------
 const svg = (body, size = 64) =>
@@ -141,8 +152,9 @@ export async function applyTheme(s) {
   root.setProperty('--journal-font', fontCSS(s.fonts.journal));
   root.setProperty('--ui-size', `${s.fonts.uiSize}px`);
 
-  const cursorURL = s.cursor.image ? await assetURL(s.cursor.image) : '';
-  document.body.style.cursor = cursorURL ? `url("${cursorURL}") 2 2, auto` : '';
+  const cur = await cursorCSS(s.cursor.image);
+  root.setProperty('--cursor', cur || 'auto');
+  root.setProperty('--cursor-pointer', cur ? cur.replace(/auto$/, 'pointer') : 'pointer');
 
   document.title = s.text.siteTitle;
   setIdleStatus(s.text.statusDone);
@@ -150,6 +162,17 @@ export async function applyTheme(s) {
   if (zone) zone.textContent = s.text.zone;
   const toggle = document.getElementById('sparkle-toggle');
   if (toggle) toggle.checked = s.cursor.sparkles;
+}
+
+/** CSS cursor value for a cursor setting (preset, her picture, or default). */
+export async function cursorCSS(value) {
+  if (!value) return '';
+  if (value.startsWith('preset:')) {
+    const c = CURSORS[value.slice(7)];
+    return c ? `url("${c.url}") ${c.hot[0]} ${c.hot[1]}, auto` : '';
+  }
+  const url = await assetURL(value);
+  return url ? `url("${url}") 2 2, auto` : '';
 }
 
 // ---------- path helpers for the customize menu ----------

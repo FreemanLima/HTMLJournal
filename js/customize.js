@@ -3,8 +3,9 @@
 
 import {
   settings, saveSettings, previewSettings, onSettingsChange,
-  DEFAULTS, TILES, tileImage, getPath, setPath,
+  DEFAULTS, TILES, PALETTES, tileImage, getPath, setPath,
 } from './settings.js';
+import { CURSORS } from './cursors.js';
 import { allFonts, uploadedFonts, addFontFile, removeFont } from './fonts.js';
 import { importFiles, assetURL } from './assets.js';
 import { PAPERS } from './papers.js';
@@ -23,6 +24,7 @@ const TABS = [
     ['text.zone', 'Status bar corner', 'text'],
   ] },
   { key: 'colors', label: 'colors', fields: [
+    ['colors', 'Quick palettes', 'palettes'],
     ['colors.bg', 'Background', 'color'],
     ['colors.tileInk', 'Background pattern', 'color'],
     ['colors.titleA', 'Title bar (left)', 'color'],
@@ -51,7 +53,7 @@ const TABS = [
     ['cursor.colors.1', 'Sparkle color 2', 'color'],
     ['cursor.colors.2', 'Sparkle color 3', 'color'],
     ['cursor.colors.3', 'Sparkle color 4', 'color'],
-    ['cursor.image', 'Cursor picture', 'cursorimg'],
+    ['cursor.image', 'Cursor', 'cursorpick'],
   ] },
   { key: 'defaults', label: 'defaults', fields: [
     ['defaults.paper', 'Paper for new spreads', 'paper'],
@@ -159,7 +161,8 @@ function field(path, label, type, ...opts) {
     }
     case 'tile': return tilePicker(path, label, value);
     case 'myfonts': return myFonts(label);
-    case 'cursorimg': return imagePicker(path, label, value, 32, 'a tiny picture (it gets shrunk to 32px)');
+    case 'cursorpick': return cursorPicker(path, label, value);
+    case 'palettes': return palettePicker(label);
     default: return h('span');
   }
 }
@@ -186,21 +189,39 @@ function tilePicker(path, label, value) {
   return h('div', { class: 'cz-block' }, h('div', { class: 'cz-label' }, label), grid);
 }
 
-function imagePicker(path, label, value, maxSide, hint) {
-  const preview = h('img', { class: 'cz-thumb', alt: '' });
-  if (value) assetURL(value).then(u => { preview.src = u; });
-  const input = fileButton('image/*', async (file) => {
-    const [asset] = await importFiles([file], 'ui', maxSide);
-    if (asset) save(path, asset.id, label);
-  });
+function palettePicker(label) {
+  const current = JSON.stringify(settings().colors);
   return h('div', { class: 'cz-block' },
     h('div', { class: 'cz-label' }, label),
-    h('div', { class: 'cz-ctl' },
-      value ? preview : h('span', { class: 'hint' }, 'normal arrow'),
-      h('button', { type: 'button', class: 'btn small', onclick: () => input.click() }, 'choose…'),
-      value && h('button', { type: 'button', class: 'btn small', onclick: () => save(path, null, label) }, 'clear'),
-      input),
-    h('p', { class: 'hint' }, hint));
+    h('div', { class: 'cz-palettes' }, PALETTES.map(p => {
+      const c = p.colors;
+      return h('button', { type: 'button', class: `cz-palette${JSON.stringify(c) === current ? ' on' : ''}`,
+        title: p.name, onclick: () => saveSettings({ ...clone(settings()), colors: clone(c) }, `Palette: ${p.name}`) },
+        h('span', { class: 'cz-chips' }, [c.bg, c.titleA, c.titleB, c.window, c.accent].map(col =>
+          h('i', { style: { background: col } }))),
+        h('span', {}, p.name));
+    })));
+}
+
+function cursorPicker(path, label, value) {
+  const mine = value && !value.startsWith('preset:');
+  const input = fileButton('image/*', async (file) => {
+    const [asset] = await importFiles([file], 'ui', 32);
+    if (asset) save(path, asset.id, label);
+  });
+  const choice = (val, title, content) => h('button', {
+    type: 'button', class: `cz-cursor${(value ?? null) === val ? ' on' : ''}`, title,
+    onclick: () => save(path, val, label) }, content);
+  const myBtn = h('button', { type: 'button', class: `cz-cursor${mine ? ' on' : ''}`, title: 'Use my own tiny picture',
+    onclick: () => input.click() }, mine ? h('img', { alt: '' }) : h('span', {}, '+ mine'));
+  if (mine) assetURL(value).then(u => { myBtn.querySelector('img').src = u; });
+  return h('div', { class: 'cz-block' },
+    h('div', { class: 'cz-label' }, label),
+    h('div', { class: 'cz-cursors' },
+      choice(null, 'Normal arrow', h('span', {}, 'normal')),
+      Object.entries(CURSORS).map(([key, c]) => choice(`preset:${key}`, c.label, h('img', { src: c.url, alt: c.label }))),
+      myBtn, input),
+    h('p', { class: 'hint' }, 'hover a button to try it · your own picture gets shrunk to 32px'));
 }
 
 function myFonts(label) {

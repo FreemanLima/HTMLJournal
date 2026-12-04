@@ -2,17 +2,19 @@
 
 /* These defaults are overwritten at startup from her settings (js/settings.js). */
 :root {
-  --ink: #2b1d14;
-  --win: #f4eee2;
+  --ink: #5a2140;
+  --win: #fff0f6;
   --win-dark: color-mix(in srgb, var(--win) 55%, #000);
   --win-light: color-mix(in srgb, var(--win) 30%, #fff);
   --win-inset: color-mix(in srgb, var(--win) 40%, #fff);
-  --title-a: #ff8fc4;
-  --title-b: #b388ff;
+  --title-a: #ff6fae;
+  --title-b: #c9a7ff;
   --title-text: #ffffff;
-  --accent: #e0518f;
-  --desk: #b98a5c;
-  --bg: #2a1f4a;
+  --accent: #ff4f9a;
+  --desk: #e3a9bd;
+  --bg: #f9b8d0;
+  --cursor: auto;
+  --cursor-pointer: pointer;
   --bg-tile: none;
   --bg-tile-size: 64px;
   --ui-font: Verdana, Tahoma, Geneva, sans-serif;
@@ -36,7 +38,12 @@ body {
   display: grid;
   grid-template-rows: 1fr auto;
   overflow: hidden;
+  cursor: var(--cursor);
 }
+.btn, .mini, .tab, .book, .swatch, .cz-tile, .tb-close, .lib-tile img, select, input[type=checkbox], input[type=color], input[type=range] {
+  cursor: var(--cursor-pointer) !important;
+}
+.btn:disabled { cursor: var(--cursor) !important; }
 
 #app { min-height: 0; }
 
@@ -145,7 +152,7 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
   min-height: 260px;
   /* wooden plank under each row */
   background:
-    repeating-linear-gradient(180deg, transparent 0 236px, #8b5a2b 236px 252px, #5e3a17 252px 258px, transparent 258px 268px);
+    repeating-linear-gradient(180deg, transparent 0 236px, color-mix(in srgb, var(--desk) 75%, #000) 236px 252px, color-mix(in srgb, var(--desk) 50%, #000) 252px 258px, transparent 258px 268px);
 }
 .book {
   position: relative;
@@ -166,12 +173,12 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
   transform: rotate(-2deg);
   overflow-wrap: anywhere;
 }
-.book-count { font: 12px var(--title-font); color: rgba(255,255,255,.85); text-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+.book-count { font: 12px var(--title-font); color: var(--ink); background: rgba(255,255,255,.75); padding: 0 6px; border-radius: 6px; }
 .book-actions { position: absolute; top: 6px; right: 6px; display: none; gap: 3px; }
 .book:hover .book-actions, .book:focus-within .book-actions { display: flex; }
 .book-new {
-  background: rgba(255,255,255,.35); border: 2px dashed #8b5a2b; box-shadow: none;
-  font-family: var(--title-font); color: #5e3a17;
+  background: rgba(255,255,255,.35); border: 2px dashed var(--accent); box-shadow: none;
+  font-family: var(--title-font); color: var(--accent);
 }
 .book-new span { font-size: 42px; line-height: 1; }
 
@@ -221,7 +228,8 @@ input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #55
 .lib-tile { position: relative; aspect-ratio: 1; min-width: 0; overflow: hidden; background: color-mix(in srgb, var(--win) 90%, #000); }
 .lib-tile img { width: 100%; height: 100%; object-fit: contain; cursor: grab; display: block; }
 .lib-tile img:hover { outline: 2px solid var(--accent); }
-.tile-actions { position: absolute; bottom: 2px; right: 2px; display: flex; gap: 2px; }
+.tile-actions { position: absolute; bottom: 2px; right: 2px; display: none; gap: 2px; }
+.lib-tile:hover .tile-actions, .lib-tile:focus-within .tile-actions { display: flex; }
 .lib-hint { margin-bottom: 0; }
 
 .stage {
@@ -336,3 +344,36 @@ textarea {
 .cz-fonts li { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px; background: #fff; }
 .cz-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; }
 .cz-open { padding: 0 8px; }
+.cz-palettes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cz-palette {
+  display: grid; gap: 3px; padding: 4px; text-align: left; font-size: calc(var(--ui-size) - 1px);
+  background: var(--win); border: 2px solid; border-color: var(--win-light) var(--win-dark) var(--win-dark) var(--win-light);
+}
+.cz-palette.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+.cz-chips { display: flex; height: 14px; }
+.cz-chips i { flex: 1; border: 1px solid rgba(0,0,0,.15); }
+.cz-cursors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cz-cursor {
+  height: 48px; display: grid; place-items: center; padding: 0;
+  background: #fff; font-size: calc(var(--ui-size) - 1px);
+  border: 2px solid; border-color: var(--win-light) var(--win-dark) var(--win-dark) var(--win-light);
+}
+.cz-cursor img { width: 32px; height: 32px; }
+.cz-cursor.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+.cz-cursor, .cz-palette { cursor: var(--cursor-pointer) !important; }
+
+/* ============ cut tool ============ */
+.cut-dialog { max-width: calc(100vw - 40px); }
+.cut-dialog .window-body { display: grid; gap: 8px; }
+.cut-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cut-shapes { display: flex; gap: 4px; }
+.cut-shapes .btn.on { border-color: var(--win-dark) var(--win-light) var(--win-light) var(--win-dark); background: color-mix(in srgb, var(--accent) 18%, var(--win)); font-weight: bold; }
+.cut-stage {
+  display: grid; place-items: center; padding: 10px;
+  min-width: 400px; min-height: 240px;
+  /* transparency checkerboard */
+  background: repeating-conic-gradient(#f3d9e5 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  border: 2px solid; border-color: var(--win-dark) var(--win-light) var(--win-light) var(--win-dark);
+}
+.cut-canvas { display: block; max-width: 100%; cursor: crosshair; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.dialog-buttons { display: flex; gap: 6px; }

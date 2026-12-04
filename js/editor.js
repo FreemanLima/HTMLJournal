@@ -10,6 +10,7 @@ import { canUndo, canRedo, nextUndoLabel, nextRedoLabel, onHistoryChange } from 
 import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
 import { settings } from './settings.js';
 import { allFonts, fontCSS } from './fonts.js';
+import { openCutTool } from './cut.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
 const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread units
@@ -248,6 +249,9 @@ export async function mountEditor(root, route, { go }) {
       h('button', { class: 'btn small', title: 'Straighten', onclick: () => mutate('Straightened', () => { item.rot = 0; }) }, '⟂ straighten'),
       h('button', { class: 'btn small', title: 'Unstick (Delete)', onclick: removeSelected }, '✕ unstick'),
     ];
+    if (item.type === 'image') {
+      tools.splice(1, 0, h('button', { class: 'btn small', title: 'Cut a shape out of this photo', onclick: () => cutItem(item) }, '✂ cut out'));
+    }
     if (item.type === 'text') {
       const fontSel = h('select', { onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
         allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
@@ -365,7 +369,7 @@ export async function mountEditor(root, route, { go }) {
       a0: Math.atan2(p.y - item.y, p.x - item.x),
       d0: Math.max(1, Math.hypot(p.x - item.x, p.y - item.y)),
     };
-    el.setPointerCapture(e.pointerId);
+    try { el.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
     el.classList.add('grabbing');
   });
 
@@ -493,14 +497,42 @@ export async function mountEditor(root, route, { go }) {
       });
       const tile = h('div', { class: 'lib-tile' }, img);
       img.addEventListener('click', () => glueAsset(a.id));
-      if (a.kind === 'texture') {
-        tile.append(h('div', { class: 'tile-actions' },
-          h('button', { class: 'mini', title: 'Use as left page', onclick: () => setPaper('left', `asset:${a.id}`) }, '◧'),
-          h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨')));
-      }
+      tile.append(h('div', { class: 'tile-actions' },
+        h('button', { class: 'mini', title: 'Cut a piece out (keeps the original)', onclick: () => cutAsset(a) }, '✂'),
+        a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as left page', onclick: () => setPaper('left', `asset:${a.id}`) }, '◧'),
+        a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨')));
       return tile;
     }));
     libGrid.replaceChildren(...(tiles.length ? tiles : [h('p', { class: 'hint' }, 'empty! import some images ✿')]));
+  }
+
+  // ---------- cut tool ----------
+  async function cutAsset(asset) {
+    const res = await openCutTool(asset);
+    if (res) renderLibrary();
+  }
+
+  /** Cut a glued photo: the piece replaces it on the page, in the same spot. */
+  async function cutItem(item) {
+    const source = await getAsset(item.assetId);
+    if (!source) return;
+    const res = await openCutTool(source, { replaceLabel: 'replace on page' });
+    if (!res) return;
+    renderLibrary();
+    if (!res.replace) return;
+    const { box, srcW, srcH } = res;
+    const sx = item.w / srcW, sy = item.h / srcH;
+    // offset of the piece's center from the photo's center, rotated with the photo
+    const dx = (box.x + box.w / 2 - srcW / 2) * sx;
+    const dy = (box.y + box.h / 2 - srcH / 2) * sy;
+    const a = item.rot * Math.PI / 180;
+    await mutate('Cut out a piece', () => {
+      item.assetId = res.asset.id;
+      item.x += dx * Math.cos(a) - dy * Math.sin(a);
+      item.y += dx * Math.sin(a) + dy * Math.cos(a);
+      item.w = Math.max(8, Math.round(box.w * sx));
+      item.h = Math.max(8, Math.round(box.h * sy));
+    });
   }
 
   // ---------- keyboard ----------

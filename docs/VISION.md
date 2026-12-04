@@ -175,16 +175,17 @@ Done (first slice, 2026-12-04): shelf with covers, spread editor (papers, glue, 
 
 Done (2026-12-04): **customization core**: settings record, CSS variables, "✿ customize" window (words, colors, background pattern or her picture, fonts incl. uploading her own, sparkle cursor and cursor picture, defaults), live preview, undoable.
 
+Done (2026-12-04): **pink look**: pink "Strawberry milk" default plus 5 pink-adjacent one-click palettes; **cute cursors** (hand, star, bear, heart, wand, paw, or her own picture). **Cut tool**: rectangle, oval, heart and lasso cuts with transparent edges, from the scrap box or straight on a glued photo (replaces it in place, undoable).
+
 Next, in order:
 
-1. **Cut tool:** rectangle + lasso cut with transparency (also covers crop).
-2. **Web junk collector:** paste, drag-in, snip from screen → Cut tool → scrap box.
-3. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
-4. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
-5. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-6. **Backup:** export/import a journal (and her settings) as one file.
-7. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
-8. **Guestbook.**
+1. **Web junk collector:** paste, drag-in, snip from screen → Cut tool → scrap box.
+2. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
+3. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
+4. **Map view:** all spreads on a desk, freely arrangeable, click to open.
+5. **Backup:** export/import a journal (and her settings) as one file.
+6. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
+7. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

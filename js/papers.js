@@ -12,7 +12,7 @@ export const PAPERS = [
   { key: 'night',   label: 'Night' },
 ];
 
-export const COVER_COLORS = ['#c0392b', '#e58fb0', '#7a9e7e', '#3d5a80', '#b08850', '#6b4e71', '#2b2b2b', '#e8c872'];
+export const COVER_COLORS = ['#ff6fae', '#f7a1c4', '#e0517f', '#c9a7ff', '#b97fd6', '#ffb59e', '#ffd1e3', '#9fd8cb', '#8c3b5e', '#fff1a8'];
 
 export function isAssetPaper(paper) {
   return typeof paper === 'string' && paper.startsWith('asset:');
