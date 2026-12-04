@@ -386,3 +386,19 @@ textarea {
 }
 .cut-canvas { display: block; max-width: 100%; cursor: crosshair; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .dialog-buttons { display: flex; gap: 6px; }
+
+/* ============ stickers ============ */
+.sticker-dialog .window-body { display: grid; gap: 10px; width: 420px; }
+.sticker-preview {
+  display: grid; place-items: center; height: 300px; padding: 10px;
+  background: repeating-conic-gradient(#f3d9e5 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  border: 2px solid; border-color: var(--win-dark) var(--win-light) var(--win-light) var(--win-dark);
+}
+.sticker-canvas { max-width: 100%; max-height: 100%; filter: drop-shadow(1px 3px 3px rgba(0,0,0,.3)); }
+.sticker-dialog .swatch { width: 22px; height: 22px; }
+.item-image.sticker img { filter: drop-shadow(0 1px 1px rgba(60,20,40,.35)) drop-shadow(1px 4px 4px rgba(60,20,40,.18)); }
+.lib-section { grid-column: 1 / -1; margin: 6px 0 0; font: 600 13px var(--title-font); color: var(--accent); }
+.lib-section:first-child { margin-top: 0; }
+.lib-tile.preset { background: transparent; }
+.cut-sticker { display: flex; align-items: center; gap: 4px; margin-right: 6px; }
+.lib-section-hint { grid-column: 1 / -1; margin: 0; }

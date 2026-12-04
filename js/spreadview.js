@@ -49,7 +49,7 @@ export function placeItem(el, item) {
 }
 
 export async function itemElement(item) {
-  const el = h('div', { class: `item item-${item.type}`, dataset: { id: item.id } });
+  const el = h('div', { class: `item item-${item.type}${item.sticker ? ' sticker' : ''}`, dataset: { id: item.id } });
   if (item.type === 'image') el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
   else el.append(h('div', { class: 'text-body' }, item.text));
   placeItem(el, item);

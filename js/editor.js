@@ -11,11 +11,15 @@ import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
 import { settings } from './settings.js';
 import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
+import { STICKER_SHEETS, presetURL, presetAsset, openStickerMaker } from './stickers.js';
 import { spreadSkeleton, paperize, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
 const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread units
+const STICKER_SIZE = 170;
+const PRESET_MIME = 'application/x-journal-sticker';
+const isStickerKind = (kind) => kind === 'sticker' || kind === 'sticker-preset';
 
 const tilt = () => { const t = settings().defaults.tilt; return rand(-t, t); };
 
@@ -79,13 +83,20 @@ export async function mountEditor(root, route, { go }) {
   );
 
   const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true,
-    onchange: async () => { await doImport([...fileInput.files], libraryKind); fileInput.value = ''; } });
+    onchange: async () => {
+      const files = [...fileInput.files];
+      fileInput.value = '';
+      if (libraryKind !== 'sticker') { await doImport(files, libraryKind); return; }
+      // Stickers tab: import the picture, then turn it into a sticker straight away.
+      for (const a of await doImport(files, 'photo')) await openStickerMaker(a);
+      renderLibrary();
+    } });
   const libGrid = h('div', { class: 'lib-grid' });
   const tabBtn = (kind, label) => h('button', { class: 'tab', dataset: { kind }, onclick: () => { libraryKind = kind; renderLibrary(); } }, label);
   const library = h('aside', { class: 'library window' },
     h('div', { class: 'titlebar' }, h('span', { class: 'lib-title' }, settings().text.libraryTitle)),
     h('div', { class: 'window-body' },
-      h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures'), tabBtn('junk', 'web junk')),
+      h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures'), tabBtn('junk', 'web junk'), tabBtn('sticker', 'stickers')),
       h('button', { class: 'btn import-btn', onclick: () => fileInput.click() }, '⇪ import…'),
       fileInput,
       libGrid,
@@ -243,7 +254,9 @@ export async function mountEditor(root, route, { go }) {
       h('button', { class: 'btn small', title: 'Unstick (Delete)', onclick: removeSelected }, '✕ unstick'),
     ];
     if (item.type === 'image') {
-      tools.splice(1, 0, h('button', { class: 'btn small', title: 'Cut a shape out of this photo', onclick: () => cutItem(item) }, '✂ cut out'));
+      tools.splice(1, 0,
+        h('button', { class: 'btn small', title: 'Cut a shape out of this photo', onclick: () => cutItem(item) }, '✂ cut out'),
+        !item.sticker && h('button', { class: 'btn small', title: 'Turn it into a sticker with a die-cut border', onclick: () => stickerItem(item) }, '✿ sticker'));
     }
     if (item.type === 'text') {
       const fontSel = h('select', { onchange: () => mutate('Changed font', () => { item.font = fontSel.value; }) },
@@ -284,9 +297,10 @@ export async function mountEditor(root, route, { go }) {
   async function glueAsset(assetId, at) {
     const asset = await getAsset(assetId);
     if (!asset) return;
-    const k = GLUE_SIZE / Math.max(asset.w, asset.h);
+    const sticker = isStickerKind(asset.kind);
+    const k = (sticker ? STICKER_SIZE : GLUE_SIZE) / Math.max(asset.w, asset.h);
     const item = {
-      id: uid(), type: 'image', assetId,
+      id: uid(), type: 'image', assetId, ...(sticker && { sticker: true }),
       x: at?.x ?? SPREAD_W / 2 + rand(-120, 120),
       y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
       w: Math.round(asset.w * k), h: Math.round(asset.h * k),
@@ -294,7 +308,7 @@ export async function mountEditor(root, route, { go }) {
     };
     clampToSpread(item);
     selectedId = item.id;
-    await mutate(asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
+    await mutate(sticker ? 'Stuck a sticker' : asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
   }
 
   async function addText() {
@@ -462,7 +476,7 @@ export async function mountEditor(root, route, { go }) {
   }, { passive: false });
 
   // ---------- drag & drop from library or desktop ----------
-  const DROP_TYPES = [ASSET_MIME, JUNK_MIME, 'Files', 'text/uri-list', 'text/plain'];
+  const DROP_TYPES = [ASSET_MIME, PRESET_MIME, JUNK_MIME, 'Files', 'text/uri-list', 'text/plain'];
   stage.addEventListener('dragover', (e) => {
     if (DROP_TYPES.some(t => e.dataTransfer.types.includes(t))) {
       e.preventDefault();
@@ -478,6 +492,8 @@ export async function mountEditor(root, route, { go }) {
     const dt = e.dataTransfer;
     const assetId = dt.getData(ASSET_MIME);
     if (assetId) { await glueAsset(assetId, at); return; }
+    const presetKey = dt.getData(PRESET_MIME);
+    if (presetKey) { const a = await presetAsset(presetKey); if (a) await glueAsset(a.id, at); return; }
     // From the Junk Jar sidebar, or an image link dragged from another site.
     if (dt.types.includes(JUNK_MIME) || dt.getData('text/plain').startsWith('junkjar:') ||
         (!dt.files.length && dt.types.includes('text/uri-list'))) {
@@ -522,6 +538,7 @@ export async function mountEditor(root, route, { go }) {
     library.querySelector('.lib-hint').textContent = {
       photo: 'drag a photo onto the page, or click it to glue it in the middle',
       texture: 'textures: glue them as scraps, or use ◧ ◨ to make one a page background',
+      sticker: 'click or drag a sticker onto the page · “import” turns any picture into a sticker · ✿ on a photo does too',
       junk: hasJar()
         ? 'snips from your Junk Jar land here ✿ or copy an image on any site and press Ctrl+V'
         : 'copy an image on any site (right-click → Copy Image) and press Ctrl+V here ✿',
@@ -540,17 +557,61 @@ from ${a.source}`;
       img.addEventListener('click', () => glueAsset(a.id));
       tile.append(h('div', { class: 'tile-actions' },
         h('button', { class: 'mini', title: 'Cut a piece out (keeps the original)', onclick: () => cutAsset(a) }, '✂'),
+        a.kind !== 'sticker' && h('button', { class: 'mini', title: 'Make a sticker from this', onclick: async () => { if (await openStickerMaker(a)) renderLibrary(); } }, '✿'),
         a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as left page', onclick: () => setPaper('left', `asset:${a.id}`) }, '◧'),
         a.kind === 'texture' && h('button', { class: 'mini', title: 'Use as right page', onclick: () => setPaper('right', `asset:${a.id}`) }, '◨')));
       return tile;
     }));
+    if (libraryKind === 'sticker') {
+      libGrid.replaceChildren(
+        h('p', { class: 'lib-section' }, 'my stickers'),
+        ...(tiles.length ? tiles : [h('p', { class: 'hint lib-section-hint' }, 'none yet ✿ use ✿ on any picture')]),
+        ...STICKER_SHEETS.flatMap(sheet => [
+          h('p', { class: 'lib-section' }, sheet.label),
+          ...Object.entries(sheet.stickers).map(([key, svgText]) => presetTile(key, svgText)),
+        ]));
+      return;
+    }
     libGrid.replaceChildren(...(tiles.length ? tiles : [h('p', { class: 'hint' }, 'empty! import some images ✿')]));
+  }
+
+  function presetTile(key, svgText) {
+    const img = h('img', { src: presetURL(svgText), alt: `${key} sticker`, title: `${key} sticker`, draggable: 'true' });
+    img.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData(PRESET_MIME, key);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    img.addEventListener('click', async () => {
+      const a = await presetAsset(key);
+      if (a) glueAsset(a.id);
+    });
+    return h('div', { class: 'lib-tile preset' }, img);
+  }
+
+  // ---------- stickers ----------
+  /** Turn a glued picture into a sticker, in place (same center, same picture size). */
+  async function stickerItem(item, { replace = null } = {}) {
+    const source = await getAsset(item.assetId);
+    if (!source) return;
+    const res = await openStickerMaker(source, { replaceLabel: 'stick it on the page' });
+    if (!res) return;
+    renderLibrary();
+    if (!(replace ?? res.replace)) return;
+    const f = item.w / (source.w * res.k);   // page units per baked pixel
+    await mutate('Made it a sticker', () => {
+      item.assetId = res.asset.id;
+      item.sticker = true;
+      item.w = Math.round(res.asset.w * f);
+      item.h = Math.round(res.asset.h * f);
+    });
   }
 
   // ---------- cut tool ----------
   async function cutAsset(asset) {
     const res = await openCutTool(asset);
-    if (res) renderLibrary();
+    if (!res) return;
+    if (res.sticker) await openStickerMaker(res.asset);
+    renderLibrary();
   }
 
   /** Cut a glued photo: the piece replaces it on the page, in the same spot. */
@@ -560,7 +621,10 @@ from ${a.source}`;
     const res = await openCutTool(source, { replaceLabel: 'replace on page' });
     if (!res) return;
     renderLibrary();
-    if (!res.replace) return;
+    if (!res.replace) {
+      if (res.sticker) { await openStickerMaker(res.asset); renderLibrary(); }
+      return;
+    }
     const { box, srcW, srcH } = res;
     const sx = item.w / srcW, sy = item.h / srcH;
     // offset of the piece's center from the photo's center, rotated with the photo
@@ -574,6 +638,7 @@ from ${a.source}`;
       item.w = Math.max(8, Math.round(box.w * sx));
       item.h = Math.max(8, Math.round(box.h * sy));
     });
+    if (res.sticker) await stickerItem(item);
   }
 
   // ---------- keyboard ----------

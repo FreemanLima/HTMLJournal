@@ -67,6 +67,7 @@ export async function openCutTool(source, { replaceLabel = null } = {}) {
   const hint = h('span', { class: 'hint' });
   const shapeBar = h('div', { class: 'cut-shapes' }, SHAPES.map(s =>
     h('button', { type: 'button', class: 'btn small', dataset: { shape: s.key }, onclick: () => setShape(s.key) }, s.label)));
+  const stickerBox = h('input', { type: 'checkbox' });
   const saveBtn = h('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => finish(false) }, '✿ save to scrap box');
   const replaceBtn = replaceLabel && h('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => finish(true) }, `✂ ${replaceLabel}`);
 
@@ -77,6 +78,7 @@ export async function openCutTool(source, { replaceLabel = null } = {}) {
       h('div', { class: 'cut-stage' }, canvas),
       h('div', { class: 'cut-bar' }, hint,
         h('span', { class: 'dialog-buttons' },
+          h('label', { class: 'tiny cut-sticker', title: 'After cutting, give it a die-cut sticker border' }, stickerBox, ' ✿ make it a sticker'),
           h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Cancel'),
           replaceBtn, saveBtn))));
 
@@ -171,7 +173,7 @@ export async function openCutTool(source, { replaceLabel = null } = {}) {
       w: b.w, h: b.h, source: source.source ?? null,
     });
     status('Cut out a piece ✂ it\'s in your scrap box');
-    result = { asset, replace, box: b, srcW: W, srcH: H };
+    result = { asset, replace, box: b, srcW: W, srcH: H, sticker: stickerBox.checked };
     dlg.close();
   }
 

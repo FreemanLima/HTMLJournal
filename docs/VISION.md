@@ -181,14 +181,15 @@ Done (2026-12-04): **web junk collector** as a Firefox add-on, **Junk Jar** (`ex
 
 Done (2026-12-04): **edges with volume**: pieces can hang off the page by an "overhang" margin (default 40, adjustable in customize → defaults) and are cut off past it; dragging something further out makes it bounce back to the edge. Previews use the same drawing code, so overhanging pieces show there too.
 
+Done (2026-12-04): **stickers**: "stickers" tab with a built-in sheet (13 cute + 10 winter, drawn as SVG, baked with a white die-cut border on first use) and her own stickers; sticker maker window (border 0–40, border color) from any scrap-box picture (✿), from a photo on the page (✿ sticker, converts in place), from import on the stickers tab, or chained after the Cut tool ("make it a sticker").
+
 Next, in order:
 
-1. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
-2. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
-3. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-4. **Backup:** export/import a journal (and her settings) as one file.
-5. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
-6. **Guestbook.**
+1. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
+2. **Map view:** all spreads on a desk, freely arrangeable, click to open.
+3. **Backup:** export/import a journal (and her settings) as one file.
+4. **Presets:** paper & tape basics (sticker sheets already done).
+5. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

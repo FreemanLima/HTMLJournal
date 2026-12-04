@@ -73,10 +73,11 @@ export async function assetURL(assetOrId) {
 }
 
 /** Save an already-prepared image blob (e.g. a cut-out) as a new asset. */
-export async function saveBlobAsset(blob, { kind = 'photo', name = 'cut-out', w, h, source = null, junkId } = {}) {
+export async function saveBlobAsset(blob, { kind = 'photo', name = 'cut-out', w, h, source = null, junkId, presetKey } = {}) {
   requestPersistence();
   const asset = { id: uid(), kind, name, blob, w, h, source, createdAt: Date.now() };
   if (junkId) asset.junkId = junkId;
+  if (presetKey) asset.presetKey = presetKey;
   await put('assets', asset);
   return asset;
 }
