@@ -22,8 +22,6 @@ export async function mountShelf(root, { go }) {
     h('button', { class: 'btn small', title: 'Bring journals back from a backup file', onclick: () => picker.click() }, '⇧ restore backup'),
     lastBackup, picker,
     h('button', { class: 'btn small guest-open', onclick: () => openGuestbook() }, '✎ guestbook'));
-  pendingGift().then((gift) => gift && backupBar.prepend(
-    h('button', { class: 'btn small primary', onclick: () => showUnwrap(gift, { go }) }, '🎁 open your present')));
 
   const reminder = backupNudge();
   const nudge = reminder && h('div', { class: 'backup-nudge', role: 'status' }, h('span', {}, reminder),
@@ -77,14 +75,35 @@ export async function mountShelf(root, { go }) {
   );
   root.append(win);
 
+  let drawn = 0;
   async function render() {
-    const journals = await listJournals();
+    const turn = ++drawn;
     const used = await giftUsed();
+    // a big present takes a moment to arrive; no book shows before we know which one is wrapped
+    const waiting = setTimeout(() => { if (!shelf.childElementCount) shelf.append(h('p', { class: 'hint shelf-wait' }, 'dusting the shelf…')); }, 300);
+    const gift = await pendingGift();
+    const journals = (await listJournals()).filter(j => j.id !== gift?.journalId);
+    const books = await Promise.all(journals.map(j => bookEl(j, used)));
+    clearTimeout(waiting);
+    if (turn !== drawn) return;
     shelf.replaceChildren(
-      ...await Promise.all(journals.map(j => bookEl(j, used))),
+      ...(gift ? [presentEl(gift)] : []),
+      ...books,
       h('button', { class: 'book book-new', title: 'Start a new journal', onclick: () => journalDialog() },
         h('span', {}, '+'), h('small', {}, 'new journal')),
     );
+  }
+
+  /** A journal still in its wrapping paper, standing on the shelf like a book. */
+  function presentEl(gift) {
+    const open = () => showUnwrap(gift, { go });
+    const face = (side, ...extra) => h('div', { class: `face wrap-paper ${side}` }, ...extra);
+    return h('div', { class: 'book-slot present-slot', tabindex: 0, role: 'button', 'aria-label': 'Unwrap your present', title: 'a present for you ♡',
+      onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } },
+      h('div', { class: 'book-scene' }, h('div', { class: 'book3d gift3d', style: { '--h': `${BOOK_H}px` } },
+        face('f-front', h('span', { class: 'gift-tag' }, 'for you ♡')), face('f-back'), face('f-spine'), face('f-pages'), face('f-top'),
+        h('span', { class: 'gift-bow', 'aria-hidden': 'true' }, '🎀'))),
+      h('span', { class: 'book-count' }, 'a present ♡'));
   }
 
   async function bookEl(j, used) {
@@ -154,6 +173,6 @@ export async function mountShelf(root, { go }) {
     input.focus();
   }
 
-  await render();
+  render().catch((err) => { console.error(err); status('Could not fill the shelf ♡ reload the page', true); });
   return { afterHistory: render, unmount() {} };
 }

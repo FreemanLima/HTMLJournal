@@ -56,6 +56,7 @@ export async function buildGift(journal, { secret, note = '', hint = '' }) {
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   return {
     format: FORMAT, version: 1, id: uid(), hint,
+    journalId: journal.id,             // a random id: lets the shelf keep that book wrapped
     iterations: ITERATIONS, salt: await toBase64(salt), iv: await toBase64(iv), data: await toBase64(data),
   };
 }
@@ -84,18 +85,31 @@ export async function openGift(gift, secret) {
 /** A present is one and done: once opened here, wrapping and unwrapping are gone for good. */
 export const giftUsed = async () => !!(await get('settings', 'gift-opened'));
 
-/** The present waiting on this site, or null. */
-export async function pendingGift() {
+// Presents wrapped in this browser: the giver doesn't get their own present.
+const MINE_KEY = 'htmljournal-wrapped-here';
+const wrappedHere = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; } };
+function rememberWrapped(id) {
+  try { localStorage.setItem(MINE_KEY, JSON.stringify([...wrappedHere(), id])); } catch { /* storage blocked */ }
+}
+
+let download = null;     // the present can be big: fetch it once per visit
+async function fetchGift() {
   try {
-    if (await giftUsed()) return null;
     const res = await fetch(GIFT_URL, { cache: 'no-cache' });
     if (!res.ok) return null;
     const gift = await res.json();
-    if (gift?.format !== FORMAT) return null;
-    return gift;
+    return gift?.format === FORMAT ? gift : null;
   } catch {
+    download = null;     // no connection: look again next time
     return null;
   }
+}
+
+/** The present waiting on this site for this browser, or null. */
+export async function pendingGift() {
+  if (await giftUsed()) return null;
+  const gift = await (download ??= fetchGift());
+  return gift && !wrappedHere().includes(gift.id) ? gift : null;
 }
 
 // ---------- her side: the unwrap screen ----------
@@ -107,7 +121,7 @@ export function showUnwrap(gift, { go }) {
   const button = h('button', { class: 'btn primary' }, 'unwrap ✿');
   const box = h('div', { class: 'present', 'aria-hidden': 'true' }, h('i', { class: 'lid' }), h('i', { class: 'base' }));
   const form = h('form', { class: 'gift-form' },
-    h('h2', {}, 'you have a present ♡'),
+    h('h2', {}, "it's locked ♡ what's the secret?"),
     gift.hint && h('p', { class: 'hint' }, `hint: ${gift.hint}`),
     input,
     h('label', { class: 'tiny' }, peek, 'show what I type'),
@@ -115,7 +129,7 @@ export function showUnwrap(gift, { go }) {
     h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'later'), button));
   const body = h('div', { class: 'window-body' }, box, form);
   const dlg = h('dialog', { class: 'window dialog gift-dialog' },
-    h('div', { class: 'titlebar' }, h('span', {}, '✿ special delivery ✿')), body);
+    h('div', { class: 'titlebar' }, h('span', {}, '✿ a present for you ✿')), body);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -125,6 +139,7 @@ export function showUnwrap(gift, { go }) {
     try {
       const { note, journalId } = await openGift(gift, input.value);
       box.classList.add('open');
+      dlg.querySelector('h2')?.remove();
       play('chime');
       await reloadSettings();
       const open = h('button', { class: 'btn primary', onclick: () => { dlg.close(); go(`#/j/${journalId}`); } }, 'open my journal ✿');
@@ -183,6 +198,7 @@ export function wrapDialog(journal) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      rememberWrapped(gift.id);
       dlg.close();
       status(`Wrapped ✿ present.json (${mb.toFixed(1)} MB) is in your downloads: put it in the gift folder`, true);
       if (mb > 95) alert(`This present is ${Math.round(mb)} MB. GitHub refuses files over 100 MB, so use fewer or smaller pictures, or give her a backup file instead.`);

@@ -744,3 +744,24 @@ textarea {
 .stage.selecting .item.grouped { cursor: move; }
 .item.grouped { outline: 3px dashed var(--accent); outline-offset: 4px; cursor: move; }
 .rubber { position: absolute; z-index: 6; pointer-events: none; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+
+/* ============ the present on the shelf ============ */
+.gift3d { --d: 64px; --cover: var(--accent); }
+.gift3d .wrap-paper {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 9px), #fff0a8 0 calc(50% + 9px), transparent 0),
+    linear-gradient(180deg, transparent calc(50% - 9px), #fff0a8 0 calc(50% + 9px), transparent 0),
+    radial-gradient(circle, rgba(255,255,255,.65) 3px, transparent 3.5px) 0 0 / 22px 22px,
+    var(--accent);
+  border-radius: 3px;
+}
+.gift3d .f-top { width: 150px; background: linear-gradient(90deg, transparent calc(50% - 9px), #fff0a8 0 calc(50% + 9px), transparent 0), color-mix(in srgb, var(--accent) 75%, #fff); }
+.gift3d .f-pages { top: 0; height: 100%; left: calc(150px - var(--d) / 2); filter: brightness(.85); }
+.gift3d .f-spine { filter: brightness(.9); }
+.gift-bow { position: absolute; left: 0; right: 0; top: -34px; text-align: center; font-size: 46px; transform: translateZ(calc(var(--d) / 2)); }
+.gift-tag { position: absolute; left: 50%; bottom: 22px; z-index: 1; transform: translateX(-50%) rotate(-6deg); padding: 3px 10px; white-space: nowrap; background: #fffaf0; color: #5a2140; font: 700 18px var(--journal-font); box-shadow: 0 2px 4px rgba(60,20,40,.35); }
+.present-slot .book3d { animation: gift-hop 3.5s ease-in-out infinite; }
+.present-slot:hover .book3d { animation: none; }
+@keyframes gift-hop { 0%, 82%, 100% { transform: rotateY(30deg); } 86% { transform: rotateY(30deg) translateY(-10px) rotateZ(-3deg); } 90% { transform: rotateY(30deg) rotateZ(3deg); } 94% { transform: rotateY(30deg) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .present-slot .book3d { animation: none; } }
+.shelf-wait { align-self: center; }

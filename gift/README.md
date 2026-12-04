@@ -5,7 +5,9 @@ Put `present.json` in this folder to wrap a journal up for the first visit.
 1. Decorate the journal, then press **🎁** on it on the shelf.
 2. Write the note, choose a secret phrase, and save `present.json`.
 3. Move the file here, then commit and push.
-4. Whoever visits the site sees a present. Only the secret opens it.
+4. Whoever visits the site sees a wrapped present standing on the shelf. The journal
+   stays inside until the secret is typed. The browser you wrapped it in doesn't
+   show you your own present.
 
 The present carries the one journal you pressed 🎁 on, plus your look, home page,
 diary (with collages) and guestbook. Other journals and unused scrap-box pictures
