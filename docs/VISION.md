@@ -183,13 +183,14 @@ Done (2026-12-04): **edges with volume**: pieces can hang off the page by an "ov
 
 Done (2026-12-04): **stickers**: "stickers" tab with a built-in sheet (13 cute + 10 winter, drawn as SVG, baked with a white die-cut border on first use) and her own stickers; sticker maker window (border 0–40, border color) from any scrap-box picture (✿), from a photo on the page (✿ sticker, converts in place), from import on the stickers tab, or chained after the Cut tool ("make it a sticker").
 
+Done (2026-12-04): **washi tape**: "tape" tab with 13 patterns (pink basics + winter) and tape from her own pictures (import, or ▤ on any picture). Pick a tape and drag on the page to lay a strip (Shift keeps it straight, click for a short piece), or drag it over. Torn ends, translucent; width, see-through, re-tear, and corner handle for length/width.
+
 Next, in order:
 
-1. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
-2. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-3. **Backup:** export/import a journal (and her settings) as one file.
-4. **Presets:** paper & tape basics (sticker sheets already done).
-5. **Guestbook.**
+1. **Map view:** all spreads on a desk, freely arrangeable, click to open.
+2. **Backup:** export/import a journal (and her settings) as one file.
+3. **Presets:** more paper basics and a winter paper (sticker and tape sets already done).
+4. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

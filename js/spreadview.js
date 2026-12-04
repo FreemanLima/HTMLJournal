@@ -10,6 +10,7 @@ import { assetURL } from './assets.js';
 import { fontCSS } from './fonts.js';
 import { isAssetPaper } from './papers.js';
 import { settings } from './settings.js';
+import { styleTape, setTapeImage } from './tape.js';
 import { h, clamp } from './util.js';
 
 export const overhang = () => settings().defaults.overhang ?? 40;
@@ -41,6 +42,9 @@ export function placeItem(el, item) {
   el.style.width = `${item.w}px`;
   if (item.type === 'image') {
     el.style.height = `${item.h}px`;
+  } else if (item.type === 'tape') {
+    el.style.height = `${item.h}px`;
+    styleTape(el.firstElementChild, item);
   } else {
     el.style.fontSize = `${item.size}px`;
     el.style.fontFamily = fontCSS(item.font);
@@ -51,7 +55,11 @@ export function placeItem(el, item) {
 export async function itemElement(item) {
   const el = h('div', { class: `item item-${item.type}${item.sticker ? ' sticker' : ''}`, dataset: { id: item.id } });
   if (item.type === 'image') el.append(h('img', { src: await assetURL(item.assetId), alt: '', draggable: 'false' }));
-  else el.append(h('div', { class: 'text-body' }, item.text));
+  else if (item.type === 'tape') {
+    const body = h('div', { class: 'tape-body' });
+    await setTapeImage(body, item.pattern);
+    el.append(body);
+  } else el.append(h('div', { class: 'text-body' }, item.text));
   placeItem(el, item);
   return el;
 }

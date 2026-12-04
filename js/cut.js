@@ -168,7 +168,7 @@ export async function openCutTool(source, { replaceLabel = null } = {}) {
     o.drawImage(img, 0, 0);
     const blob = await new Promise(r => out.toBlob(r, 'image/png'));
     const asset = await saveBlobAsset(blob, {
-      kind: ['texture', 'junk'].includes(source.kind) ? source.kind : 'photo',
+      kind: ['texture', 'junk', 'tape'].includes(source.kind) ? source.kind : 'photo',
       name: `cut from ${source.name ?? 'image'}`,
       w: b.w, h: b.h, source: source.source ?? null,
     });

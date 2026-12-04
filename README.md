@@ -23,7 +23,7 @@ See [docs/VISION.md](docs/VISION.md) for the core idea, goals, and the open desi
 
 ## Status
 
-First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape, map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
+First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers (die-cut, built-in cute and winter sheets) are in too. Washi tape too (drag to lay it). Map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
 
 ## Where it runs
 
@@ -57,6 +57,7 @@ Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so 
 | `js/settings.js` | Her settings: every word, color, font, background and default. Defaults, live preview, undoable saves, CSS variables. |
 | `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |
 | `js/fonts.js` | Built-in fonts + fonts she uploads (stored locally, loaded with FontFace). |
+| `js/tape.js` | Washi tape: preset patterns, tape from her pictures, torn ends. |
 | `js/stickers.js` | Stickers: die-cut border baking, the built-in sticker sheet (cute + winter), and the sticker maker window. |
 | `js/cut.js` | The Cut tool: rectangle, oval, heart or lasso cut-outs with transparent edges. |
 | `js/junk.js` | Web junk: receives pieces from the Junk Jar add-on, plus drop-in and Ctrl+V paste, into the scrap box's "web junk" tab. |
