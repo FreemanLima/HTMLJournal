@@ -159,7 +159,7 @@ All three open the **Cut tool**: rectangle select or **lasso** (freehand) on the
 
 The Cut tool is the same tool as the "crop / torn edges" item on the roadmap, so it moves into the Christmas build.
 
-Not doing: a browser extension (install friction, and it can't write into the site's storage easily). Possible later if she loves collecting.
+Update: we did build it as a browser extension after all (Junk Jar), with a bridge script that hands pieces to the journal page so it can save them itself.
 
 ### Still open
 
@@ -177,15 +177,16 @@ Done (2026-12-04): **customization core**: settings record, CSS variables, "✿ 
 
 Done (2026-12-04): **pink look**: pink "Strawberry milk" default plus 5 pink-adjacent one-click palettes; **cute cursors** (hand, star, bear, heart, wand, paw, or her own picture). **Cut tool**: rectangle, oval, heart and lasso cuts with transparent edges, from the scrap box or straight on a glued photo (replaces it in place, undoable).
 
+Done (2026-12-04): **web junk collector** as a Firefox add-on, **Junk Jar** (`extension/`): toolbar button / Alt+Shift+J freezes the page, she cuts a rectangle/oval/heart/lasso, pieces collect in a sidebar she drags from, and they sync into the scrap box's "web junk" tab. Fallbacks in the journal: Ctrl+V paste of copied images, and drag-in of images/links. This replaces the in-app "snip from screen" idea. Needs Mozilla signing (unlisted) to stay installed; see extension/README.md.
+
 Next, in order:
 
-1. **Web junk collector:** paste, drag-in, snip from screen → Cut tool → scrap box.
-2. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
-3. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
-4. **Map view:** all spreads on a desk, freely arrangeable, click to open.
-5. **Backup:** export/import a journal (and her settings) as one file.
-6. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
-7. **Guestbook.**
+1. **Stickers:** preset sheet + die-cut stickers from her images (lasso cuts included).
+2. **Washi tape:** preset patterns + tape from her images (tiled, torn ends, translucent).
+3. **Map view:** all spreads on a desk, freely arrangeable, click to open.
+4. **Backup:** export/import a journal (and her settings) as one file.
+5. **Presets:** hearts/stars/sparkles, Christmas/winter, paper & tape basics.
+6. **Guestbook.**
 
 If time runs short, cut from the bottom of the list (guestbook and extra presets first) rather than the core.
 

@@ -1,0 +1,53 @@
+{
+  "manifest_version": 2,
+  "name": "Junk Jar",
+  "version": "0.1.0",
+  "description": "Snip anything on a web page with a lasso or box, keep it in a little jar, and drag it into your web junk journal.",
+  "icons": {
+    "48": "icons/jar.svg",
+    "96": "icons/jar.svg"
+  },
+  "permissions": [
+    "<all_urls>",
+    "activeTab",
+    "tabs",
+    "storage",
+    "unlimitedStorage"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_icon": "icons/jar.svg",
+    "default_title": "Snip junk from this page (Alt+Shift+J)"
+  },
+  "sidebar_action": {
+    "default_icon": "icons/jar.svg",
+    "default_title": "Junk Jar",
+    "default_panel": "sidebar/sidebar.html",
+    "open_at_install": true
+  },
+  "commands": {
+    "snip": {
+      "suggested_key": { "default": "Alt+Shift+J" },
+      "description": "Snip junk from this page"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.github.io/HTMLJournal/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "junk-jar@htmljournal",
+      "strict_min_version": "115.0"
+    }
+  }
+}

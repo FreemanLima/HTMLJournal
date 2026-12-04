@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-rows: auto 1fr auto;
+  font: 12px/1.4 Verdana, Tahoma, sans-serif; color: #5a2140;
+  background-color: #f9b8d0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ctext x='6' y='18' font-size='12' fill='white'%3E%E2%99%A5%3C/text%3E%3Ctext x='30' y='42' font-size='8' fill='white' opacity='.7'%3E%E2%99%A1%3C/text%3E%3C/svg%3E");
+}
+header, footer { padding: 10px; background: #fff0f6; border-bottom: 2px solid #ff6fae; }
+footer { border-top: 2px solid #ff6fae; border-bottom: none; display: flex; justify-content: space-between; align-items: center; }
+h1 {
+  margin: 0 0 8px; display: flex; align-items: center; gap: 6px;
+  font: bold 20px 'Comic Sans MS', 'Comic Neue', cursive; color: #ff4f9a;
+}
+h1 img { width: 28px; height: 28px; }
+button {
+  font: inherit; color: inherit; cursor: pointer;
+  padding: 5px 12px; background: #fff; border: 2px solid #f7a1c4; border-radius: 10px;
+}
+button:hover { background: #ffe6f1; border-color: #ff6fae; }
+#snip { width: 100%; font-weight: bold; font-size: 14px; background: #ff6fae; color: #fff; border-color: #ff4f9a; }
+#snip:hover { background: #ff4f9a; }
+button.small { padding: 2px 8px; font-size: 11px; }
+.hint { margin: 8px 0 0; font-size: 11px; opacity: .85; }
+.hint.warn { color: #c2185b; font-weight: bold; opacity: 1; }
+footer .hint { margin: 0; }
+
+#grid {
+  overflow: auto; padding: 10px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; align-content: start;
+}
+.junk {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 6px;
+  background: #fff; border-radius: 6px; box-shadow: 1px 2px 0 rgba(90, 33, 64, .25);
+  transform: rotate(var(--tilt));
+}
+.junk:nth-child(odd) { --tilt: -1.5deg; }
+.junk:nth-child(even) { --tilt: 1.2deg; }
+.junk img {
+  max-width: 100%; max-height: 100%; cursor: grab;
+  filter: drop-shadow(1px 2px 1px rgba(0,0,0,.25));
+  background: repeating-conic-gradient(#fbe3ee 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+}
+.junk .del {
+  position: absolute; top: -6px; right: -6px; display: none;
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1;
+}
+.junk:hover .del { display: block; }
+.junk .synced {
+  position: absolute; bottom: 2px; left: 4px; font-size: 10px; color: #ff4f9a;
+}
+.empty { grid-column: 1 / -1; text-align: center; padding: 30px 10px; font: 16px 'Comic Sans MS', cursive; opacity: .8; }

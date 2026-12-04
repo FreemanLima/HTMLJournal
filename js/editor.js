@@ -11,6 +11,7 @@ import { h, uid, clone, rand, clamp, status, isTyping } from './util.js';
 import { settings } from './settings.js';
 import { allFonts, fontCSS } from './fonts.js';
 import { openCutTool } from './cut.js';
+import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
 
 const ASSET_MIME = 'application/x-journal-asset';
 const GLUE_SIZE = 320;   // longest side of a freshly glued photo, in spread units
@@ -77,7 +78,7 @@ export async function mountEditor(root, route, { go }) {
   const library = h('aside', { class: 'library window' },
     h('div', { class: 'titlebar' }, h('span', { class: 'lib-title' }, settings().text.libraryTitle)),
     h('div', { class: 'window-body' },
-      h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures')),
+      h('div', { class: 'tabs' }, tabBtn('photo', 'photos'), tabBtn('texture', 'textures'), tabBtn('junk', 'web junk')),
       h('button', { class: 'btn import-btn', onclick: () => fileInput.click() }, '⇪ import…'),
       fileInput,
       libGrid,
@@ -453,8 +454,9 @@ export async function mountEditor(root, route, { go }) {
   }, { passive: false });
 
   // ---------- drag & drop from library or desktop ----------
+  const DROP_TYPES = [ASSET_MIME, JUNK_MIME, 'Files', 'text/uri-list', 'text/plain'];
   stage.addEventListener('dragover', (e) => {
-    if (e.dataTransfer.types.includes(ASSET_MIME) || e.dataTransfer.types.includes('Files')) {
+    if (DROP_TYPES.some(t => e.dataTransfer.types.includes(t))) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       stage.classList.add('drop-target');
@@ -465,13 +467,37 @@ export async function mountEditor(root, route, { go }) {
     e.preventDefault();
     stage.classList.remove('drop-target');
     const at = toSpread(e.clientX, e.clientY);
-    const assetId = e.dataTransfer.getData(ASSET_MIME);
+    const dt = e.dataTransfer;
+    const assetId = dt.getData(ASSET_MIME);
     if (assetId) { await glueAsset(assetId, at); return; }
-    const files = [...e.dataTransfer.files];
+    // From the Junk Jar sidebar, or an image link dragged from another site.
+    if (dt.types.includes(JUNK_MIME) || dt.getData('text/plain').startsWith('junkjar:') ||
+        (!dt.files.length && dt.types.includes('text/uri-list'))) {
+      const asset = await assetFromDrop(dt);
+      if (asset) { await glueAsset(asset.id, at); if (libraryKind === 'junk') renderLibrary(); }
+      return;
+    }
+    // Image files from her computer.
+    const files = [...dt.files];
     const assets = await doImport(files, 'photo');
     let n = 0;
     for (const a of assets) await glueAsset(a.id, { x: at.x + n * 30, y: at.y + n++ * 30 });
   });
+
+  // Paste: right-click → Copy Image on any site, then Ctrl+V here.
+  async function onPaste(e) {
+    if (isTyping(e) || document.querySelector('dialog[open]')) return;
+    const asset = await assetFromPaste(e);
+    if (!asset) return;
+    e.preventDefault();
+    await glueAsset(asset.id);
+    status('Pasted a piece of web junk ✿ (use ✂ cut out to trim it)');
+    if (libraryKind === 'junk') renderLibrary();
+  }
+  document.addEventListener('paste', onPaste);
+
+  const onJunkAdded = () => { if (libraryKind === 'junk') renderLibrary(); };
+  window.addEventListener('junk:added', onJunkAdded);
 
   // ---------- library ----------
   async function doImport(files, kind) {
@@ -485,9 +511,14 @@ export async function mountEditor(root, route, { go }) {
 
   async function renderLibrary() {
     for (const t of library.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.kind === libraryKind);
-    library.querySelector('.lib-hint').textContent = libraryKind === 'photo'
-      ? 'drag a photo onto the page, or click it to glue it in the middle'
-      : 'textures: glue them as scraps, or use ◧ ◨ to make one a page background';
+    library.querySelector('.lib-hint').textContent = {
+      photo: 'drag a photo onto the page, or click it to glue it in the middle',
+      texture: 'textures: glue them as scraps, or use ◧ ◨ to make one a page background',
+      junk: hasJar()
+        ? 'snips from your Junk Jar land here ✿ or copy an image on any site and press Ctrl+V'
+        : 'copy an image on any site (right-click → Copy Image) and press Ctrl+V here ✿',
+    }[libraryKind];
+    library.querySelector('.import-btn').hidden = libraryKind === 'junk';
     const assets = await listAssets(libraryKind);
     const tiles = await Promise.all(assets.map(async (a) => {
       const img = h('img', { src: await assetURL(a), alt: a.name, title: a.name, draggable: 'true', loading: 'lazy' });
@@ -495,6 +526,8 @@ export async function mountEditor(root, route, { go }) {
         e.dataTransfer.setData(ASSET_MIME, a.id);
         e.dataTransfer.effectAllowed = 'copy';
       });
+      if (a.source) img.title = `${a.name}
+from ${a.source}`;
       const tile = h('div', { class: 'lib-tile' }, img);
       img.addEventListener('click', () => glueAsset(a.id));
       tile.append(h('div', { class: 'tile-actions' },
@@ -595,6 +628,8 @@ export async function mountEditor(root, route, { go }) {
       ro.disconnect();
       offHistory();
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('paste', onPaste);
+      window.removeEventListener('junk:added', onJunkAdded);
     },
   };
 }

@@ -23,7 +23,7 @@ See [docs/VISION.md](docs/VISION.md) for the core idea, goals, and the open desi
 
 ## Status
 
-First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), and a Cut tool (rectangle, oval, heart, lasso). Web junk collector, tape, stickers, map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
+First slice works: shelf of journals, spread editor with importing, gluing, moving/rotating/resizing, text, papers, full undo/redo, a customize menu where she can change every word, color, font, background and cursor (pink palettes and cute cursors built in), a Cut tool (rectangle, oval, heart, lasso), and web junk collecting (Junk Jar add-on + Ctrl+V paste). Stickers, washi tape, map view, backup and guestbook are next. The first build targets Christmas 2026; see the roadmap in [docs/VISION.md](docs/VISION.md#roadmap).
 
 ## Where it runs
 
@@ -57,5 +57,7 @@ Then open http://127.0.0.1:8765 in Firefox. The dev server turns off caching so 
 | `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |
 | `js/fonts.js` | Built-in fonts + fonts she uploads (stored locally, loaded with FontFace). |
 | `js/cut.js` | The Cut tool: rectangle, oval, heart or lasso cut-outs with transparent edges. |
+| `js/junk.js` | Web junk: receives pieces from the Junk Jar add-on, plus drop-in and Ctrl+V paste, into the scrap box's "web junk" tab. |
+| `extension/` | **Junk Jar**, the Firefox add-on for snipping from any page. See [extension/README.md](extension/README.md). |
 | `js/cursors.js` | Built-in cute cursors (hand, star, bear, heart, wand, paw) as SVGs. |
 | `js/sparkle.js` | Sparkle cursor trail (shapes/colors from settings). |

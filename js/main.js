@@ -6,6 +6,7 @@ import { mountEditor } from './editor.js';
 import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
 import { openCustomize } from './customize.js';
+import { initJunkBridge } from './junk.js';
 
 const app = document.getElementById('app');
 let view = null;
@@ -86,5 +87,6 @@ onSettingsChange(() => {
   await loadSettings();
   initSparkles(document.getElementById('sparkle-toggle'));
   document.getElementById('customize-open').addEventListener('click', openCustomize);
+  initJunkBridge();
   route();
 })();
