@@ -21,6 +21,10 @@ Without the add-on, the journal still takes web junk: right-click an image on an
 
 The journal side is in [`js/junk.js`](../js/junk.js).
 
+## Install
+
+The signed version is on the releases page: [junk-jar-0.1.0.xpi](https://github.com/FreemanLima/HTMLJournal/releases/download/junk-jar-v0.1.0/junk-jar-0.1.0.xpi). Open it in Firefox and click **Add**.
+
 ## Try it (temporary, until Firefox restarts)
 
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.

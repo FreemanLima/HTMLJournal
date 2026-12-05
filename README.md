@@ -65,7 +65,7 @@ An optional little companion, **approved and signed by Mozilla**, for collecting
 2. Cut out what you like: rectangle, oval, heart or lasso.
 3. Drag it from the jar sidebar onto your journal. It also lands in the **web junk** tab of the scrap box.
 
-To install a signed `.xpi` file, drag it into a Firefox window and click **Add**. It asks to access data on all websites so it can take a picture of the page you're snipping; it sends nothing anywhere. It works with the journal at the address above and on your own computer. Details and signing your own copy: [extension/README.md](extension/README.md).
+**[⇩ Install Junk Jar 0.1.0](https://github.com/FreemanLima/HTMLJournal/releases/download/junk-jar-v0.1.0/junk-jar-0.1.0.xpi)** : open this link in Firefox and allow the install. If it only downloads, drag the file into a Firefox window and click **Add**. It asks to access data on all websites so it can take a picture of the page you're snipping; it sends nothing anywhere. It works with the journal at the address above and on your own computer. Details and signing your own copy: [extension/README.md](extension/README.md).
 
 ## 🎁 Presents
 
