@@ -23,6 +23,10 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['🗂 organize the diary', [
+    '“organize” shows every entry as a short list: search it, group it by month, folder or mood, and sort it.',
+    'Tick entries to move them into a folder, share them or delete them. Click one to read it.',
+  ]],
   ['❀ tracker & to-do', [
     'The tracker keeps each day’s mood, focus rounds and fitness. Drag its title bar to move it.',
     '“my wrapped” turns a month or a year into little recap cards.',

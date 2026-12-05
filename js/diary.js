@@ -1,10 +1,11 @@
 // The diary: blog entries under the shelf, newest first, each with comments.
 // An entry is a record in the 'settings' store:
-//   { id: 'post-…', kind: 'post', title, mood, at, html, comments: [{ id, name, text, at }] }
+//   { id: 'post-…', kind: 'post', title, mood, folder?, at, html, comments: [{ id, name, text, at }] }
 
 import { get, getAll } from './db.js';
 import { commit } from './history.js';
 import { trashChange } from './trash.js';
+import { organizer, folderNames } from './organize.js';
 import { richEditor, renderRich } from './rich.js';
 import { shareDiaryDialog } from './share.js';
 import { animate } from './textfx.js';
@@ -17,7 +18,7 @@ const MOODS = ['happy ♡', 'sleepy ☾', 'cozy ❀', 'excited ✦', 'in love �
 
 export const listPosts = async () => (await getAll('settings')).filter(r => r.kind === 'post').sort((a, b) => b.at - a.at);
 
-async function savePost(id, after, label) {
+async function postChanges(id, after) {
   const before = (await get('settings', id)) ?? null;
   const changes = [{ store: 'settings', key: id, before, after }];
   const page = after ? null : await get('spreads', collageId(id));    // deleting takes its collage too
@@ -25,8 +26,10 @@ async function savePost(id, after, label) {
   if (!after && before) {
     changes.push(trashChange('post', before.title || 'untitled ♡', [{ store: 'settings', record: before }, ...(page ? [{ store: 'spreads', record: page }] : [])]));
   }
-  await commit(label, changes);
+  return changes;
 }
+
+const savePost = async (id, after, label) => commit(label, await postChanges(id, after));
 
 const when = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -44,21 +47,23 @@ async function writeDialog(post, done) {
     at.setFullYear(y, m - 1, d);
     return at.getTime();
   };
+  const folder = h('input', { type: 'text', maxlength: 30, value: draft.folder ?? '', placeholder: 'folder (optional)', 'aria-label': 'Folder', list: 'folders' });
+  const folders = folderNames(await listPosts());
   const editor = await richEditor(draft.html);
   const start = editor.html();
-  const dirty = () => editor.html() !== start || title.value !== draft.title || mood.value !== draft.mood || chosen() !== draft.at;
+  const dirty = () => editor.html() !== start || title.value !== draft.title || mood.value !== draft.mood || folder.value !== (draft.folder ?? '') || chosen() !== draft.at;
   const leave = () => { if (!dirty() || confirm('Throw away what you just wrote?')) dlg.close(); };
   const dlg = h('dialog', { class: 'window dialog write-dialog' },
     h('div', { class: 'titlebar' }, h('span', {}, post ? '✎ edit entry' : '✎ dear diary…')),
     h('div', { class: 'window-body' },
-      h('div', { class: 'write-head' }, title, date, mood, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m })))),
+      h('div', { class: 'write-head' }, title, date, mood, folder, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m }))), h('datalist', { id: 'folders' }, folders.map(f => h('option', { value: f })))),
       editor.el,
       h('div', { class: 'dialog-buttons' },
         h('button', { type: 'button', class: 'btn', onclick: leave }, 'Cancel'),
         h('button', { type: 'button', class: 'btn primary', onclick: async () => {
           const html = editor.html();
           if (!title.value.trim() && !editor.area.textContent.trim() && !html.includes('<img')) { editor.area.focus(); return; }
-          await savePost(draft.id, { ...draft, at: chosen(), title: title.value.trim(), mood: mood.value.trim(), html }, post ? 'Edited a diary entry' : 'Wrote a diary entry');
+          await savePost(draft.id, { ...draft, at: chosen(), title: title.value.trim(), mood: mood.value.trim(), folder: folder.value.trim(), html }, post ? 'Edited a diary entry' : 'Wrote a diary entry');
           dlg.close();
           play('page');
           status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿');
@@ -97,6 +102,30 @@ function comments(post, redraw) {
 export function diaryBlock() {
   const feed = h('div', { class: 'feed' });
   const bar = h('div', { class: 'titlebar' }, h('span', {}, '✎ dear diary'));
+  const PAGE = 10;
+  let sorting = false, only = null, count = PAGE;    // organizer showing / the one entry picked there
+  const tidy = organizer({
+    open: (post) => { only = post.id; sorting = false; render().then(() => el.scrollIntoView({ block: 'start' })); },
+    move: async (ids, name) => {
+      const changes = [];
+      for (const id of ids) {
+        const before = await get('settings', id);
+        if (before) changes.push({ store: 'settings', key: id, before, after: { ...before, folder: name } });
+      }
+      await commit(name ? `Moved to “${name}”` : 'Took out of folders', changes);
+      status(name ? `Moved to “${name}” (Ctrl+Z to undo)` : 'Taken out of folders');
+      render();
+    },
+    share: (posts) => shareDiaryDialog(posts, 'my diary'),
+    remove: async (ids) => {
+      const changes = [];
+      for (const id of ids) changes.push(...await postChanges(id, null));
+      await commit(ids.length === 1 ? 'Deleted a diary entry' : `Deleted ${ids.length} diary entries`, changes);
+      play('crumple');
+      render();
+    },
+  });
+  const organize = h('button', { class: 'btn organize-toggle', 'aria-pressed': 'false', onclick: () => { sorting = !sorting; only = null; render(); } }, '🗂 organize');
   const el = h('section', { class: 'diary' },
     h('div', { class: 'window diary-head' }, bar,
       h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => writeDialog(null, render) }, '✎ write a new entry'),
@@ -104,7 +133,8 @@ export function diaryBlock() {
           const posts = await listPosts();
           if (posts.length) shareDiaryDialog(posts, 'my diary');
           else status('Write an entry first ♡');
-        } }, '💌 share diary'))),
+        } }, '💌 share diary'),
+        organize)),
     feed);
 
   async function collage(post) {
@@ -142,18 +172,35 @@ export function diaryBlock() {
             render();
           } }, '×'))),
       h('div', { class: 'window-body' },
-        h('p', { class: 'post-meta' }, when(post.at), post.mood && ` · mood: ${post.mood}`),
+        h('p', { class: 'post-meta' }, when(post.at), post.mood && ` · mood: ${post.mood}`, post.folder && ` · 📁 ${post.folder}`),
         body,
         await collage(post),
         comments(post, render)));
   }
 
   async function render() {
-    const open = new Set([...feed.querySelectorAll('details[open]')].map(d => d.dataset.post));
+    const open = new Set([...feed.querySelectorAll('details.comments[open]')].map(d => d.dataset.post));
     const posts = await listPosts();
-    feed.replaceChildren(...(posts.length ? await Promise.all(posts.map(entry))
-      : [h('p', { class: 'window window-body hint' }, 'no entries yet ♡ your first page of thoughts goes here')]));
-    for (const d of feed.querySelectorAll('details')) d.open = open.has(d.dataset.post);
+    organize.textContent = sorting ? '✎ back to reading' : '🗂 organize';
+    organize.setAttribute('aria-pressed', String(sorting));
+    if (sorting) {
+      if (feed.firstChild !== tidy.el) feed.replaceChildren(tidy.el);
+      tidy.show(posts);
+      return;
+    }
+    if (only && !posts.some(p => p.id === only)) only = null;
+    const shown = only ? posts.filter(p => p.id === only) : posts.slice(0, count);
+    const parts = shown.length ? await Promise.all(shown.map(entry))
+      : [h('p', { class: 'window window-body hint' }, 'no entries yet ♡ your first page of thoughts goes here')];
+    if (only) {
+      parts.unshift(h('p', { class: 'org-back' },
+        h('button', { class: 'btn', onclick: () => { only = null; sorting = true; render(); } }, '◀ back to the list'),
+        h('button', { class: 'btn', onclick: () => { only = null; render(); } }, 'show all entries')));
+    } else if (posts.length > count) {
+      parts.push(h('p', { class: 'org-back' }, h('button', { class: 'btn', onclick: () => { count += PAGE; render(); } }, `show older entries (${posts.length - count} more)`)));
+    }
+    feed.replaceChildren(...parts);
+    for (const d of feed.querySelectorAll('details.comments')) d.open = open.has(d.dataset.post);
   }
 
   return { el, render };
