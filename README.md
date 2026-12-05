@@ -57,9 +57,15 @@ A cozy mix of **junk journaling** and the **Geocities-era personal page**: pink 
 > [!IMPORTANT]
 > Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. **Restore backup** brings it all back, here or somewhere else. Don't use a private window, and don't let the browser wipe site data on close.
 
-### 🏺 Junk Jar (optional)
+## 🏺 Junk Jar, the Firefox add-on
 
-A small Firefox add-on for snipping shapes out of any web page straight into your scrap box. See [extension/README.md](extension/README.md).
+An optional little companion, **approved and signed by Mozilla**, for collecting web junk without screenshots.
+
+1. Click the jar button on any page, or press **Alt+Shift+J**.
+2. Cut out what you like: rectangle, oval, heart or lasso.
+3. Drag it from the jar sidebar onto your journal. It also lands in the **web junk** tab of the scrap box.
+
+To install a signed `.xpi` file, drag it into a Firefox window and click **Add**. It asks to access data on all websites so it can take a picture of the page you're snipping; it sends nothing anywhere. It works with the journal at the address above and on your own computer. Details and signing your own copy: [extension/README.md](extension/README.md).
 
 ## 🎁 Presents
 
