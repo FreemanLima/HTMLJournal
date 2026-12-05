@@ -1,5 +1,6 @@
 // Spread editor: two pages, a library of scraps, and glue.
 
+import { glider, wheelFactor, wheelPixels } from './glide.js';
 import {
   getJournal, getSpreads, getCollage, collageId, addSpread, deleteSpread, saveSpread,
   SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, getCover, sheetWidth, inkOn,
@@ -55,6 +56,7 @@ export async function mountEditor(root, route, { go }) {
   const group = new Set();    // several pieces picked up with the rectangle
   let selecting = false;      // the select tool is out
   let scale = 1;
+  const cam = { z: 1, x: 0, y: 0 };   // her zoom and pan on top of the fitted size
   let libraryKind = 'photo';
   let armedTape = null;       // pattern she is laying down by dragging
   let doodling = false;       // the pen is out
@@ -79,7 +81,20 @@ export async function mountEditor(root, route, { go }) {
   const selLayer = h('div', { class: 'sel-layer' }, selBox);
   spreadEl.append(selLayer);
   const menu = h('div', { class: 'float-menu window', hidden: true, role: 'toolbar', 'aria-label': 'Selected piece' });
-  const stage = h('div', { class: 'stage' }, spreadEl, menu);
+  const zoomLabel = h('button', { class: 'btn small zoom-level', title: 'Back to the whole page (Ctrl+0)', onclick: () => zoomTo(1) }, '100%');
+  const focusBtn = h('button', { class: 'btn small focus-toggle', title: 'Just you and the pages', onclick: () => setFocus(!focused()) }, '⛶ focus');
+  const zoomBar = h('div', { class: 'zoom-bar window', role: 'toolbar', 'aria-label': 'Zoom and focus' },
+    h('span', { class: 'focus-only' },
+      !isSingle && [h('button', { class: 'btn small', title: 'Previous spread', onclick: () => flip(-1) }, '◀'),
+        h('button', { class: 'btn small', title: 'Next spread', onclick: () => flip(1) }, '▶')],
+      h('button', { class: 'btn small', onclick: () => addText() }, '✎ text'),
+      h('button', { class: 'btn small', onclick: () => setDoodling(!doodling) }, '🖊 doodle'),
+      h('button', { class: 'btn small', title: 'Undo', onclick: () => dispatchEvent(new Event('journal:undo')) }, '↶')),
+    h('button', { class: 'btn small', title: 'Zoom out (Ctrl + scroll)', 'aria-label': 'Zoom out', onclick: () => zoomBy(1 / 1.25) }, '−'),
+    zoomLabel,
+    h('button', { class: 'btn small', title: 'Zoom in (Ctrl + scroll)', 'aria-label': 'Zoom in', onclick: () => zoomBy(1.25) }, '+'),
+    focusBtn);
+  const stage = h('div', { class: 'stage' }, spreadEl, menu, zoomBar);
 
   const navLabel = h('span', { class: 'nav-label' });
   const prevBtn = h('button', { class: 'btn', title: 'Previous spread (←)', onclick: () => flip(-1) }, '◀');
@@ -170,12 +185,54 @@ export async function mountEditor(root, route, { go }) {
     const pad = 36;
     const sw = stage.clientWidth, sh = stage.clientHeight;
     const ov = overhang();   // leave room for pieces hanging off the edge
-    scale = Math.max(0.1, Math.min((sw - pad * 2) / (sheetW + ov * 2), (sh - pad * 2) / (SPREAD_H + ov * 2)));
+    scale = fitScale() * cam.z;
+    // she can pan only as far as the page sticks out
+    const room = (size, space) => (size > space ? (size - space) / 2 + pad : 0);
+    const rx = room(sheetW * scale, sw), ry = room(SPREAD_H * scale, sh);
+    cam.x = clamp(cam.x, -rx, rx);
+    cam.y = clamp(cam.y, -ry, ry);
     spreadEl.style.transform = `scale(${scale})`;
-    spreadEl.style.left = `${(sw - sheetW * scale) / 2}px`;
-    spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2}px`;
+    spreadEl.style.left = `${(sw - sheetW * scale) / 2 + cam.x}px`;
+    spreadEl.style.top = `${(sh - SPREAD_H * scale) / 2 + cam.y}px`;
+    zoomLabel.textContent = `${Math.round(cam.z * 100)}%`;
     spreadEl.style.setProperty('--inv', 1 / scale);
     if (spread) positionMenu();
+  }
+
+  function fitScale() {
+    const pad = focused() ? 14 : 36;
+    const ov = overhang();
+    return Math.max(0.1, Math.min((stage.clientWidth - pad * 2) / (sheetW + ov * 2), (stage.clientHeight - pad * 2) / (SPREAD_H + ov * 2)));
+  }
+
+  // ---------- zoom & focus ----------
+  let goal = null;
+  const glide = glider((part) => {
+    if (!goal) return false;
+    const done = part === 1 || Math.abs(Math.log(goal.z / cam.z)) < 0.002;
+    const z = done ? goal.z : cam.z * (goal.z / cam.z) ** part;
+    const k = z / cam.z;                       // the spot under the pointer stays put
+    cam.x = goal.x - (goal.x - cam.x) * k;
+    cam.y = goal.y - (goal.y - cam.y) * k;
+    cam.z = z;
+    fit();
+    if (done) goal = null;
+    return !done;
+  });
+  /** x, y: the spot to zoom around, measured from the middle of the desk. */
+  function zoomTo(z, x = 0, y = 0) { goal = { z: clamp(z, 1, 5), x, y }; glide.start(); }
+  const zoomBy = (f, x, y) => zoomTo((goal?.z ?? cam.z) * f, x, y);
+
+  const focused = () => document.body.classList.contains('focusing');
+  function setFocus(on) {
+    const before = scale;
+    document.body.classList.toggle('focusing', on);
+    focusBtn.textContent = on ? '✕ leave focus' : '⛶ focus';
+    cam.x = cam.y = 0;
+    cam.z = before / fitScale();               // start from the size she was seeing, then glide
+    fit();
+    goal = { z: 1, x: 0, y: 0 };
+    glide.start();
   }
 
   function toSpread(clientX, clientY) {
@@ -680,7 +737,7 @@ export async function mountEditor(root, route, { go }) {
     };
   }
   stage.addEventListener('pointerdown', async (e) => {
-    if (!armedTape || e.button !== 0) return;
+    if (!armedTape || e.button !== 0 || e.target.closest('.zoom-bar')) return;
     e.preventDefault();
     e.stopPropagation();
     try { stage.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
@@ -785,7 +842,7 @@ export async function mountEditor(root, route, { go }) {
   let drawing = null;
   let strokeQueue = Promise.resolve();     // quick handwriting: save strokes one at a time
   stage.addEventListener('pointerdown', (e) => {
-    if (!doodling || e.button !== 0) return;
+    if (!doodling || e.button !== 0 || e.target.closest('.zoom-bar')) return;
     e.preventDefault();
     e.stopPropagation();
     try { stage.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
@@ -1076,13 +1133,13 @@ export async function mountEditor(root, route, { go }) {
 
   // The select tool starts a rectangle anywhere; otherwise dragging empty paper does.
   stage.addEventListener('pointerdown', (e) => {
-    if (!selecting || e.button !== 0 || e.target.closest('.float-menu, .item.grouped')) return;
+    if (!selecting || e.button !== 0 || e.target.closest('.float-menu, .zoom-bar, .item.grouped')) return;
     e.preventDefault();
     e.stopPropagation();
     startBand(e);
   }, true);
   stage.addEventListener('pointerdown', (e) => {
-    if (armedTape || doodling || band || e.button !== 0 || e.target.closest('.item, .handle, .float-menu')) return;
+    if (armedTape || doodling || band || e.button !== 0 || e.target.closest('.item, .handle, .float-menu, .zoom-bar')) return;
     e.preventDefault();
     startBand(e);
   });
@@ -1090,11 +1147,29 @@ export async function mountEditor(root, route, { go }) {
   stage.addEventListener('pointerup', endBand);
   stage.addEventListener('pointercancel', endBand);
 
+  // Ctrl + scroll or a pinch zooms the pages (not the whole browser); scrolling then moves around.
+  function onZoomWheel(e) {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const s = stage.getBoundingClientRect();
+      const over = stage.contains(e.target);
+      zoomBy(wheelFactor(e), over ? e.clientX - s.left - s.width / 2 : 0, over ? e.clientY - s.top - s.height / 2 : 0);
+    } else if (cam.z > 1 && stage.contains(e.target) && !e.target.closest('.item.selected, .float-menu')) {
+      e.preventDefault();
+      goal = null;
+      const dx = wheelPixels(e, e.deltaX), dy = wheelPixels(e);
+      cam.x -= e.shiftKey && !dx ? dy : dx;
+      cam.y -= e.shiftKey && !dx ? 0 : dy;
+      fit();
+    }
+  }
+  view.addEventListener('wheel', onZoomWheel, { passive: false });
+
   // Scroll over the selected item: resize; Shift+scroll: rotate. One undo step per burst.
   let wheel = null;
   stage.addEventListener('wheel', (e) => {
     const item = selected();
-    if (!item || !e.target.closest('.item.selected')) return;
+    if (e.ctrlKey || e.metaKey || !item || !e.target.closest('.item.selected')) return;
     e.preventDefault();
     if (!wheel) wheel = { before: clone(spread), w0: item.w, h0: item.h, size0: item.size, ratio: 1, rotated: false };
     const delta = e.deltaY || e.deltaX;
@@ -1372,6 +1447,13 @@ from ${a.source}`;
       renderSelection();
       return;
     }
+    if (mod && ['+', '=', '-', '0'].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === '0') zoomTo(1);
+      else zoomBy(e.key === '-' ? 1 / 1.25 : 1.25);
+      return;
+    }
+    if (e.key === 'Escape' && focused() && !item && !group.size && !selecting) { setFocus(false); return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); if (group.size) duplicateGroup(); else duplicate(); return; }
     if (mod) return;
     if (e.key === 'Escape' && selecting) { setSelecting(false); return; }
@@ -1438,6 +1520,8 @@ from ${a.source}`;
     refreshSettings,
     unmount() {
       ro.disconnect();
+      glide.stop();
+      document.body.classList.remove('focusing');
       offHistory();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('paste', onPaste);

@@ -1,6 +1,7 @@
 // Map view: the whole journal spread out on a desk. Drag spreads around, scroll
 // to zoom, drag the desk to look around, click a spread to open it.
 
+import { glider, wheelFactor } from './glide.js';
 import { getJournal, getSpreads, getCover, updateJournal, SPREAD_W, SPREAD_H } from './journals.js';
 import { spreadThumbnail, overhang } from './spreadview.js';
 import { h, clone, clamp, status } from './util.js';
@@ -38,22 +39,40 @@ export async function mountMap(root, route, { go }) {
   const applyCam = () => { world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`; };
   const place = (card) => { card.el.style.left = `${card.pos.x}px`; card.el.style.top = `${card.pos.y}px`; };
 
-  function zoomBy(f, cx = desk.clientWidth / 2, cy = desk.clientHeight / 2) {
-    const k = clamp(cam.k * f, 0.15, 3);
-    cam.x = cx - (cx - cam.x) * (k / cam.k);
-    cam.y = cy - (cy - cam.y) * (k / cam.k);
+  let goal = null;            // where the camera is gliding to
+  const glide = glider((part) => {
+    if (!goal) return false;
+    const done = part === 1 || Math.abs(Math.log(goal.k / cam.k)) < 0.002 && (goal.at || Math.hypot(goal.x - cam.x, goal.y - cam.y) < 0.5);
+    const t = done ? 1 : part;
+    const k = cam.k * (goal.k / cam.k) ** t;
+    if (goal.at) {              // zooming: the spot under the pointer stays put
+      cam.x = goal.at.x - (goal.at.x - cam.x) * (k / cam.k);
+      cam.y = goal.at.y - (goal.at.y - cam.y) * (k / cam.k);
+    } else {
+      cam.x += (goal.x - cam.x) * t;
+      cam.y += (goal.y - cam.y) * t;
+    }
     cam.k = k;
     applyCam();
+    if (done) goal = null;
+    return !done;
+  });
+  const halt = () => { goal = null; glide.stop(); };
+
+  function zoomBy(f, cx = desk.clientWidth / 2, cy = desk.clientHeight / 2) {
+    goal = { k: clamp((goal?.k ?? cam.k) * f, 0.15, 3), at: { x: cx, y: cy } };
+    glide.start();
   }
 
-  function fitAll() {
+  function fitAll(now = false) {
     if (!cards.length) return;
     const x0 = Math.min(...cards.map(c => c.pos.x)), y0 = Math.min(...cards.map(c => c.pos.y));
     const x1 = Math.max(...cards.map(c => c.pos.x + c.el.offsetWidth)), y1 = Math.max(...cards.map(c => c.pos.y + c.el.offsetHeight));
-    cam.k = clamp(Math.min((desk.clientWidth - 60) / (x1 - x0), (desk.clientHeight - 60) / (y1 - y0)), 0.15, 1.5);
-    cam.x = (desk.clientWidth - (x1 - x0) * cam.k) / 2 - x0 * cam.k;
-    cam.y = (desk.clientHeight - (y1 - y0) * cam.k) / 2 - y0 * cam.k;
-    applyCam();
+    const k = clamp(Math.min((desk.clientWidth - 60) / (x1 - x0), (desk.clientHeight - 60) / (y1 - y0)), 0.15, 1.5);
+    const to = { k, x: (desk.clientWidth - (x1 - x0) * k) / 2 - x0 * k, y: (desk.clientHeight - (y1 - y0) * k) / 2 - y0 * k };
+    if (now) { halt(); Object.assign(cam, to); applyCam(); return; }
+    goal = to;
+    glide.start();
   }
 
   function defaultPos(i) {
@@ -98,6 +117,7 @@ export async function mountMap(root, route, { go }) {
   desk.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
+    halt();
     const card = cards.find(c => c.el.contains(e.target));
     drag = { card, sx: e.clientX, sy: e.clientY, from: card ? { ...card.pos } : { x: cam.x, y: cam.y }, moved: false };
     try { desk.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
@@ -139,11 +159,11 @@ export async function mountMap(root, route, { go }) {
   desk.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = desk.getBoundingClientRect();
-    zoomBy(e.deltaY > 0 ? 0.9 : 1.1, e.clientX - r.left, e.clientY - r.top);
+    zoomBy(wheelFactor(e), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
 
   await render();
-  fitAll();
+  fitAll(true);
 
   return {
     async afterHistory() {
@@ -152,6 +172,6 @@ export async function mountMap(root, route, { go }) {
       journal = j;
       await render();
     },
-    unmount() {},
+    unmount() { halt(); },
   };
 }

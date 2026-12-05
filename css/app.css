@@ -885,3 +885,18 @@ textarea {
 .trash-row { display: flex; align-items: center; gap: 6px; }
 .trash-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .backup-bar { flex-wrap: wrap; }
+
+/* ============ zoom & focus ============ */
+.zoom-bar { position: absolute; right: 8px; bottom: 8px; z-index: 6; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding: 3px; max-width: calc(100% - 16px); opacity: .75; }
+.zoom-bar:hover, .zoom-bar:focus-within { opacity: 1; }
+.zoom-level { min-width: 46px; }
+.focus-only { display: none; gap: 4px; }
+body.focusing .focus-only { display: flex; }
+body.focusing .statusbar, body.focusing .library { display: none; }
+body.focusing .editor-view { grid-template-columns: minmax(0, 1fr); }
+body.focusing .stage { grid-column: 1 / -1; grid-row: 2; }
+body.focusing .toolbar { grid-row: 1; }
+body.focusing .toolbar { display: none; }
+/* pen, tape and selection settings stay reachable */
+body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolbar { display: grid; }
+body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolbar-row { display: none; }

@@ -23,6 +23,10 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['⛶ zoom & focus', [
+    'Ctrl + scroll (or pinch) zooms into the pages; scroll to move around. Ctrl+0 shows the whole page again.',
+    '“focus” in the corner of the desk hides everything but your pages. Esc brings it back.',
+  ]],
   ['🗑 trash & backups', [
     'Deleted journals, pages with things on them and diary entries wait in the trash under the shelf.',
     'Tick “weekly by itself” and a backup lands in your downloads once a week when you visit.',

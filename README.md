@@ -90,7 +90,7 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 5. Made a mistake? **Ctrl+Z**. Lost? Press **? help**.
 
 > [!IMPORTANT]
-> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. Don't use a private window, and don't let the browser wipe site data on close.
+> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. **Ctrl + scroll** zooms into the pages, and **focus** hides everything else. Don't use a private window, and don't let the browser wipe site data on close.
 
 ## 🏺 Junk Jar, the Firefox add-on
 
