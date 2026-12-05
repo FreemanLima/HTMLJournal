@@ -19,6 +19,7 @@ import { PENS, INKS, canExtend, spreadStrokes, doodleFrom, ghostStroke } from '.
 import { FRAMES, EFFECTS, bareSize, setFrame } from './effects.js';
 import { HINGES, newPocket, newCard, isOver, openPocket } from './pockets.js';
 import { turnPage } from './turn.js';
+import { showClosedCover } from './opening.js';
 import { play, playFor } from './sounds.js';
 import { spreadSkeleton, paperSheet, placeItem, itemElement, clampToSpread, overhang } from './spreadview.js';
 import { JUNK_MIME, assetFromDrop, assetFromPaste, hasJar } from './junk.js';
@@ -1419,6 +1420,7 @@ from ${a.source}`;
   fit();
   await renderLibrary();
   await showSpread(route.spread - 1);
+  if (!isSingle) await showClosedCover(journal);
 
   // Her settings changed: update words and redraw, keeping the current spread and selection.
   async function refreshSettings() {
