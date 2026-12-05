@@ -4,6 +4,7 @@
 
 import { h, status } from './util.js';
 import { play } from './sounds.js';
+import { logFocus } from './tracker.js';
 
 const KEY = 'htmljournal-pomodoro';
 const NAMES = { focus: '🍅 focus', short: '☕ short break', long: '🌙 long break' };
@@ -41,7 +42,10 @@ function next(finished) {
 
 function tick() {
   if (state.endsAt && Date.now() >= state.endsAt) {
+    // another tab may have counted this one already
+    try { const kept = JSON.parse(localStorage.getItem(KEY)); if (kept && kept.endsAt !== state.endsAt) { set(kept); return; } } catch { /* carry on */ }
     const was = state.phase;
+    if (was === 'focus') logFocus(state.minutes.focus, state.endsAt);
     next(true);
     play('chime');
     status(was === 'focus' ? '🍅 Focus done! Time for a break ♡' : '☕ Break over, ready when you are ♡', true);

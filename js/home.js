@@ -9,6 +9,7 @@ import { importFiles, assetURL } from './assets.js';
 import { mountShelf } from './shelf.js';
 import { diaryBlock } from './diary.js';
 import { WIDGETS } from './widgets.js';
+import { trackerWindow } from './tracker.js';
 import { h, uid, clone, status } from './util.js';
 
 const MIME = 'application/x-htmljournal-window';
@@ -37,6 +38,16 @@ const TYPES = {
     fields: [['title', 'Window title'], ['photos', 'Pictures (several make a slideshow)', 'photos'], ['caption', 'Caption']] },
 };
 
+/** There is always exactly one tracker; she can only move it around. */
+function withTracker(home) {
+  for (const [id, w] of Object.entries(home.windows)) if (w.type === 'tracker' && id !== 'tracker') delete home.windows[id];
+  home.windows.tracker = { type: 'tracker', title: '✿ my tracker' };
+  const placed = COLUMNS.flatMap(c => home.columns[c] ?? []);
+  for (const c of COLUMNS) home.columns[c] = (home.columns[c] ?? []).filter(id => home.windows[id]);
+  if (!placed.includes('tracker')) home.columns.left.unshift('tracker');
+  return home;
+}
+
 async function loadHome() {
   const home = clone((await get('settings', 'home')) ?? DEFAULT_HOME);
   if (home.layout !== 2) {          // the first layout let windows sit in the middle
@@ -45,7 +56,7 @@ async function loadHome() {
     home.columns = { left: ['links'], right: mine };
     home.layout = 2;
   }
-  return home;
+  return withTracker(home);
 }
 
 async function slideshow(ids) {
@@ -59,8 +70,9 @@ async function slideshow(ids) {
     h('button', { class: 'mini', 'aria-label': 'Next picture', onclick: () => show(i + 1) }, '▶')));
 }
 
-async function windowBody(w) {
-  if (WIDGETS[w.type]) return WIDGETS[w.type].body(w, assetURL);
+async function windowBody(w, change) {
+  if (w.type === 'tracker') return trackerWindow();
+  if (WIDGETS[w.type]) return WIDGETS[w.type].body(w, assetURL, change);
   const photos = w.photos?.length ? await slideshow(w.photos) : null;
   if (w.type === 'about') {
     return [photos, w.name && h('h3', {}, w.name), w.text && h('p', {}, w.text),
@@ -186,9 +198,10 @@ export async function mountHome(root, { go }) {
 
   async function userWindow(id) {
     const w = home.windows[id];
-    if (!w || !TYPES[w.type]) return null;
+    const fixed = w?.type === 'tracker';
+    if (!w || (!fixed && !TYPES[w.type])) return null;
     const bar = h('div', { class: 'titlebar' }, h('span', {}, w.title),
-      h('span', { class: 'win-tools' },
+      !fixed && h('span', { class: 'win-tools' },
         h('button', { class: 'mini', title: 'Edit window', 'aria-label': `Edit ${w.title}`, onclick: () => editDialog(w, (next) => save('Edited a window', (r) => { r.windows[id] = next; })) }, '✎'),
         h('button', { class: 'mini', title: 'Remove window', 'aria-label': `Remove ${w.title}`, onclick: () => {
           if (!confirm(`Remove the window "${w.title}"? (You can undo with Ctrl+Z.)`)) return;
@@ -198,8 +211,23 @@ export async function mountHome(root, { go }) {
           });
         } }, '×')));
     grip(bar, id);
-    return h('section', { class: `window home-window home-${w.type}`, dataset: { window: id } }, bar,
-      h('div', { class: 'window-body' }, await windowBody(w)));
+    const body = h('div', { class: 'window-body' });
+    // something ticked or typed inside a window: save it and redraw only that window, so music keeps playing
+    async function fill(current) {
+      body.replaceChildren(...[await windowBody(current, async (label, fn) => {
+        const before = (await get('settings', 'home')) ?? null;
+        const after = clone(home);
+        if (!after.windows[id]) return;
+        fn(after.windows[id]);
+        await commit(label, [{ store: 'settings', key: 'home', before, after }]);
+        home = after;
+        status(label);
+        await fill(after.windows[id]);
+        return body;
+      })].flat().filter(Boolean));
+    }
+    await fill(w);
+    return h('section', { class: `window home-window home-${w.type}`, dataset: { window: id } }, bar, body);
   }
 
   function adder(column) {

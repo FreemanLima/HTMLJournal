@@ -23,6 +23,11 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['❀ tracker & to-do', [
+    'The tracker keeps each day’s mood, focus rounds and fitness. Drag its title bar to move it.',
+    '“my wrapped” turns a month or a year into little recap cards.',
+    'Add a to-do window with “+ add window” and tick things off right there.',
+  ]],
   ['🍅 timer & music', [
     'Add the pomodoro window with “+ add window”. It keeps counting while you journal.',
     'In favorites & music you can add several songs and switch between them.',

@@ -982,3 +982,38 @@ body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolb
 :root[data-look="skate"] .shelf { background: repeating-linear-gradient(180deg, transparent 0 236px, #161616 236px 240px, #c49a6c 240px 254px, #161616 254px 258px, transparent 258px 268px); }
 :root[data-look="skate"] .gift3d .wrap-paper { background: linear-gradient(90deg, transparent calc(50% - 9px), #d9381e 0 calc(50% + 9px), transparent 0), linear-gradient(180deg, transparent calc(50% - 9px), #d9381e 0 calc(50% + 9px), transparent 0), repeating-linear-gradient(45deg, #161616 0 12px, #2e2e2e 12px 24px); }
 :root[data-look="skate"] .gift3d .f-top { background: #d9381e; }
+
+/* ============ tracker, wrapped & to-do ============ */
+.tracker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: stretch; text-align: center; }
+.tracker p { margin: 0; }
+.track-when { font-weight: bold; color: var(--accent); }
+.track-moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.mood, .track-day { border: 1px solid transparent; background: var(--win-inset); color: inherit; cursor: var(--cursor-pointer); border-radius: 6px; padding: 0; }
+.mood { font-size: 19px; line-height: 1.6; }
+.mood.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 28%, var(--win)); }
+.track-buttons { display: flex; justify-content: center; gap: 4px; }
+.track-day { display: grid; grid-template-rows: 17px 10px; justify-items: center; min-width: 0; font-size: 11px; overflow: hidden; }
+.track-day small { font-size: 8px; line-height: 1; color: var(--accent); }
+.track-day.filled { background: color-mix(in srgb, var(--accent) 16%, var(--win)); }
+.track-day.today { border-color: var(--accent); }
+.track-day.on { outline: 2px solid var(--accent); }
+.track-day:disabled { opacity: .4; cursor: default; }
+.wrapped { width: min(400px, calc(100vw - 24px)); }
+.wrapped .window-body { display: grid; gap: 8px; justify-items: center; }
+.wrap-card { width: 100%; aspect-ratio: 4 / 5; max-height: 55vh; display: grid; place-items: center; padding: 18px; border-radius: 16px; text-align: center; color: #fff; text-shadow: 0 2px 6px rgba(40,0,30,.55); background: linear-gradient(150deg, #ff4f9a, #8a5cf6); overflow: auto; }
+.wrap-card[data-color="1"] { background: linear-gradient(150deg, #ff8a3d, #e5007d); }
+.wrap-card[data-color="2"] { background: linear-gradient(150deg, #1584d6, #4fd39a); }
+.wrap-card[data-color="3"] { background: linear-gradient(150deg, #7a2cff, #14123a); }
+.wrap-card[data-color="4"] { background: linear-gradient(150deg, #ffb000, #ff4f9a); }
+.wrap-inside { display: grid; gap: 12px; justify-items: center; animation: wrap-in .45s ease both; }
+.wrap-inside strong { font: 600 28px/1.2 var(--title-font); overflow-wrap: anywhere; }
+.wrap-inside p { margin: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wrap-icon { font-size: 76px; line-height: 1; }
+@keyframes wrap-in { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .wrap-inside { animation: none; } }
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; text-align: left; }
+.todo li { display: flex; align-items: center; gap: 6px; }
+.todo label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; }
+.todo li.done span { text-decoration: line-through; opacity: .55; }
+.todo-add { display: flex; gap: 4px; margin-top: 6px; }
+.todo-add input { flex: 1; min-width: 0; }

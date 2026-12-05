@@ -1,6 +1,7 @@
 // Small home page windows: quick links, dates, favorites & music, blinkies.
 
-import { h } from './util.js';
+import { h, uid } from './util.js';
+import { play } from './sounds.js';
 import { pomodoro } from './pomodoro.js';
 
 /** Only ordinary web addresses; "example.com" gets https:// put in front. */
@@ -129,7 +130,35 @@ async function blinkies(w, assetURL) {
   return made.length || own.length ? h('div', { class: 'blinkies' }, made, own) : hint('press ✎ to make blinkies');
 }
 
+/** A list she ticks off right in the window. */
+function todo(w, _assetURL, change) {
+  const items = w.items ?? [];
+  const input = h('input', { type: 'text', maxlength: 120, placeholder: 'add a thing to do…', 'aria-label': 'New thing to do' });
+  const form = h('form', { class: 'todo-add', onsubmit: async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    const body = await change('Added a to-do', (next) => { next.items = [...(next.items ?? []), { id: uid(), text, done: false }]; });
+    body?.querySelector('.todo-add input').focus();
+  } }, input, h('button', { class: 'btn small', 'aria-label': 'Add' }, '+'));
+  const set = (label, fn) => change(label, (next) => { next.items = fn(next.items ?? []); });
+  const done = items.filter(i => i.done).length;
+  return [
+    h('ul', { class: 'todo' }, items.map(item => h('li', { class: item.done ? 'done' : '' },
+      h('label', {}, h('input', { type: 'checkbox', checked: item.done, onchange: () => {
+        if (!item.done) play('pop');
+        set(item.done ? 'Unticked a to-do' : 'Ticked off a to-do', list => list.map(x => (x.id === item.id ? { ...x, done: !item.done } : x)));
+      } }), h('span', {}, item.text)),
+      h('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${item.text}`, onclick: () => set('Removed a to-do', list => list.filter(x => x.id !== item.id)) }, '×')))),
+    form,
+    items.length ? h('p', { class: 'hint' }, done === items.length ? 'all done!! ٩(◕‿◕｡)۶' : `${done} of ${items.length} done`) : hint('nothing to do ♡ yet'),
+    done > 0 && h('button', { type: 'button', class: 'btn small', onclick: () => set('Cleared finished to-dos', list => list.filter(x => !x.done)) }, 'clear finished'),
+  ];
+}
+
 export const WIDGETS = {
+  todo: { label: '☑ to-do list', fresh: { title: '☑ to do', items: [] }, body: todo, fields: [['title', 'Window title']] },
   links: { label: '➳ quick links', fresh: { title: '➳ quick links', links: [] }, body: links,
     fields: [['title', 'Window title'], ['links', 'Links', 'rows', [['name', 'name', 'text'], ['address', 'web address', 'text']]]] },
   dates: { label: '☾ calendar & dates', fresh: { title: '☾ dates', dates: [] }, body: dates,
