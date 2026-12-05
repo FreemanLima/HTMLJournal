@@ -105,15 +105,37 @@ async function fetchGift() {
   }
 }
 
-/** The present waiting on this site for this browser, or null. */
-export async function pendingGift() {
+// A visitor the present isn't meant for can clear it off their shelf. The file
+// stays on the site, so it can always be brought back.
+const HIDDEN_KEY = 'htmljournal-gift-removed';
+const removedId = () => { try { return localStorage.getItem(HIDDEN_KEY); } catch { return null; } };
+export function removeGift(gift) {
+  try { localStorage.setItem(HIDDEN_KEY, gift.id); } catch { /* storage blocked: it stays */ }
+}
+export function restoreGift() {
+  try { localStorage.removeItem(HIDDEN_KEY); } catch { /* nothing was stored */ }
+}
+
+async function waitingGift() {
   if (await giftUsed()) return null;
   const gift = await (download ??= fetchGift());
   return gift && !wrappedHere().includes(gift.id) ? gift : null;
 }
 
+/** The present standing on this browser's shelf, or null. */
+export async function pendingGift() {
+  const gift = await waitingGift();
+  return gift && removedId() !== gift.id ? gift : null;
+}
+
+/** True when there is a present here that was removed from the shelf. */
+export async function giftRemoved() {
+  const gift = await waitingGift();
+  return !!gift && removedId() === gift.id;
+}
+
 // ---------- her side: the unwrap screen ----------
-export function showUnwrap(gift, { go }) {
+export function showUnwrap(gift, { go, onRemove }) {
   if (document.querySelector('.gift-dialog')) return;
   const input = h('input', { type: 'password', placeholder: 'our secret', autocomplete: 'off', 'aria-label': 'Secret' });
   const peek = h('input', { type: 'checkbox', onchange: () => { input.type = peek.checked ? 'text' : 'password'; } });
@@ -127,6 +149,13 @@ export function showUnwrap(gift, { go }) {
     h('label', { class: 'tiny' }, peek, 'show what I type'),
     error,
     h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'later'), button));
+  const remove = () => {
+    if (!confirm('Is this present not meant for you?\n\nOK takes it off your shelf. If it is yours, press Cancel!')) return;
+    removeGift(gift);
+    dlg.close();
+    onRemove?.();
+  };
+  form.append(h('button', { type: 'button', class: 'gift-remove', onclick: remove }, 'not for you? remove this present'));
   const body = h('div', { class: 'window-body' }, box, form);
   const dlg = h('dialog', { class: 'window dialog gift-dialog' },
     h('div', { class: 'titlebar' }, h('span', {}, '✿ a present for you ✿')), body);

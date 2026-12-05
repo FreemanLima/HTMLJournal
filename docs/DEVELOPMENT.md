@@ -1,0 +1,43 @@
+# Development notes
+
+Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`. Data lives in IndexedDB. Run locally with `python tools/serve.py`.
+
+## Code map
+
+| File | What it does |
+|---|---|
+| `index.html`, `css/app.css` | Page shell and the old-web skin (windows, bevels, papers, shelf, editor). |
+| `js/main.js` | Routing (`#/` shelf, `#/j/<id>/<spread>` editor) and global Ctrl+Z / Ctrl+Y. |
+| `js/db.js` | IndexedDB wrapper: `journals`, `spreads`, `assets` stores. |
+| `js/history.js` | Undo/redo: every action is a list of record changes (before/after). |
+| `js/journals.js` | Journal and spread data model and operations. |
+| `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
+| `js/help.js` | The “? help” guide. |
+| `js/home.js` | Home page: centered layout and the side windows. |
+| `js/widgets.js` | Quick links, calendar, favorites & music, blinkies. |
+| `js/diary.js` | Diary entries, feed and comments. |
+| `js/rich.js` | Writing toolbar and the cleaner for formatted text. |
+| `js/textfx.js` | Moving text effects and the symbol box. |
+| `js/shelf.js` | The shelf window: journals, new/rename/delete. |
+| `js/spreadview.js` | Draws a spread or cover wrap (papers, items, overhang clip) for the editor and previews; `spreadThumbnail()`, `coverFace()`. |
+| `js/map.js` | Map view: cover and spreads laid out on a desk. |
+| `js/backup.js` | Save everything to one file, and restore it. |
+| `js/gift.js` | Wrap a journal as an encrypted present, and the unwrap screen. |
+| `js/doodle.js` | Pens and drawn strokes. |
+| `js/effects.js` | Photo frames and film effects. |
+| `js/pockets.js` | Envelope pockets, paper flaps and the "inside the envelope" tray. |
+| `js/turn.js`, `js/sounds.js` | Page-turn animation and little synthesized sounds. |
+| `sw.js` | Makes browsers check for new files, so updates show up right away. |
+| `js/guestbook.js` | The guestbook. |
+| `js/editor.js` | Spread editor: library, glue, move/rotate/resize, text, papers. |
+| `js/settings.js` | Her settings: every word, color, font, background and default. Defaults, live preview, undoable saves, CSS variables. |
+| `js/customize.js` | The "✿ customize" window (words, colors, background, fonts, cursor, defaults). |
+| `js/fonts.js` | Built-in fonts + fonts she uploads (stored locally, loaded with FontFace). |
+| `js/tape.js` | Washi tape: preset patterns, tape from her pictures, torn ends. |
+| `js/stickers.js` | Stickers: die-cut border baking, the built-in sticker sheet (cute + winter), and the sticker maker window. |
+| `js/cut.js` | The Cut tool: rectangle, oval, heart or lasso cut-outs with transparent edges. |
+| `js/junk.js` | Web junk: receives pieces from the Junk Jar add-on, plus drop-in and Ctrl+V paste, into the scrap box's "web junk" tab. |
+| `extension/` | **Junk Jar**, the Firefox add-on for snipping from any page. See [extension/README.md](../extension/README.md). |
+| `js/cursors.js` | Built-in cute cursors (hand, star, bear, heart, wand, paw) as SVGs. |
+| `js/sparkle.js` | Sparkle cursor trail (shapes/colors from settings). |
+| `js/opening.js` | The closed cover shown the first time a journal is opened. |

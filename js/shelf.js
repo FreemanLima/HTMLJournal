@@ -3,7 +3,7 @@
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
 import { openGuestbook } from './guestbook.js';
-import { wrapDialog, pendingGift, showUnwrap, giftUsed } from './gift.js';
+import { wrapDialog, pendingGift, showUnwrap, giftUsed, giftRemoved, restoreGift } from './gift.js';
 import { downloadBackup, readBackup, applyBackup, lastBackupText, backupNudge, snoozeNudge } from './backup.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
@@ -84,6 +84,7 @@ export async function mountShelf(root, { go }) {
     const gift = await pendingGift();
     const journals = (await listJournals()).filter(j => j.id !== gift?.journalId);
     const books = await Promise.all(journals.map(j => bookEl(j, used)));
+    const removed = await giftRemoved();
     clearTimeout(waiting);
     if (turn !== drawn) return;
     shelf.replaceChildren(
@@ -91,12 +92,13 @@ export async function mountShelf(root, { go }) {
       ...books,
       h('button', { class: 'book book-new', title: 'Start a new journal', onclick: () => journalDialog() },
         h('span', {}, '+'), h('small', {}, 'new journal')),
+      ...(removed ? [h('button', { class: 'gift-remove shelf-wait', onclick: () => { restoreGift(); render(); } }, 'bring back the removed present')] : []),
     );
   }
 
   /** A journal still in its wrapping paper, standing on the shelf like a book. */
   function presentEl(gift) {
-    const open = () => showUnwrap(gift, { go });
+    const open = () => showUnwrap(gift, { go, onRemove: render });
     const face = (side, ...extra) => h('div', { class: `face wrap-paper ${side}` }, ...extra);
     return h('div', { class: 'book-slot present-slot', tabindex: 0, role: 'button', 'aria-label': 'Unwrap your present', title: 'a present for you ♡',
       onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } },

@@ -25,4 +25,6 @@ Rules:
 - A present is one and done. In the browser where it is opened, the 🎁 button and
   the present screen disappear for good. So rehearse in a separate browser profile,
   never in the one you decorate in or the one she will use.
-- To remove the present, delete `present.json` and push.
+- Visitors it isn't meant for can click it and remove it from their own shelf.
+- Once it has been opened, delete `present.json` and push to take it off the site
+  for everyone. The journal already unwrapped stays safe in that browser.

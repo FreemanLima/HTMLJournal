@@ -782,3 +782,6 @@ textarea {
 .opening.swinging .opening-leaf { transform: rotateY(-150deg); }
 .opening.swinging .opening-hint { visibility: hidden; }
 @keyframes opening-away { to { opacity: 0; } }
+
+.gift-remove { display: block; margin: 8px auto 0; padding: 2px; border: 0; background: none; color: inherit; font: inherit; font-size: 11px; text-decoration: underline; opacity: .7; cursor: var(--cursor-pointer); }
+.gift-remove:hover, .gift-remove:focus-visible { opacity: 1; }
