@@ -122,7 +122,7 @@ navigator.serviceWorker?.ready.then(async () => {
   const sheet = document.querySelector('link[href*="fonts.googleapis.com/css"]');
   if (!sheet) return;
   await fetch(sheet.href);
-  await Promise.all(['Caveat', 'Gaegu', 'Pixelify Sans', 'Special Elite'].map(f => document.fonts.load(`16px "${f}"`)));
+  await Promise.all(['Caveat', 'Patrick Hand', 'Pixelify Sans', 'Special Elite'].map(f => document.fonts.load(`16px "${f}"`)));
 }).catch(() => {});
 
 (async () => {

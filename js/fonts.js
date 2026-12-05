@@ -6,7 +6,7 @@ import { uid } from './util.js';
 export const BUILTIN_FONTS = [
   { key: 'caveat',    label: 'Caveat (handwriting)', css: "'Caveat', cursive" },
   { key: 'special',   label: 'Special Elite (typewriter)', css: "'Special Elite', 'Courier New', monospace" },
-  { key: 'gaegu',     label: 'Gaegu (cute)', css: "'Gaegu', cursive" },
+  { key: 'gaegu',     label: 'Patrick Hand (cute)', css: "'Patrick Hand', cursive" },
   { key: 'pixel',     label: 'Pixelify (pixel)', css: "'Pixelify Sans', monospace" },
   { key: 'comic',     label: 'Comic Sans', css: "'Comic Sans MS', 'Comic Neue', cursive" },
   { key: 'times',     label: 'Times', css: "'Times New Roman', Times, serif" },
