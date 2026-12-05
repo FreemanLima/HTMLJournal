@@ -4,6 +4,7 @@
 import { getJournal, getSpreads, getCover, updateJournal, SPREAD_W, SPREAD_H } from './journals.js';
 import { spreadThumbnail, overhang } from './spreadview.js';
 import { h, clone, clamp, status } from './util.js';
+import { shareDialog } from './share.js';
 
 const CARD_W = 300;        // width of a spread on the desk
 const GAP = 46;
@@ -22,6 +23,7 @@ export async function mountMap(root, route, { go }) {
         h('strong', { class: 'journal-title', style: { '--cover': journal.cover } }, journal.title),
         h('button', { class: 'btn', onclick: () => go(`#/j/${journal.id}`) }, '✎ pages'),
         h('button', { class: 'btn', onclick: () => go(`#/j/${journal.id}/cover`) }, '♡ cover'),
+        h('button', { class: 'btn', onclick: () => shareDialog(journal) }, '💌 share'),
         h('span', { class: 'sep' }),
         h('button', { class: 'btn', title: 'Zoom in', onclick: () => zoomBy(1.2) }, '+'),
         h('button', { class: 'btn', title: 'Zoom out', onclick: () => zoomBy(1 / 1.2) }, '−'),

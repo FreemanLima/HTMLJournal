@@ -38,6 +38,15 @@ A cozy mix of **junk journaling** and the **Geocities-era personal page**: pink 
 </tr>
 </table>
 
+## 💌 Share it
+
+Hover a book and press **💌**:
+
+- **Flipbook:** one file to send to a friend. They get an envelope with your note, open the cover, flip the pages, lift the flaps and peek in the envelopes.
+- **PDF:** the print window, one spread per landscape page.
+
+Nothing is uploaded. Anyone who has the file can read it.
+
 ## ✎ The diary and home page
 
 <img src="docs/images/diary.jpg" alt="Diary entries with moods, rainbow text, collage pages and comments" width="800">

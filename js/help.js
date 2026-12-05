@@ -19,6 +19,10 @@ const TOPICS = [
     'The × on a scrap removes it from your scrap box, built-in stickers and tapes too.',
     'Copied a picture on another site? Press Ctrl+V inside a journal.',
   ]],
+  ['💌 sharing', [
+    'Hover a book and press 💌 (or “share” on its map).',
+    '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
+  ]],
   ['↶ oops', [
     'Ctrl+Z undoes and Ctrl+Y redoes, until you close or reload the page.',
   ]],

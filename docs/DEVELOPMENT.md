@@ -40,4 +40,5 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `extension/` | **Junk Jar**, the Firefox add-on for snipping from any page. See [extension/README.md](../extension/README.md). |
 | `js/cursors.js` | Built-in cute cursors (hand, star, bear, heart, wand, paw) as SVGs. |
 | `js/sparkle.js` | Sparkle cursor trail (shapes/colors from settings). |
+| `js/share.js` | Share a journal as a self-contained flipbook file, or print it to PDF. |
 | `js/opening.js` | The closed cover shown the first time a journal is opened. |

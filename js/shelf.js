@@ -3,6 +3,7 @@
 import { listJournals, createJournal, deleteJournal, updateJournal, getCover } from './journals.js';
 import { coverFace } from './spreadview.js';
 import { openGuestbook } from './guestbook.js';
+import { shareDialog } from './share.js';
 import { wrapDialog, pendingGift, showUnwrap, giftUsed, giftRemoved, restoreGift } from './gift.js';
 import { downloadBackup, readBackup, applyBackup, lastBackupText, backupNudge, snoozeNudge } from './backup.js';
 import { COVER_COLORS } from './papers.js';
@@ -127,6 +128,7 @@ export async function mountShelf(root, { go }) {
         act('❖', 'Map of every page', () => go(`#/j/${j.id}/map`)),
         act('↻', 'Turn the book around', () => slot.classList.toggle('flipped')),
         act('✎', 'Rename / recolor', () => journalDialog(j)),
+        act('💌', 'Share with a friend, or save as PDF', () => shareDialog(j)),
         !used && act('🎁', 'Wrap as a present', () => wrapDialog(j)),
         act('×', 'Delete journal', async () => {
           if (!confirm(`Delete "${j.title}"? (You can undo with Ctrl+Z.)`)) return;
