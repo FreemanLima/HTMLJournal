@@ -1,6 +1,7 @@
 // Small home page windows: quick links, dates, favorites & music, blinkies.
 
 import { h } from './util.js';
+import { pomodoro } from './pomodoro.js';
 
 /** Only ordinary web addresses; "example.com" gets https:// put in front. */
 export function webAddress(text) {
@@ -14,7 +15,7 @@ export function webAddress(text) {
   }
 }
 
-/** The official player address for a Spotify or YouTube link, or null. */
+/** The official player address for a Spotify, YouTube or SoundCloud link, or null. */
 export function embedFor(text) {
   const url = webAddress(text);
   if (!url) return null;
@@ -22,13 +23,16 @@ export function embedFor(text) {
   const id = (v) => (/^[\w-]+$/.test(v ?? '') ? v : null);
   if (host === 'youtu.be' || host === 'youtube.com') {
     const video = id(host === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v') ?? url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]);
-    if (video) return { src: `https://www.youtube-nocookie.com/embed/${video}`, height: 170 };
     const list = id(url.searchParams.get('list'));
-    return list ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, height: 170 } : null;
+    if (video) return { src: `https://www.youtube-nocookie.com/embed/${video}${list ? `?list=${list}` : ''}`, video: true };
+    return list ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, video: true } : null;
   }
   if (host === 'open.spotify.com') {
     const m = url.pathname.match(/^\/(?:intl-[\w-]+\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/);
     return m ? { src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, height: m[1] === 'track' || m[1] === 'episode' ? 152 : 352 } : null;
+  }
+  if (host === 'soundcloud.com' && url.pathname.length > 1) {
+    return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://soundcloud.com${url.pathname}`)}&visual=false`, height: 166 };
   }
   return null;
 }
@@ -77,16 +81,46 @@ function dates(w) {
   return [calendar, ...list.sort((a, b) => a.away - b.away).map(x => h('p', { class: 'countdown' }, h('strong', {}, x.name), ' · ', count(x.away)))];
 }
 
+const PLAYED = 'htmljournal-last-song';
+
+/** Her mixtape: one player, and a button for every song she added. */
+function mixtape(w) {
+  const tracks = [{ name: w.songs?.some(r => r.link?.trim()) ? 'song 1' : '', link: w.music }, ...(w.songs ?? [])]
+    .filter(t => t.link?.trim())
+    .map((t, i) => ({ name: t.name?.trim() || `song ${i + 1}`, link: t.link.trim(), player: embedFor(t.link) }));
+  const good = tracks.filter(t => t.player);
+  const wrong = tracks.length > good.length && hint('one of the music links is not a Spotify, YouTube or SoundCloud one');
+  if (!good.length) return wrong;
+  let last = null;
+  try { last = localStorage.getItem(PLAYED); } catch { /* start at the top */ }
+  const screen = h('div', { class: 'tape-screen' });
+  const now = h('span', { class: 'tape-name' });
+  const open = h('a', { target: '_blank', rel: 'noopener noreferrer', title: 'Open it on its own site' }, '↗');
+  const buttons = good.map((t, i) => h('button', { type: 'button', class: 'btn small', onclick: () => load(i) }, t.name));
+  function load(i) {
+    const t = good[i];
+    screen.replaceChildren(h('iframe', { class: `player${t.player.video ? ' video' : ''}`, src: t.player.src, height: t.player.height, title: t.name, loading: 'lazy',
+      allow: 'encrypted-media; fullscreen; picture-in-picture; clipboard-write', referrerpolicy: 'strict-origin-when-cross-origin' }));
+    now.textContent = t.name;
+    open.href = webAddress(t.link).href;
+    buttons.forEach((b, n) => b.classList.toggle('on', n === i));
+    try { localStorage.setItem(PLAYED, t.link); } catch { /* fine */ }
+  }
+  load(Math.max(0, good.findIndex(t => t.link === last)));
+  return [h('div', { class: 'mixtape' },
+    h('div', { class: 'tape-label' }, h('span', { class: 'reel', 'aria-hidden': 'true' }, '✇'), now, open),
+    screen,
+    good.length > 1 && h('div', { class: 'tape-list' }, buttons)), wrong];
+}
+
 function favorites(w) {
   const list = filled(w.favorites);
-  const player = embedFor(w.music);
+  const tape = mixtape(w);
   return [
     ...list.map(r => h('p', {}, r.what.trim() && h('strong', {}, `${r.what.trim()}: `), r.favorite)),
-    player && h('iframe', { class: 'player', src: player.src, height: player.height, title: 'music player', loading: 'lazy',
-      allow: 'encrypted-media; fullscreen; clipboard-write', referrerpolicy: 'strict-origin-when-cross-origin' }),
-    w.music?.trim() && !player && hint('that music link is not a Spotify or YouTube one'),
-    !list.length && !w.music?.trim() && hint('press ✎ to add favorites and a song'),
-  ];
+    tape,
+    !list.length && !tape && hint('press ✎ to add favorites and a song'),
+  ].flat();
 }
 
 async function blinkies(w, assetURL) {
@@ -101,7 +135,9 @@ export const WIDGETS = {
   dates: { label: '☾ calendar & dates', fresh: { title: '☾ dates', dates: [] }, body: dates,
     fields: [['title', 'Window title'], ['dates', 'Special days', 'rows', [['name', 'what is it', 'text'], ['date', 'date', 'date']]]] },
   favorites: { label: '♫ favorites & music', fresh: { title: '♫ favorites', favorites: [], music: '' }, body: favorites,
-    fields: [['title', 'Window title'], ['favorites', 'Favorites', 'rows', [['what', 'song, snack…', 'text'], ['favorite', 'your favorite', 'text']]], ['music', 'Spotify or YouTube link']] },
+    fields: [['title', 'Window title'], ['favorites', 'Favorites', 'rows', [['what', 'song, snack…', 'text'], ['favorite', 'your favorite', 'text']]], ['music', 'A song: Spotify, YouTube or SoundCloud link'], ['songs', 'More songs for the mixtape', 'rows', [['name', 'name', 'text'], ['link', 'link', 'text']]]] },
+  pomodoro: { label: '🍅 pomodoro timer', fresh: { title: '🍅 pomodoro', focus: '25', short: '5', long: '15' }, body: pomodoro,
+    fields: [['title', 'Window title'], ['focus', 'Focus minutes'], ['short', 'Short break minutes'], ['long', 'Long break minutes (every 4th round)']] },
   blinkies: { label: '✧ blinkies', fresh: { title: '✧ blinkies', blinkies: [{ text: 'i ♡ journaling' }], photos: [] }, body: blinkies,
     fields: [['title', 'Window title'], ['blinkies', 'Make blinkies', 'rows', [['text', 'blinkie words', 'text']]], ['photos', 'Your own blinkie pictures or GIFs', 'photos']] },
 };

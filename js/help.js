@@ -23,6 +23,10 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['🍅 timer & music', [
+    'Add the pomodoro window with “+ add window”. It keeps counting while you journal.',
+    'In favorites & music you can add several songs and switch between them.',
+  ]],
   ['⛶ zoom & focus', [
     'Ctrl + scroll (or pinch) zooms into the pages; scroll to move around. Ctrl+0 shows the whole page again.',
     '“focus” in the corner of the desk hides everything but your pages. Esc brings it back.',

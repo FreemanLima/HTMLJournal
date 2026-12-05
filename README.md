@@ -58,7 +58,7 @@ Nothing is uploaded. Anyone who has the file can read it.
 - **Switch the whole feel** from the **look** list at the bottom: pink old web, frutiger aero, frutiger metro, dreamy kawaii or dark y2k
 - **Make it yours:** every word, color, font, background and cursor can be changed under **✿ customize**
 
-## ✧ Five looks
+## ✧ Eight looks
 
 Pick one from the **look** list at the bottom. The first is the pink old web above.
 
@@ -79,6 +79,22 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 <td align="center"><b>Dreamy kawaii</b></td>
 <td align="center"><b>Dark y2k</b></td>
 </tr>
+<tr>
+<td><img src="docs/images/look-arcade.jpg" alt="Pixel arcade: navy windows with blocky blue borders and green buttons"></td>
+<td><img src="docs/images/look-chrome.jpg" alt="Y2K chrome: silver and blue glossy windows over orbit rings"></td>
+</tr>
+<tr>
+<td align="center"><b>Pixel arcade</b></td>
+<td align="center"><b>Y2K chrome</b></td>
+</tr>
+<tr>
+<td><img src="docs/images/look-skate.jpg" alt="Skate zine: black and cream windows with red shadows on a checkerboard"></td>
+<td></td>
+</tr>
+<tr>
+<td align="center"><b>Skate zine</b></td>
+<td></td>
+</tr>
 </table>
 
 ## ❀ How to use it
@@ -90,7 +106,7 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 5. Made a mistake? **Ctrl+Z**. Lost? Press **? help**.
 
 > [!IMPORTANT]
-> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. **Ctrl + scroll** zooms into the pages, and **focus** hides everything else. Don't use a private window, and don't let the browser wipe site data on close.
+> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. **Ctrl + scroll** zooms into the pages, and **focus** hides everything else. Home page windows include a **pomodoro timer** and a **mixtape** for YouTube, Spotify and SoundCloud links. Don't use a private window, and don't let the browser wipe site data on close.
 
 ## 🏺 Junk Jar, the Firefox add-on
 

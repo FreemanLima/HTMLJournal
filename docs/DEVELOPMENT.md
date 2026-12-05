@@ -42,6 +42,7 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `js/sparkle.js` | Sparkle cursor trail (shapes/colors from settings). |
 | `js/share.js` | Share a journal as a self-contained flipbook file, or print it to PDF. |
 | `js/looks.js` | The switchable whole-site looks. |
+| `js/pomodoro.js` | The pomodoro timer window. |
 | `js/glide.js` | Smooth zooming for the editor and the map. |
 | `js/trash.js` | The trash bin for deleted journals, spreads and diary entries. |
 | `js/opening.js` | The closed cover shown the first time a journal is opened. |
