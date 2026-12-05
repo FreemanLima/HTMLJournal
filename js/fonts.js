@@ -13,6 +13,7 @@ export const BUILTIN_FONTS = [
   { key: 'georgia',   label: 'Georgia', css: "Georgia, serif" },
   { key: 'verdana',   label: 'Verdana', css: "Verdana, Tahoma, Geneva, sans-serif" },
   { key: 'trebuchet', label: 'Trebuchet', css: "'Trebuchet MS', sans-serif" },
+  { key: 'segoe',     label: 'Segoe (glossy)', css: "'Segoe UI', Frutiger, 'Open Sans', 'Helvetica Neue', sans-serif" },
   { key: 'courier',   label: 'Courier', css: "'Courier New', Courier, monospace" },
 ];
 

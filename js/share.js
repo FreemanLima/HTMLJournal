@@ -155,6 +155,7 @@ export async function buildShare(journal, { note = '' } = {}) {
   sheets.push(await sheet(doc, cover, 0, { from: 0, width: PAGE_W, color: journal.cover }));
 
   doc.documentElement.setAttribute('style', document.documentElement.getAttribute('style') ?? '');
+  doc.documentElement.dataset.look = document.documentElement.dataset.look ?? '';
   doc.body.append(
     el('button', { class: 'gate', type: 'button' }, el('span', { class: 'mail' }, '💌'),
       el('span', {}, `someone shared “${journal.title}” with you`),

@@ -7,9 +7,12 @@ import { commit } from './history.js';
 import { assetURL } from './assets.js';
 import { fontCSS, loadUploadedFonts } from './fonts.js';
 import { CURSORS } from './cursors.js';
+import { LOOKS, lookParts } from './looks.js';
 import { clone, setIdleStatus, status } from './util.js';
 
 export const DEFAULTS = {
+  look: 'webcore',        // a LOOKS key
+  saved: {},              // how each other look was when she last left it
   text: {
     siteTitle: 'HTMLJournal',
     shelfTitle: '✿ my journal shelf ✿',
@@ -78,6 +81,8 @@ export const TILES = {
   flowers: { label: 'Flowers', make: (c) => svg(`<text x='6' y='24' font-size='16' fill='${c}'>✿</text><text x='38' y='56' font-size='12' fill='${c}' opacity='.7'>❀</text>`) },
   clouds:  { label: 'Clouds',  make: (c) => svg(`<g fill='${c}' opacity='.8'><circle cx='16' cy='22' r='7'/><circle cx='25' cy='18' r='9'/><circle cx='34' cy='23' r='6'/><rect x='16' y='22' width='18' height='7'/></g>`) },
   snow:    { label: 'Snow',    make: (c) => svg(`<text x='8' y='20' font-size='12' fill='${c}'>❄</text><text x='40' y='50' font-size='8' fill='${c}' opacity='.7'>❅</text><circle cx='50' cy='14' r='1.5' fill='${c}'/><circle cx='18' cy='48' r='1.5' fill='${c}'/>`) },
+  bubbles: { label: 'Bubbles', make: (c) => svg([[42, 48, 30], [140, 30, 12], [128, 126, 44], [34, 150, 9], [176, 96, 7], [86, 100, 5]].map(([x, y, r]) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${c}' fill-opacity='.16' stroke='${c}' stroke-opacity='.75' stroke-width='1.5'/><ellipse cx='${x - r * .36}' cy='${y - r * .42}' rx='${r * .32}' ry='${r * .2}' fill='${c}' opacity='.9' transform='rotate(-35 ${x - r * .36} ${y - r * .42})'/>`).join(''), 190) },
+  metro:   { label: 'Metro swirls', make: (c) => svg(`<g fill='none' stroke='${c}' stroke-opacity='.38'><circle cx='52' cy='56' r='34' stroke-width='9'/><circle cx='52' cy='56' r='17' stroke-width='5'/><path d='M96 196 C150 190 150 120 112 128 C86 136 100 172 124 160' stroke-width='6' stroke-linecap='round'/><path d='M128 -10 C150 50 200 50 250 28' stroke-width='14'/></g><g fill='${c}' opacity='.5'><circle cx='52' cy='56' r='6'/><circle cx='196' cy='170' r='16'/><circle cx='214' cy='206' r='7'/><circle cx='20' cy='196' r='4'/><path d='M182 82l6 15 16 1-12 10 4 16-14-9-14 9 4-16-12-10 16-1z'/></g>`, 240) },
   plain:   { label: 'Plain',   make: () => 'none' },
 };
 
@@ -121,6 +126,20 @@ export async function saveSettings(next, label = 'Changed the look') {
   for (const fn of listeners) fn(current);
 }
 
+/** Put the whole site into another look, remembering how she left this one. */
+export async function switchLook(name) {
+  if (!LOOKS[name] || name === current.look) return;
+  const next = clone(current);
+  next.saved[next.look] = lookParts(next);
+  const parts = next.saved[name] ?? lookPreset(name);
+  for (const [key, value] of Object.entries(parts)) Object.assign(next[key], clone(value));
+  next.look = name;
+  await saveSettings(next, `Switched to ${LOOKS[name].label}`);
+}
+
+/** A look as it comes out of the box. */
+export const lookPreset = (name) => lookParts(merge(DEFAULTS, LOOKS[name]));
+
 /** Show settings live without saving (while dragging a color picker etc). */
 export function previewSettings(next) {
   return applyTheme(merge(DEFAULTS, next));
@@ -157,6 +176,9 @@ export async function applyTheme(s) {
   root.setProperty('--cursor', cur || 'auto');
   root.setProperty('--cursor-pointer', cur ? cur.replace(/auto$/, 'pointer') : 'pointer');
 
+  document.documentElement.dataset.look = s.look;
+  const picker = document.getElementById('look-pick');
+  if (picker) picker.value = s.look;
   document.title = s.text.siteTitle;
   setIdleStatus(s.text.statusDone);
   const zone = document.querySelector('.statusbar .zone');

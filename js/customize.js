@@ -3,7 +3,7 @@
 
 import {
   settings, saveSettings, previewSettings, onSettingsChange,
-  DEFAULTS, TILES, PALETTES, tileImage, getPath, setPath,
+  lookPreset, DEFAULTS, TILES, PALETTES, tileImage, getPath, setPath,
 } from './settings.js';
 import { CURSORS } from './cursors.js';
 import { allFonts, uploadedFonts, addFontFile, removeFont } from './fonts.js';
@@ -96,7 +96,8 @@ export function openCustomize() {
 
   function resetTab() {
     const next = clone(settings());
-    next[tab] = clone(DEFAULTS[tab]);
+    const preset = lookPreset(next.look)[tab];      // "reset" means this look's own
+    next[tab] = { ...clone(DEFAULTS[tab]), ...clone(preset ?? {}) };
     saveSettings(next, `Reset ${TABS.find(t => t.key === tab).label}`);
   }
 

@@ -5,7 +5,8 @@ import { mountHome } from './home.js';
 import { mountEditor } from './editor.js';
 import { mountMap } from './map.js';
 import { initSparkles } from './sparkle.js';
-import { loadSettings, reloadSettings, onSettingsChange } from './settings.js';
+import { loadSettings, reloadSettings, onSettingsChange, settings, switchLook } from './settings.js';
+import { LOOKS } from './looks.js';
 import { openCustomize } from './customize.js';
 import { openHelp } from './help.js';
 import { initJunkBridge } from './junk.js';
@@ -114,7 +115,11 @@ navigator.serviceWorker?.register('sw.js').catch((err) => console.warn('No updat
     console.error(err);
     return;
   }
+  const picker = document.getElementById('look-pick');
+  picker.append(...Object.entries(LOOKS).map(([key, look]) => new Option(look.label, key)));
   await loadSettings();
+  picker.value = settings().look;
+  picker.addEventListener('change', () => { picker.blur(); inTurn(() => switchLook(picker.value)); });
   initSparkles(document.getElementById('sparkle-toggle'));
   initSounds(document.getElementById('sound-toggle'));
   document.getElementById('customize-open').addEventListener('click', openCustomize);

@@ -53,7 +53,23 @@ Nothing is uploaded. Anyone who has the file can read it.
 
 - Blog-style entries with moods, moving text (glitter, rainbow, wavy…), pictures, comments and an optional collage page
 - Side windows you can add, edit and drag: quick links, about me, calendar and countdowns, favorites with a Spotify/YouTube player, blinkies
+- **Switch the whole feel** from the **look** list at the bottom: pink old web, frutiger aero or frutiger metro
 - **Make it yours:** every word, color, font, background and cursor can be changed under **✿ customize**
+
+## ✧ Three looks
+
+Pick one from the **look** list at the bottom. The first is the pink old web above.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/look-aero.jpg" alt="Frutiger aero: glossy glass windows, bubbles, sky and green hills"></td>
+<td width="50%"><img src="docs/images/look-metro.jpg" alt="Frutiger metro: flat bold windows over swirls and circles"></td>
+</tr>
+<tr>
+<td align="center"><b>Frutiger aero</b></td>
+<td align="center"><b>Frutiger metro</b></td>
+</tr>
+</table>
 
 ## ❀ How to use it
 
