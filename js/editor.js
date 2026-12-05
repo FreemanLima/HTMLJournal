@@ -233,7 +233,7 @@ export async function mountEditor(root, route, { go }) {
 
   async function onDeleteSpread() {
     if (spreads.length === 1) { status('A journal needs at least one spread'); return; }
-    if (spread.items.length && !confirm('Delete this spread and everything glued on it? (Ctrl+Z undoes it.)')) return;
+    if (spread.items.length && !confirm('Delete this spread and everything glued on it? (It waits in the trash.)')) return;
     journal = await deleteSpread(journal, spreads[idx]);
     spreads.splice(idx, 1);
     status('Deleted the spread (Ctrl+Z to undo)');

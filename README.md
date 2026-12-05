@@ -45,6 +45,8 @@ Hover a book and press **💌**:
 - **Flipbook:** one file to send to a friend. They get an envelope with your note, open the cover, flip the pages, lift the flaps and peek in the envelopes.
 - **PDF:** the print window, one spread per landscape page.
 
+The diary can be shared the same way, whole or one entry at a time.
+
 Nothing is uploaded. Anyone who has the file can read it.
 
 ## ✎ The diary and home page
@@ -88,7 +90,7 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 5. Made a mistake? **Ctrl+Z**. Lost? Press **? help**.
 
 > [!IMPORTANT]
-> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. **Restore backup** brings it all back, here or somewhere else. Don't use a private window, and don't let the browser wipe site data on close.
+> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. Don't use a private window, and don't let the browser wipe site data on close.
 
 ## 🏺 Junk Jar, the Firefox add-on
 

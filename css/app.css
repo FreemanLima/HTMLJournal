@@ -878,3 +878,10 @@ textarea {
 :root[data-look="neon"] .shelf { background: repeating-linear-gradient(180deg, transparent 0 236px, #ff9fe0 236px 239px, #ff1fa2 239px 242px, #3a1252 242px 256px, #7a2cff 256px 258px, transparent 258px 268px); }
 :root[data-look="neon"] .gift3d .wrap-paper { background: linear-gradient(90deg, transparent calc(50% - 9px), #ff52c0 0 calc(50% + 9px), transparent 0), linear-gradient(180deg, transparent calc(50% - 9px), #ff52c0 0 calc(50% + 9px), transparent 0), url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cg%20fill%3D%27%232a0f33%27%20opacity%3D%27.85%27%3E%3Cpath%20d%3D%27M0%208Q60%2034%20120%204Q80%2056%200%2030ZM160%2052Q108%2080%2044%2066Q100%20116%20160%2090ZM0%20100Q54%2094%20104%20140Q48%20138%200%20124ZM80%20160Q110%20130%20160%20138V160Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 0 0 / 80px 80px, #3a1252; }
 :root[data-look="neon"] .gift3d .f-top { background: #ff52c0; }
+
+/* ============ trash ============ */
+.trash-dialog { width: min(480px, calc(100vw - 24px)); }
+.trash-list { display: grid; gap: 6px; max-height: 55vh; overflow: auto; }
+.trash-row { display: flex; align-items: center; gap: 6px; }
+.trash-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.backup-bar { flex-wrap: wrap; }

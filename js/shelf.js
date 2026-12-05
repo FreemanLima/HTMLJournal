@@ -4,8 +4,9 @@ import { listJournals, createJournal, deleteJournal, updateJournal, getCover } f
 import { coverFace } from './spreadview.js';
 import { openGuestbook } from './guestbook.js';
 import { shareDialog } from './share.js';
+import { openTrash } from './trash.js';
 import { wrapDialog, pendingGift, showUnwrap, giftUsed, giftRemoved, restoreGift } from './gift.js';
-import { downloadBackup, readBackup, applyBackup, lastBackupText, backupNudge, snoozeNudge } from './backup.js';
+import { downloadBackup, readBackup, applyBackup, lastBackupText, backupNudge, snoozeNudge, autoBackupOn, setAutoBackup, autoBackupDue } from './backup.js';
 import { COVER_COLORS } from './papers.js';
 import { h, status, clone } from './util.js';
 import { settings } from './settings.js';
@@ -22,6 +23,9 @@ export async function mountShelf(root, { go }) {
     h('button', { class: 'btn small', title: 'Save every journal, picture and setting into one file', onclick: () => save() }, '⇩ save backup'),
     h('button', { class: 'btn small', title: 'Bring journals back from a backup file', onclick: () => picker.click() }, '⇧ restore backup'),
     lastBackup, picker,
+    h('label', { class: 'tiny', title: 'A backup file lands in your downloads once a week, when you visit' },
+      h('input', { type: 'checkbox', checked: autoBackupOn(), onchange: (e) => { setAutoBackup(e.target.checked); if (autoBackupDue()) save(); } }), ' weekly by itself'),
+    h('button', { class: 'btn small', onclick: () => openTrash({ onClose: () => go('#/') }) }, '🗑 trash'),
     h('button', { class: 'btn small guest-open', onclick: () => openGuestbook() }, '✎ guestbook'));
 
   const reminder = backupNudge();
@@ -41,6 +45,9 @@ export async function mountShelf(root, { go }) {
       status('Could not make the backup');
     }
   }
+
+  // after the page settles; never on top of an open box
+  if (autoBackupDue()) setTimeout(() => { if (autoBackupDue() && !document.querySelector('dialog[open]')) save(); }, 2500);
 
   async function restore() {
     const file = picker.files[0];
@@ -131,7 +138,7 @@ export async function mountShelf(root, { go }) {
         act('💌', 'Share with a friend, or save as PDF', () => shareDialog(j)),
         !used && act('🎁', 'Wrap as a present', () => wrapDialog(j)),
         act('×', 'Delete journal', async () => {
-          if (!confirm(`Delete "${j.title}"? (You can undo with Ctrl+Z.)`)) return;
+          if (!confirm(`Delete "${j.title}"? (It waits in the trash.)`)) return;
           await deleteJournal(j);
           status(`Deleted "${j.title}" (Ctrl+Z to undo)`);
           render();

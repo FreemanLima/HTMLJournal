@@ -116,6 +116,15 @@ onSettingsChange(() => {
 
 navigator.serviceWorker?.register('sw.js').catch((err) => console.warn('No update helper', err));
 
+// Once the helper is running, fetch every web font so they are all kept for offline days.
+navigator.serviceWorker?.ready.then(async () => {
+  if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+  const sheet = document.querySelector('link[href*="fonts.googleapis.com/css"]');
+  if (!sheet) return;
+  await fetch(sheet.href);
+  await Promise.all(['Caveat', 'Gaegu', 'Pixelify Sans', 'Special Elite'].map(f => document.fonts.load(`16px "${f}"`)));
+}).catch(() => {});
+
 (async () => {
   try {
     await openDB();

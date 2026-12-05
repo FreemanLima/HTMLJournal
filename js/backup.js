@@ -93,6 +93,16 @@ export async function downloadBackup() {
   try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* reminder only */ }
 }
 
+// "Save one by itself": a download once a week, if she ticks the box.
+const AUTO_KEY = 'htmljournal-auto-backup';
+const AUTO_DAYS = 7;
+export const autoBackupOn = () => { try { return localStorage.getItem(AUTO_KEY) === 'on'; } catch { return false; } };
+export function setAutoBackup(on) { try { localStorage.setItem(AUTO_KEY, on ? 'on' : 'off'); } catch { /* storage blocked */ } }
+export function autoBackupDue(now = Date.now()) {
+  if (!autoBackupOn()) return false;
+  try { return now - (Number(localStorage.getItem(LAST_KEY)) || 0) >= AUTO_DAYS * 86_400_000; } catch { return false; }
+}
+
 /** A gentle reminder when it has been a while, or null. */
 export function backupNudge(now = Date.now()) {
   try {

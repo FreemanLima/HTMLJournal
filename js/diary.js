@@ -4,7 +4,9 @@
 
 import { get, getAll } from './db.js';
 import { commit } from './history.js';
+import { trashChange } from './trash.js';
 import { richEditor, renderRich } from './rich.js';
+import { shareDiaryDialog } from './share.js';
 import { animate } from './textfx.js';
 import { collageId } from './journals.js';
 import { spreadThumbnail } from './spreadview.js';
@@ -20,6 +22,9 @@ async function savePost(id, after, label) {
   const changes = [{ store: 'settings', key: id, before, after }];
   const page = after ? null : await get('spreads', collageId(id));    // deleting takes its collage too
   if (page) changes.push({ store: 'spreads', key: page.id, before: page, after: null });
+  if (!after && before) {
+    changes.push(trashChange('post', before.title || 'untitled ♡', [{ store: 'settings', record: before }, ...(page ? [{ store: 'spreads', record: page }] : [])]));
+  }
   await commit(label, changes);
 }
 
@@ -94,7 +99,12 @@ export function diaryBlock() {
   const bar = h('div', { class: 'titlebar' }, h('span', {}, '✎ dear diary'));
   const el = h('section', { class: 'diary' },
     h('div', { class: 'window diary-head' }, bar,
-      h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => writeDialog(null, render) }, '✎ write a new entry'))),
+      h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => writeDialog(null, render) }, '✎ write a new entry'),
+        h('button', { class: 'btn', onclick: async () => {
+          const posts = await listPosts();
+          if (posts.length) shareDiaryDialog(posts, 'my diary');
+          else status('Write an entry first ♡');
+        } }, '💌 share diary'))),
     feed);
 
   async function collage(post) {
@@ -123,9 +133,10 @@ export function diaryBlock() {
     return h('article', { class: 'window post' },
       h('div', { class: 'titlebar' }, h('span', {}, post.title || 'untitled ♡'),
         h('span', { class: 'win-tools' },
+          h('button', { class: 'mini', title: 'Share this entry', 'aria-label': 'Share this entry', onclick: () => shareDiaryDialog([post], post.title || 'a diary entry') }, '💌'),
           h('button', { class: 'mini', title: 'Edit entry', 'aria-label': 'Edit entry', onclick: () => writeDialog(post, render) }, '✎'),
           h('button', { class: 'mini', title: 'Delete entry', 'aria-label': 'Delete entry', onclick: async () => {
-            if (!confirm(`Delete "${post.title || 'this entry'}"? (You can undo with Ctrl+Z.)`)) return;
+            if (!confirm(`Delete "${post.title || 'this entry'}"? (It waits in the trash.)`)) return;
             await savePost(post.id, null, 'Deleted a diary entry');
             play('crumple');
             render();

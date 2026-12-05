@@ -7,6 +7,7 @@
 
 import { get, getAll } from './db.js';
 import { commit } from './history.js';
+import { trashChange } from './trash.js';
 import { uid, clone } from './util.js';
 import { settings } from './settings.js';
 
@@ -99,6 +100,7 @@ export async function deleteJournal(journal) {
   await commit(`Deleted journal "${journal.title}"`, [
     { store: 'journals', key: journal.id, before: journal, after: null },
     ...spreads.map(s => ({ store: 'spreads', key: s.id, before: s, after: null })),
+    trashChange('journal', journal.title, [{ store: 'journals', record: journal }, ...spreads.map(record => ({ store: 'spreads', record }))]),
   ]);
 }
 
@@ -120,6 +122,8 @@ export async function deleteSpread(journal, spread) {
   await commit('Deleted a spread', [
     { store: 'spreads', key: spread.id, before: spread, after: null },
     { store: 'journals', key: journal.id, before: journal, after },
+    ...(spread.items.length ? [trashChange('spread', `a page from ${journal.title}`, [{ store: 'spreads', record: spread }],
+      { journalId: journal.id, index: journal.spreadIds.indexOf(spread.id) })] : []),
   ], { journalId: journal.id, spreadId: spread.id });
   return after;
 }

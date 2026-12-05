@@ -23,6 +23,11 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['🗑 trash & backups', [
+    'Deleted journals, pages with things on them and diary entries wait in the trash under the shelf.',
+    'Tick “weekly by itself” and a backup lands in your downloads once a week when you visit.',
+    '“share diary” (or 💌 on an entry) saves your writing as a file or PDF.',
+  ]],
   ['↶ oops', [
     'Ctrl+Z undoes and Ctrl+Y redoes, until you close or reload the page.',
   ]],
