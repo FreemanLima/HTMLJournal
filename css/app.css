@@ -768,7 +768,7 @@ textarea {
 
 /* ============ first opening: the closed cover ============ */
 .opening { border: 0; padding: 60px 40px 20px; background: transparent; overflow: visible; text-align: center; }
-.opening::backdrop { background: rgba(60, 20, 45, .82); }
+.opening::backdrop { background: radial-gradient(circle at 50% 40%, #7a2f5c, #3c142d 75%); }
 .opening-book { position: relative; display: block; margin: 0 auto; padding: 0; border: 0; background: none; perspective: 1600px; cursor: var(--cursor-pointer); transition: transform .25s; }
 .opening-book:hover { transform: translateY(-6px); }
 .opening-book:focus-visible { outline: 2px dotted #fff; outline-offset: 8px; }
