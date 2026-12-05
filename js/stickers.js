@@ -1,7 +1,7 @@
 // Stickers: images with a die-cut border baked in (white by default).
 // - The border follows the image's shape (transparent PNGs, lasso cuts, presets);
 //   ordinary photos get a rounded-corner border.
-// - Built-in sticker sheet (cute + winter), drawn as SVG and baked on first use.
+// - Built-in sticker sheets (cute, winter, y2k), drawn as SVG and baked on first use.
 // - Sticker maker window: border thickness and color, live preview.
 
 import { getAll } from './db.js';
@@ -135,6 +135,16 @@ export const STICKER_SHEETS = [
       <ellipse cx='47' cy='44' rx='29' ry='6' fill='#8a5a44' stroke='${O}' stroke-width='3'/><g fill='#fff' stroke='${O}' stroke-width='1.5'><rect x='36' y='38' width='9' height='8' rx='2'/><rect x='50' y='37' width='9' height='8' rx='2' transform='rotate(15 54 41)'/></g>
       <path d='M40 66 C34 60 38 54 43 58 C48 54 52 60 46 66 L43 69Z' fill='#fff'/>`),
     joy: label('cozy ♡', '#ffffff', '#ff4f6d'),
+  } },
+  { key: 'y2k', label: 'y2k ✧', stickers: {
+    flutter: svg(`<g stroke='${O}' stroke-width='3.5' stroke-linejoin='round'><path d='M48 48C30 6 0 14 8 34C0 52 28 62 48 52Z' fill='#ff8fd0'/><path d='M52 48C70 6 100 14 92 34C100 52 72 62 52 52Z' fill='#ff8fd0'/><path d='M48 54C24 54 12 76 28 86C40 94 48 74 49 58Z' fill='#a9c8ff'/><path d='M52 54C76 54 88 76 72 86C60 94 52 74 51 58Z' fill='#a9c8ff'/></g><rect x='46' y='34' width='8' height='44' rx='4' fill='${O}'/><path d='M48 36Q40 18 32 18M52 36Q60 18 68 18' fill='none' stroke='${O}' stroke-width='3' stroke-linecap='round'/>`),
+    flipphone: svg(`<g stroke='${O}' stroke-width='3.5'><rect x='30' y='6' width='40' height='44' rx='9' fill='#ff6fae'/><rect x='36' y='13' width='28' height='28' rx='3' fill='#bfe9ff'/><rect x='30' y='52' width='40' height='43' rx='9' fill='#ff6fae'/></g><path d='M50 34c-9-6-10-14-4-15 2 0 4 2 4 4 0-2 2-4 4-4 6 1 5 9-4 15z' fill='#ff4f9a'/><g fill='#fff'>${[62, 72, 82].map(y => [40, 50, 60].map(x => `<circle cx='${x}' cy='${y}' r='3.2'/>`).join('')).join('')}</g>`),
+    disc: svg(`<circle cx='50' cy='50' r='44' fill='#dfe4f5' stroke='${O}' stroke-width='3.5'/><path d='M50 50L22 16A44 44 0 0 1 62 8Z' fill='#ffb3e2'/><path d='M50 50L78 84A44 44 0 0 1 38 92Z' fill='#b3f0ff'/><path d='M50 50L90 32A44 44 0 0 1 94 56Z' fill='#fff2a8'/><circle cx='50' cy='50' r='13' fill='#fff' stroke='${O}' stroke-width='3'/><circle cx='50' cy='50' r='5' fill='${O}'/>`),
+    starburst: svg(`<polygon points='${star(50, 50, 46, 22, 8)}' fill='#ff4fc3' stroke='${O}' stroke-width='3' stroke-linejoin='round'/><polygon points='${star(50, 50, 24, 9, 4)}' fill='#fff'/>`),
+    jellyheart: svg(`<path d='M50 90C24 70 8 54 8 33C8 18 20 10 31 10C40 10 46 16 50 23C54 16 60 10 69 10C80 10 92 18 92 33C92 54 76 70 50 90Z' fill='#ff9fe0' stroke='#b13b9a' stroke-width='3.5'/><ellipse cx='29' cy='28' rx='13' ry='9' fill='#fff' opacity='.85' transform='rotate(-35 29 28)'/><path d='M34 66Q50 82 70 62' fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round' opacity='.5'/>`),
+    skullbow: svg(`<g stroke='${O}' stroke-width='3.5' stroke-linejoin='round'><path d='M50 18C24 18 14 36 16 52C17 64 26 68 30 72L32 86H68L70 72C74 68 83 64 84 52C86 36 76 18 50 18Z' fill='#fff'/><path d='M62 22C54 4 36 10 46 22C38 34 56 38 62 22ZM62 22C68 4 90 10 78 22C90 34 68 38 62 22Z' fill='#ff4fc3'/></g><g fill='${O}'><ellipse cx='36' cy='50' rx='9' ry='10'/><ellipse cx='64' cy='50' rx='9' ry='10'/><path d='M50 62l-4 8h8z'/></g><path d='M42 76v10M50 76v10M58 76v10' stroke='${O}' stroke-width='2.5'/>`),
+    omg: label('omg ♡', '#ff4fc3'),
+    xo: label('cute ✧', '#a9c8ff', '#6a2a6e'),
   } },
 ];
 

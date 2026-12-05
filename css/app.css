@@ -821,3 +821,59 @@ textarea {
 :root[data-look="metro"] .marquee { border: 0; background: #ffd400; color: #171321; }
 :root[data-look="metro"] .book-new { border-radius: 0; border-style: solid; background: #fff; }
 #look-pick { max-width: 160px; }
+
+/* ============ y2k papers ============ */
+.paper-jelly { background-color: #fff0fb; background-image: linear-gradient(90deg, rgba(255,143,208,.28) 50%, transparent 50%), linear-gradient(rgba(169,200,255,.4) 50%, transparent 50%); background-size: 64px 64px; }
+.paper-dream { background-color: #cfe0ff; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cg%20fill%3D%27%23ffffff%27%20opacity%3D%27.9%27%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%2750%27%20r%3D%2714%27%2F%3E%3Ccircle%20cx%3D%2758%27%20cy%3D%2742%27%20r%3D%2719%27%2F%3E%3Ccircle%20cx%3D%2778%27%20cy%3D%2752%27%20r%3D%2713%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%2750%27%20width%3D%2738%27%20height%3D%2715%27%20rx%3D%277%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23ff9fd8%27%3E%3Cpath%20d%3D%27M130%20120q2%2012%2014%2014-12%202-14%2014-2-12-14-14%2012-2%2014-14z%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%27128%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%27142%27%20cy%3D%2734%27%20r%3D%273%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+.paper-zebra { background-color: #ff86d0; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cg%20fill%3D%27%232a0f33%27%20opacity%3D%27.85%27%3E%3Cpath%20d%3D%27M0%208Q60%2034%20120%204Q80%2056%200%2030ZM160%2052Q108%2080%2044%2066Q100%20116%20160%2090ZM0%20100Q54%2094%20104%20140Q48%20138%200%20124ZM80%20160Q110%20130%20160%20138V160Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+.paper-cyber { background-color: #150822; background-image: linear-gradient(rgba(255,82,192,.38) 1px, transparent 1px), linear-gradient(90deg, rgba(111,246,255,.26) 1px, transparent 1px); background-size: 38px 38px; }
+.paper-cyber .page-num, .paper-zebra .page-num { color: rgba(255,255,255,.75); }
+
+/* ============ looks: shared y2k motion ============ */
+:root:is([data-look="kawaii"], [data-look="neon"]) body::before,
+:root:is([data-look="kawaii"], [data-look="neon"]) body::after { content: ''; position: fixed; z-index: -1; pointer-events: none; left: 0; right: 0; bottom: 0; }
+:root:is([data-look="kawaii"], [data-look="neon"]) body::before { top: 0; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Cpath%20d%3D%27M60%2030q3%2020%2023%2023-20%203-23%2023-3-20-23-23%2020-3%2023-23z%27%2F%3E%3Cpath%20d%3D%27M230%20180q2%2012%2014%2014-12%202-14%2014-2-12-14-14%2012-2%2014-14z%27%2F%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%2790%27%20r%3D%273%27%2F%3E%3Ccircle%20cx%3D%2740%27%20cy%3D%27230%27%20r%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%27270%27%20cy%3D%2760%27%20r%3D%272%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); animation: y2k-twinkle 2.6s ease-in-out infinite alternate; }
+:root:is([data-look="kawaii"], [data-look="neon"]) body::after { top: -340px; animation: y2k-float 16s linear infinite; }
+:root[data-look="kawaii"] body::after { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27340%27%20height%3D%27340%27%3E%3Cg%20font-family%3D%27sans-serif%27%20fill%3D%27%23ff7fd0%27%20opacity%3D%27.75%27%3E%3Ctext%20x%3D%2730%27%20y%3D%2760%27%20font-size%3D%2730%27%3E%E2%99%A5%3C%2Ftext%3E%3Ctext%20x%3D%27210%27%20y%3D%27150%27%20font-size%3D%2722%27%20fill%3D%27%23ffffff%27%3E%E2%9C%BF%3C%2Ftext%3E%3Ctext%20x%3D%27110%27%20y%3D%27270%27%20font-size%3D%2726%27%20fill%3D%27%239fc0ff%27%3E%E2%98%85%3C%2Ftext%3E%3Ctext%20x%3D%27280%27%20y%3D%27320%27%20font-size%3D%2718%27%3E%E2%99%A1%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+:root[data-look="neon"] body::after { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27340%27%20height%3D%27340%27%3E%3Cg%20font-family%3D%27sans-serif%27%20opacity%3D%27.8%27%3E%3Ctext%20x%3D%2730%27%20y%3D%2760%27%20font-size%3D%2726%27%20fill%3D%27%23ff52c0%27%3E%E2%98%85%3C%2Ftext%3E%3Ctext%20x%3D%27210%27%20y%3D%27150%27%20font-size%3D%2720%27%20fill%3D%27%236ff6ff%27%3E%E2%9C%A6%3C%2Ftext%3E%3Ctext%20x%3D%27110%27%20y%3D%27270%27%20font-size%3D%2724%27%20fill%3D%27%23b06cff%27%3E%E2%99%A5%3C%2Ftext%3E%3Ctext%20x%3D%27290%27%20y%3D%27310%27%20font-size%3D%2716%27%20fill%3D%27%23ffffff%27%3E%E2%9C%A7%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+:root:is([data-look="kawaii"], [data-look="neon"]) .titlebar { background: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.7) 50%, transparent 58%) 0 0 / 250% 100%, linear-gradient(90deg, var(--title-a), var(--title-b), var(--title-a)) 0 0 / 200% 100%; animation: y2k-shine 4s linear infinite; }
+:root:is([data-look="kawaii"], [data-look="neon"]) .titlebar > span:first-child::after { content: ' \2727'; display: inline-block; animation: y2k-twinkle 1.1s ease-in-out infinite alternate; }
+:root:is([data-look="kawaii"], [data-look="neon"]) .present-slot .book3d { animation-duration: 2.2s; }
+@keyframes y2k-twinkle { from { opacity: .15; } to { opacity: .95; } }
+@keyframes y2k-float { to { transform: translateY(340px); } }
+@keyframes y2k-shine { from { background-position: 150% 0, 0 0; } to { background-position: -100% 0, 200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:is([data-look="kawaii"], [data-look="neon"]) :is(body::before, body::after) { animation: none; }
+  :root:is([data-look="kawaii"], [data-look="neon"]) :is(.titlebar, .titlebar > span:first-child::after) { animation: none; }
+}
+
+/* ============ looks: dreamy kawaii ============ */
+:root[data-look="kawaii"] { --win-light: #ffffff; --win-dark: #f2a6dc; }
+:root[data-look="kawaii"] body { background-image: var(--bg-tile), linear-gradient(165deg, #cdb8ff, var(--bg) 42%, #ffe9f6 72%, #c4e4ff); background-size: var(--bg-tile-size), auto; }
+:root[data-look="kawaii"] .window { border: 3px solid #fff; border-radius: 22px; box-shadow: 0 0 0 2px #f7a8e0, 0 10px 24px rgba(160,70,160,.28), inset 0 0 18px rgba(255,180,235,.45); }
+:root[data-look="kawaii"] .titlebar { border-radius: 18px 18px 0 0; padding: 5px 12px; font-size: 18px; text-shadow: 0 2px 0 rgba(150,40,130,.45); }
+:root[data-look="kawaii"] :is(.btn, .mini, .titlebar-buttons i) { border: 2px solid #fff; border-radius: 999px; background: linear-gradient(180deg, #fff 0 8%, #ffd9f3 45%, #ffaee3 55%, #ffd0f0); box-shadow: 0 0 0 1.5px #ee8fd0, 0 3px 6px rgba(160,60,150,.25); color: var(--ink); font-weight: bold; }
+:root[data-look="kawaii"] .btn:hover:not(:disabled) { transform: scale(1.06) rotate(-1deg); filter: brightness(1.05); }
+:root[data-look="kawaii"] :is(select, input[type=text], textarea) { border: 2px solid #f7a8e0; border-radius: 12px; }
+:root[data-look="kawaii"] .statusbar { background: linear-gradient(180deg, #fff, #ffd9f5); border-top-color: #f7a8e0; }
+:root[data-look="kawaii"] .marquee, :root[data-look="kawaii"] .book-new { border-radius: 18px; }
+:root[data-look="kawaii"] .shelf { background: repeating-linear-gradient(180deg, transparent 0 236px, #fff 236px 240px, #ffb8e6 240px 254px, #d9a6ee 254px 258px, transparent 258px 268px); }
+:root[data-look="kawaii"] .gift3d .wrap-paper { background: linear-gradient(90deg, transparent calc(50% - 9px), #fff 0 calc(50% + 9px), transparent 0), linear-gradient(180deg, transparent calc(50% - 9px), #fff 0 calc(50% + 9px), transparent 0), radial-gradient(circle, #fff 4px, transparent 4.5px) 0 0 / 26px 26px, linear-gradient(135deg, #ff9fdc, #c3b4ff 55%, #a6d4ff); border-radius: 8px; }
+
+/* ============ looks: dark y2k ============ */
+:root[data-look="neon"] { --win-light: #ff7fd0; --win-dark: #7a2cff; --win-inset: #16071f; color-scheme: dark; }
+:root[data-look="neon"] body { background-image: var(--bg-tile), radial-gradient(90% 60% at 50% 110%, #5b1a7a, transparent 70%), radial-gradient(60% 45% at 8% 0%, #4a0d3e, transparent 70%); background-size: var(--bg-tile-size), auto, auto; }
+:root[data-look="neon"] .window { border: 1px solid #ff52c0; border-radius: 4px; box-shadow: 0 0 6px #ff52c0, 0 0 22px rgba(176,108,255,.55), inset 0 0 14px rgba(255,82,192,.18); }
+:root[data-look="neon"] .titlebar { text-shadow: 0 0 6px #fff, 0 0 12px #ff52c0; }
+:root[data-look="neon"] :is(.btn, .mini, .titlebar-buttons i, .titlebar .mini) { border: 1px solid #ff7fd0; background: linear-gradient(180deg, #4a1b5e, #22092f); color: #ffe3f6; box-shadow: 0 0 5px rgba(255,82,192,.65); }
+:root[data-look="neon"] .btn:hover:not(:disabled), :root[data-look="neon"] .titlebar .mini:hover { background: #ff1fa2; color: #fff; box-shadow: 0 0 12px #ff52c0; }
+:root[data-look="neon"] .btn:disabled { color: #8d6a8c; }
+:root[data-look="neon"] :is(select, option, input[type=text], input[type=password], input[type=date], textarea, .rich-area, .cz-fonts li, .end-btn) { background-color: #16071f; color: #ffe3f6; border-color: #8a3aa8; }
+:root[data-look="neon"] :is(.marquee, .book-new, .book-count, .map-label, .cz-tile span) { background: rgba(20,6,30,.82); color: #ff9fdc; border-color: #ff52c0; }
+:root[data-look="neon"] :is(.tab, .library button:not(.btn):not(.mini)) { color: #ffe3f6; background-color: #2d1040; }
+:root[data-look="neon"] .tab.on { background-color: #ff1fa2; color: #fff; }
+:root[data-look="neon"] .spread { color: #3a1a2c; }
+:root[data-look="neon"] .statusbar { background: #16071f; border-top: 1px solid #ff52c0; }
+:root[data-look="neon"] .shelf { background: repeating-linear-gradient(180deg, transparent 0 236px, #ff9fe0 236px 239px, #ff1fa2 239px 242px, #3a1252 242px 256px, #7a2cff 256px 258px, transparent 258px 268px); }
+:root[data-look="neon"] .gift3d .wrap-paper { background: linear-gradient(90deg, transparent calc(50% - 9px), #ff52c0 0 calc(50% + 9px), transparent 0), linear-gradient(180deg, transparent calc(50% - 9px), #ff52c0 0 calc(50% + 9px), transparent 0), url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cg%20fill%3D%27%232a0f33%27%20opacity%3D%27.85%27%3E%3Cpath%20d%3D%27M0%208Q60%2034%20120%204Q80%2056%200%2030ZM160%2052Q108%2080%2044%2066Q100%20116%20160%2090ZM0%20100Q54%2094%20104%20140Q48%20138%200%20124ZM80%20160Q110%20130%20160%20138V160Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 0 0 / 80px 80px, #3a1252; }
+:root[data-look="neon"] .gift3d .f-top { background: #ff52c0; }

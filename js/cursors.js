@@ -7,6 +7,21 @@ const svg = (body) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>${body}</svg>`)}`;
 
 export const CURSORS = {
+  ribbon: {
+    label: 'Ribbon wand',
+    hot: [3, 3],
+    url: svg(`
+      <path d='M3 3 L19 19' stroke='${O}' stroke-width='6' stroke-linecap='round'/><path d='M3 3 L19 19' stroke='#fff' stroke-width='3' stroke-linecap='round'/>
+      <g fill='#ff8fd0' stroke='${O}' stroke-width='1.4' stroke-linejoin='round'><path d='M20 20 C13 10 6 16 11 21 C8 27 16 28 20 20Z'/><path d='M20 20 C30 13 24 6 19 11 C13 8 12 16 20 20Z'/><path d='M21 21 L22 31 L25 27 L30 29Z'/></g>
+      <circle cx='20' cy='20' r='3' fill='#fff2a8' stroke='${O}' stroke-width='1.2'/>`),
+  },
+  neonstar: {
+    label: 'Neon arrow',
+    hot: [3, 2],
+    url: svg(`
+      <path d='M3 2 L3 24 L9 19 L13 28 L18 26 L14 17 L22 17 Z' fill='#ff52c0' stroke='#fff' stroke-width='1.8' stroke-linejoin='round'/>
+      <path d='M25 18 Q26 24 31 25 Q26 26 25 31 Q24 26 19 25 Q24 24 25 18Z' fill='#6ff6ff' stroke='#2a0d3a' stroke-width='1'/>`),
+  },
   hand: {
     label: 'Cartoon hand',
     hot: [9, 1],

@@ -33,7 +33,7 @@ const TOPICS = [
     'Don’t let the browser delete site data when it closes, and don’t use a private window.',
   ]],
   ['✧ make it yours', [
-    'The “look” list at the bottom switches the whole site between pink old web, frutiger aero and frutiger metro.',
+    'The “look” list at the bottom switches the whole site between pink old web, frutiger aero, frutiger metro, dreamy kawaii and dark y2k.',
     '“customize” at the bottom changes words, colors, fonts, background and cursor.',
   ]],
 ];

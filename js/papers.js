@@ -19,6 +19,10 @@ export const PAPERS = [
   { key: 'graph',   label: 'Blueprint' },
   { key: 'coffee',  label: 'Coffee stained' },
   { key: 'starry',  label: 'Starry sky' },
+  { key: 'jelly',   label: 'Jelly check ✧' },
+  { key: 'dream',   label: 'Dream clouds ✧' },
+  { key: 'zebra',   label: 'Pink zebra ✧' },
+  { key: 'cyber',   label: 'Neon grid ✧' },
   { key: 'snow',    label: 'Snowfall ❄' },
   { key: 'holly',   label: 'Holly ❄' },
 ];

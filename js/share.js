@@ -98,7 +98,7 @@ body { display: block !important; text-align: center; }
 @page { size: landscape; margin: 0; }
 @media print {
   html, body { background: #fff !important; }
-  .gate, .peek, .nav, .top, .love { display: none !important; }
+  .gate, .peek, .nav, .top, .love, body::before, body::after { display: none !important; }
   .page::after, .grain { display: none !important; }      /* paper grain and soft shadows print as huge bitmaps */
   .item-image img { filter: var(--fx, none) !important; }
   .item, .item *, .crop, .spread, .page { box-shadow: none !important; text-shadow: none !important; }

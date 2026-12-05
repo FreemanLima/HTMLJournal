@@ -53,10 +53,10 @@ Nothing is uploaded. Anyone who has the file can read it.
 
 - Blog-style entries with moods, moving text (glitter, rainbow, wavy…), pictures, comments and an optional collage page
 - Side windows you can add, edit and drag: quick links, about me, calendar and countdowns, favorites with a Spotify/YouTube player, blinkies
-- **Switch the whole feel** from the **look** list at the bottom: pink old web, frutiger aero or frutiger metro
+- **Switch the whole feel** from the **look** list at the bottom: pink old web, frutiger aero, frutiger metro, dreamy kawaii or dark y2k
 - **Make it yours:** every word, color, font, background and cursor can be changed under **✿ customize**
 
-## ✧ Three looks
+## ✧ Five looks
 
 Pick one from the **look** list at the bottom. The first is the pink old web above.
 
@@ -68,6 +68,14 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 <tr>
 <td align="center"><b>Frutiger aero</b></td>
 <td align="center"><b>Frutiger metro</b></td>
+</tr>
+<tr>
+<td><img src="docs/images/look-kawaii.jpg" alt="Dreamy kawaii: jelly buttons, clouds, bows and pastel windows"></td>
+<td><img src="docs/images/look-neon.jpg" alt="Dark y2k: glowing pink windows on a starry black background"></td>
+</tr>
+<tr>
+<td align="center"><b>Dreamy kawaii</b></td>
+<td align="center"><b>Dark y2k</b></td>
 </tr>
 </table>
 
