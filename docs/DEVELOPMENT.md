@@ -14,6 +14,7 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
 | `js/help.js` | The “? help” guide. |
 | `js/home.js` | Home page: centered layout and the side windows. |
+| `js/sides.js` | The side windows (add, edit, remove, drag), on home and on blog pages. |
 | `js/widgets.js` | Quick links, calendar, favorites & music, blinkies. |
 | `js/diary.js` | Diary entries, feed and comments. |
 | `js/rich.js` | Writing toolbar and the cleaner for formatted text. |

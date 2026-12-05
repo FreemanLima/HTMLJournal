@@ -8,6 +8,7 @@ import { commit } from './history.js';
 import { trashChange } from './trash.js';
 import { richEditor, renderRich } from './rich.js';
 import { mapBoard } from './mindmap.js';
+import { sideColumns, COLUMNS } from './sides.js';
 import { importFiles, assetURL } from './assets.js';
 import { animate } from './textfx.js';
 import { h, uid, clone, status } from './util.js';
@@ -112,7 +113,7 @@ export async function mountPage(root, route, { go }) {
     const job = queue.then(async () => {
       const before = await get('settings', page.id);
       if (!before) return;
-      const after = { ...clone(before), ...fields };
+      const after = typeof fields === 'function' ? fields(clone(before)) : { ...clone(before), ...fields };
       page = after;
       if (!await commit(label, [{ store: 'settings', key: page.id, before, after }])) return;
       status(label);
@@ -120,6 +121,20 @@ export async function mountPage(root, route, { go }) {
     }).finally(() => { pending--; });
     queue = job.catch(() => {});
     return job;
+  }
+
+  // ---------- windows at the sides, as on the home page ----------
+  const withSides = (r) => ({ ...r, columns: Object.fromEntries(COLUMNS.map(c => [c, [...(r.columns?.[c] ?? [])]])), windows: { ...r.windows } });
+  const sides = page.type !== 'map' && sideColumns({
+    record: () => withSides(page),
+    change: (label, fn) => save((before) => { const next = clone(withSides(before)); fn(next); return next; }, label, { redraw: false }),
+  });
+  const sidesNow = () => JSON.stringify([page.columns, page.windows]);
+  let sidesDrawn = '';
+  async function drawSides() {
+    if (!sides || sidesDrawn === sidesNow()) return;
+    sidesDrawn = sidesNow();
+    await sides.render();
   }
 
   // ---------- writing straight onto the page ----------
@@ -174,7 +189,7 @@ export async function mountPage(root, route, { go }) {
     const tools = h('div', { class: 'window page-tools' }, editor.el.querySelector('.rich-toolbar'), editor.el.querySelector('.symbols'), decor);
     const article = h('article', { class: `${paperClass(page)} writing` }, banner, h('div', { class: 'window-body' }, heading, editor.el));
     await drawBanner();
-    stage.replaceChildren(tools, article);
+    middle.replaceChildren(tools, article);
     label();
     editor.area.focus();
     const spot = point && document.caretPositionFromPoint?.(point.x, point.y);
@@ -214,6 +229,8 @@ export async function mountPage(root, route, { go }) {
     if (!writing) tally.textContent = isMap ? '' : 'click the page to write on it';
   }
   const stage = h('div', { class: 'page-stage' });
+  const middle = h('div', { class: 'column column-center' });
+  if (sides) stage.append(h('div', { class: 'home page-home' }, sides.columns.left, middle, sides.columns.right));
   const view = h('main', { class: `page-view page-${isMap ? 'map' : 'blog'}` },
     h('header', { class: 'toolbar window' }, h('div', { class: 'toolbar-row' },
       h('button', { class: 'btn', onclick: () => go('#/') }, '⌂ home'), name, write,
@@ -221,7 +238,7 @@ export async function mountPage(root, route, { go }) {
         await flush();
         const was = writing;
         await save({ title: next.title, icon: next.icon }, 'Renamed a page', { redraw: !was });
-        if (was) { const field = stage.querySelector('input.page-heading'); if (field) field.value = page.title; label(); }
+        if (was) { const field = middle.querySelector('input.page-heading'); if (field) field.value = page.title; label(); }
       }) }, '❀ name & icon'),
       h('button', { class: 'btn', onclick: remove }, '× delete page'), tally)),
     stage);
@@ -233,13 +250,14 @@ export async function mountPage(root, route, { go }) {
   async function draw() {
     label();
     if (board) { board.show(page); return; }
+    await drawSides();
     if (writing) return;
     const article = await blogArticle(page, 'a blank page ♡ click here and start writing');
     article.addEventListener('click', (e) => {
       if (e.target.closest('a, iframe, button') || !getSelection().isCollapsed) return;
       startWriting({ x: e.clientX, y: e.clientY });
     });
-    stage.replaceChildren(article);
+    middle.replaceChildren(article);
   }
   await draw();
   board?.fit();

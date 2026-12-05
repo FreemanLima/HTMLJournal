@@ -1162,3 +1162,22 @@ input.page-heading { background: none; border: 0; border-bottom: 2px dashed var(
 .mind-desk.backdrop-night { background: radial-gradient(#fff 1px, transparent 1.4px) 0 0 / 110px 110px, radial-gradient(#ffd1ec 1px, transparent 1.4px) 45px 60px / 80px 80px #201238; }
 .mind-desk.backdrop-night .bubble.shape-plain { color: #ffe9fa; }
 .mind-desk.backdrop-blank { background: var(--win-inset); }
+
+/* ---- side windows on her blog pages ---- */
+.home.page-home { padding: 4px 0 24px; }
+.home.page-home .page-paper, .home.page-home .page-tools { width: 100%; margin: 0 0 12px; }
+.home.page-home .page-tools { margin-bottom: 8px; }
+.home.page-home:has(.width-narrow) { grid-template-columns: minmax(170px, 250px) minmax(0, 560px) minmax(170px, 250px); }
+.home.page-home:has(.width-wide) { grid-template-columns: minmax(170px, 250px) minmax(0, 1000px) minmax(170px, 250px); }
+@media (max-width: 900px) { .home.page-home:has(.width-narrow), .home.page-home:has(.width-wide) { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- a diary entry being written in place ---- */
+.post.writing .window-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.post.writing .entry-title { width: 100%; text-align: center; font: 600 20px var(--title-font); color: var(--accent); background: none; border: 0; border-bottom: 2px dashed var(--accent); }
+.post.writing .write-head { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.post.writing .rich-toolbar { position: sticky; top: -24px; z-index: 4; justify-content: center; background: var(--win); padding: 4px 0; }
+.post.writing .rich-color { display: flex; align-items: center; gap: 3px; }
+.post.writing .rich-area { height: auto; min-height: 150px; overflow: visible; text-align: left; }
+.entry-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.entry-buttons .hint { margin-right: auto; }
+.post.writing .write-head input { width: auto; flex: 0 1 180px; min-width: 130px; }

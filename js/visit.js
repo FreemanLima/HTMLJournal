@@ -101,6 +101,11 @@ async function windowBody(w, tracker) {
 const windowEl = (title, ...body) => h('section', { class: 'window home-window' },
   h('div', { class: 'titlebar' }, h('span', {}, title)), h('div', { class: 'window-body' }, body.flat().filter(Boolean)));
 
+async function visitWindow(w, tracker) {
+  try { return windowEl(String(w.title ?? ''), await windowBody(w, tracker)); }
+  catch (err) { console.warn('Could not show a window', err); return null; }
+}
+
 // ---------- journals ----------
 async function readJournal(journal, spreads) {
   const mine = spreads.filter(s => s.journalId === journal.id);
@@ -202,7 +207,11 @@ export async function mountVisit(root, route, { go }) {
         view.replaceChildren(bar, h('div', { class: 'visit-map' }, h('h2', {}, `${page.icon} ${page.title}`), board.el));
         board.show(page);
         board.fit();
-      } else view.replaceChildren(bar, h('div', { class: 'visit-page' }, await blogArticle(page)));
+      } else {
+        const side = async (c) => h('div', { class: `column column-${c}` }, (await Promise.all((Array.isArray(page.columns?.[c]) ? page.columns[c] : [])
+          .map(id => page.windows?.[id]).filter(Boolean).map(w => visitWindow(w, null)))));
+        view.replaceChildren(bar, h('div', { class: 'home page-home' }, await side('left'), h('div', { class: 'column column-center' }, await blogArticle(page)), await side('right')));
+      }
       view.scrollTop = 0;
       return;
     }
@@ -218,10 +227,7 @@ export async function mountVisit(root, route, { go }) {
     }
     middle.push(...await Promise.all(site.posts.slice(0, count).map(post)));
     if (site.posts.length > count) middle.push(h('p', { class: 'org-back' }, h('button', { class: 'btn', onclick: () => { count += POSTS; const top = view.scrollTop; draw().then(() => { view.scrollTop = top; }); } }, 'show older entries')));
-    const sides = await Promise.all(site.windows.map(async (w) => {
-      try { return windowEl(String(w.title ?? ''), await windowBody(w, site.tracker)); }
-      catch (err) { console.warn('Could not show a window', err); return null; }
-    }));
+    const sides = await Promise.all(site.windows.map(w => visitWindow(w, site.tracker)));
     const half = Math.ceil(sides.length / 2);
     view.replaceChildren(bar, h('div', { class: 'home' },
       h('div', { class: 'column' }, sides.slice(0, half)), h('div', { class: 'column column-center' }, middle), h('div', { class: 'column' }, sides.slice(half))));

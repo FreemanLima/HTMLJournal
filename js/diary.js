@@ -33,51 +33,97 @@ const savePost = async (id, after, label) => commit(label, await postChanges(id,
 
 const when = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
 
-async function writeDialog(post, done) {
-  const draft = post ? clone(post) : { id: `post-${uid()}`, kind: 'post', title: '', mood: '', at: Date.now(), html: '', comments: [] };
-  const title = h('input', { type: 'text', maxlength: 80, value: draft.title, placeholder: 'title of this entry', 'aria-label': 'Title' });
-  const mood = h('input', { type: 'text', maxlength: 30, value: draft.mood, placeholder: 'mood', 'aria-label': 'Mood', list: 'moods' });
-  const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const date = h('input', { type: 'date', value: day(draft.at), 'aria-label': 'Date of this entry', title: 'Date of this entry' });
+const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+const freshPost = () => ({ id: `post-${uid()}`, kind: 'post', title: '', mood: '', at: Date.now(), html: '', comments: [] });
+
+/**
+ * An entry being written, right where it sits in the diary. It saves by itself.
+ * Returns { id, el, focus, flush, throwAway, saved(), stop }.
+ */
+async function writingCard(post, isNew, { done }) {
+  const original = isNew ? null : clone(post);
+  let current = clone(post);
+  const title = h('input', { type: 'text', class: 'entry-title', maxlength: 80, value: post.title, placeholder: 'title of this entry', 'aria-label': 'Title' });
+  const mood = h('input', { type: 'text', maxlength: 30, value: post.mood, placeholder: 'mood', 'aria-label': 'Mood', list: 'moods' });
+  const date = h('input', { type: 'date', value: day(post.at), 'aria-label': 'Date of this entry', title: 'Date of this entry' });
   /** The chosen day, keeping the time of day so entries from one day stay in order. */
   const chosen = () => {
-    if (!date.value || date.value === day(draft.at)) return draft.at;
+    if (!date.value || date.value === day(post.at)) return post.at;
     const [y, m, d] = date.value.split('-').map(Number);
-    const at = new Date(draft.at);
+    const at = new Date(post.at);
     at.setFullYear(y, m - 1, d);
     return at.getTime();
   };
-  const folder = h('input', { type: 'text', maxlength: 30, value: draft.folder ?? '', placeholder: 'folder (optional)', 'aria-label': 'Folder', list: 'folders' });
+  const folder = h('input', { type: 'text', maxlength: 30, value: post.folder ?? '', placeholder: 'folder (optional)', 'aria-label': 'Folder', list: 'folders' });
   const folders = folderNames(await listPosts());
-  const editor = await richEditor(draft.html);
-  const start = editor.html();
-  const dirty = () => editor.html() !== start || title.value !== draft.title || mood.value !== draft.mood || folder.value !== (draft.folder ?? '') || chosen() !== draft.at;
-  const leave = () => { if (!dirty() || confirm('Throw away what you just wrote?')) dlg.close(); };
-  const dlg = h('dialog', { class: 'window dialog write-dialog' },
-    h('div', { class: 'titlebar' }, h('span', {}, post ? '✎ edit entry' : '✎ dear diary…')),
-    h('div', { class: 'window-body' },
-      h('div', { class: 'write-head' }, title, date, mood, folder, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m }))), h('datalist', { id: 'folders' }, folders.map(f => h('option', { value: f })))),
-      editor.el,
-      h('div', { class: 'dialog-buttons' },
-        h('button', { type: 'button', class: 'btn', onclick: leave }, 'Cancel'),
-        h('button', { type: 'button', class: 'btn primary', onclick: async () => {
-          const html = editor.html();
-          if (!title.value.trim() && !editor.area.textContent.trim() && !html.includes('<img')) { editor.area.focus(); return; }
-          await savePost(draft.id, { ...draft, at: chosen(), title: title.value.trim(), mood: mood.value.trim(), folder: folder.value.trim(), html }, post ? 'Edited a diary entry' : 'Wrote a diary entry');
-          dlg.close();
-          play('page');
-          status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿');
-          done();
-        } }, post ? 'save ♡' : 'post ♡'))));
-  // Escape asks first (caught at keydown: some browsers ignore a second blocked "cancel")
-  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); leave(); } });
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
-  const warn = (e) => { if (dirty()) e.preventDefault(); };      // closing or reloading the tab
+  const editor = await richEditor(post.html, { blocks: true });
+  const read = () => ({ title: title.value.trim(), mood: mood.value.trim(), folder: folder.value.trim(), at: chosen(), html: editor.html() });
+  let last = JSON.stringify(read());
+  const first = last;
+  let stored = !isNew, stopped = false, timer = 0, queue = Promise.resolve();
+  const note = h('span', { class: 'hint' }, 'saves by itself');
+  const empty = () => !title.value.trim() && !editor.area.textContent.trim() && !editor.html().includes('<img') && !editor.html().includes('data-embed');
+  const dirty = () => !stopped && JSON.stringify(read()) !== last && !(!stored && empty());
+
+  function flush() {
+    clearTimeout(timer);
+    if (!dirty()) return queue;
+    const fields = read();
+    last = JSON.stringify(fields);
+    queue = queue.then(async () => {
+      const before = await get('settings', post.id);
+      current = { ...(before ?? post), ...fields };
+      stored = true;
+      await savePost(post.id, current, before ? 'Edited a diary entry' : 'Wrote a diary entry');
+      note.textContent = 'saved ♡';
+    }).catch((err) => { console.error(err); last = ''; note.textContent = 'not saved!'; status('⚠ The entry could not be saved', true); });
+    return queue;
+  }
+  const later = () => { note.textContent = 'writing…'; clearTimeout(timer); timer = setTimeout(flush, 1200); };
+  for (const input of [title, mood, date, folder]) input.addEventListener('input', later);
+  const watch = new MutationObserver(later);
+  watch.observe(editor.area, { subtree: true, childList: true, characterData: true, attributes: true });
+  const warn = (e) => { if (dirty()) { flush(); e.preventDefault(); } };
   addEventListener('beforeunload', warn);
-  dlg.addEventListener('close', () => { removeEventListener('beforeunload', warn); dlg.remove(); });
-  document.body.append(dlg);
-  dlg.showModal();
-  title.focus();
+
+  function stop() {
+    stopped = true;
+    clearTimeout(timer);
+    watch.disconnect();
+    removeEventListener('beforeunload', warn);
+  }
+
+  const el = h('article', { class: 'window post writing' },
+    h('div', { class: 'titlebar' }, h('span', {}, isNew ? '✎ dear diary…' : '✎ writing')),
+    h('div', { class: 'window-body' },
+      title, h('div', { class: 'write-head' }, date, mood, folder, h('datalist', { id: 'moods' }, MOODS.map(m => h('option', { value: m }))), h('datalist', { id: 'folders' }, folders.map(f => h('option', { value: f })))),
+      editor.el,
+      h('div', { class: 'entry-buttons' }, note,
+        h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, isNew ? '× throw away' : '↺ undo my changes'),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => done(true) }, '✓ done'))));
+
+  return {
+    id: post.id, el, flush, stop,
+    focus: () => (isNew ? title : editor.area).focus(),
+    /** Has the saved entry been changed from outside (undo, another tab)? */
+    changed: (found) => (stored ? !found || (!dirty() && found.html !== current.html) : false),
+    /** Back to how it was before she started. Returns false if she says no. */
+    async throwAway() {
+      if ((dirty() || last !== first) && !confirm(isNew ? 'Throw away what you just wrote?' : 'Put this entry back how it was?')) return false;
+      stop();
+      await queue;
+      const before = await get('settings', post.id);
+      if (before) await commit(isNew ? 'Threw an entry away' : 'Put an entry back', [{ store: 'settings', key: post.id, before, after: original && { ...original, comments: before.comments } }]);
+      return true;
+    },
+    /** Save whatever is left and finish. */
+    async finish() {
+      await flush();
+      stop();
+      return stored;
+    },
+  };
 }
 
 function comments(post, redraw) {
@@ -104,8 +150,38 @@ export function diaryBlock() {
   const bar = h('div', { class: 'titlebar' }, h('span', {}, '✎ dear diary'));
   const PAGE = 10;
   let sorting = false, only = null, count = PAGE;    // organizer showing / the one entry picked there
+  let writing = null;                                // the entry being written, if any
+
+  async function closeWriting() {
+    if (!writing) return;
+    const card = writing;
+    await card.finish();
+    if (writing === card) writing = null;
+  }
+  async function write(post) {
+    await closeWriting();
+    sorting = false;
+    const card = await writingCard(post ?? freshPost(), !post, {
+      async done(keep) {
+        if (keep) {
+          const stored = await card.finish();
+          if (stored) { play('page'); status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿'); }
+        } else if (!await card.throwAway()) return;
+        if (writing === card) writing = null;
+        card.el.remove();
+        await render();
+      },
+    });
+    writing = card;
+    // it takes the old entry's place, or sits on top while new
+    const old = post && feed.querySelector(`[data-entry="${CSS.escape(post.id)}"]`);
+    if (old) old.replaceWith(card.el); else feed.prepend(card.el);
+    await render();
+    card.el.scrollIntoView({ block: 'nearest' });
+    card.focus();
+  }
   const tidy = organizer({
-    open: (post) => { only = post.id; sorting = false; render().then(() => el.scrollIntoView({ block: 'start' })); },
+    open: async (post) => { await closeWriting(); only = post.id; sorting = false; render().then(() => el.scrollIntoView({ block: 'start' })); },
     move: async (ids, name) => {
       const changes = [];
       for (const id of ids) {
@@ -118,6 +194,7 @@ export function diaryBlock() {
     },
     share: (posts) => shareDiaryDialog(posts, 'my diary'),
     remove: async (ids) => {
+      await closeWriting();
       const changes = [];
       for (const id of ids) changes.push(...await postChanges(id, null));
       await commit(ids.length === 1 ? 'Deleted a diary entry' : `Deleted ${ids.length} diary entries`, changes);
@@ -125,10 +202,10 @@ export function diaryBlock() {
       render();
     },
   });
-  const organize = h('button', { class: 'btn organize-toggle', 'aria-pressed': 'false', onclick: () => { sorting = !sorting; only = null; render(); } }, '🗂 organize');
+  const organize = h('button', { class: 'btn organize-toggle', 'aria-pressed': 'false', onclick: async () => { await closeWriting(); sorting = !sorting; only = null; render(); } }, '🗂 organize');
   const el = h('section', { class: 'diary' },
     h('div', { class: 'window diary-head' }, bar,
-      h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => writeDialog(null, render) }, '✎ write a new entry'),
+      h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => (writing ? writing.focus() : write(null)) }, '✎ write a new entry'),
         h('button', { class: 'btn', onclick: async () => {
           const posts = await listPosts();
           if (posts.length) shareDiaryDialog(posts, 'my diary');
@@ -160,13 +237,14 @@ export function diaryBlock() {
     const body = h('div', { class: 'rich post-body' });
     await renderRich(body, post.html, { embeds: 'play' });
     animate(body);
-    return h('article', { class: 'window post' },
+    return h('article', { class: 'window post', dataset: { entry: post.id } },
       h('div', { class: 'titlebar' }, h('span', {}, post.title || 'untitled ♡'),
         h('span', { class: 'win-tools' },
           h('button', { class: 'mini', title: 'Share this entry', 'aria-label': 'Share this entry', onclick: () => shareDiaryDialog([post], post.title || 'a diary entry') }, '💌'),
-          h('button', { class: 'mini', title: 'Edit entry', 'aria-label': 'Edit entry', onclick: () => writeDialog(post, render) }, '✎'),
+          h('button', { class: 'mini', title: 'Edit entry', 'aria-label': 'Edit entry', onclick: () => write(post) }, '✎'),
           h('button', { class: 'mini', title: 'Delete entry', 'aria-label': 'Delete entry', onclick: async () => {
             if (!confirm(`Delete "${post.title || 'this entry'}"? (It waits in the trash.)`)) return;
+            post = (await get('settings', post.id)) ?? post;
             await savePost(post.id, null, 'Deleted a diary entry');
             play('crumple');
             render();
@@ -188,9 +266,10 @@ export function diaryBlock() {
       tidy.show(posts);
       return;
     }
+    if (writing?.changed(posts.find(p => p.id === writing.id))) { writing.stop(); writing.el.remove(); writing = null; }
     if (only && !posts.some(p => p.id === only)) only = null;
     const shown = only ? posts.filter(p => p.id === only) : posts.slice(0, count);
-    const parts = shown.length ? await Promise.all(shown.map(entry))
+    const parts = shown.length || writing ? await Promise.all(shown.map(p => (p.id === writing?.id ? writing.el : entry(p))))
       : [h('p', { class: 'window window-body hint' }, 'no entries yet ♡ your first page of thoughts goes here')];
     if (only) {
       parts.unshift(h('p', { class: 'org-back' },
@@ -199,9 +278,16 @@ export function diaryBlock() {
     } else if (posts.length > count) {
       parts.push(h('p', { class: 'org-back' }, h('button', { class: 'btn', onclick: () => { count += PAGE; render(); } }, `show older entries (${posts.length - count} more)`)));
     }
-    feed.replaceChildren(...parts);
+    if (writing && !parts.includes(writing.el)) parts.unshift(writing.el);
+    if (writing && writing.el.parentNode === feed) {
+      // the card she is typing in is never moved, or the cursor would be lost
+      for (const child of [...feed.children]) if (child !== writing.el) child.remove();
+      const at = parts.indexOf(writing.el);
+      writing.el.before(...parts.slice(0, at));
+      feed.append(...parts.slice(at + 1));
+    } else feed.replaceChildren(...parts);
     for (const d of feed.querySelectorAll('details.comments')) d.open = open.has(d.dataset.post);
   }
 
-  return { el, render };
+  return { el, render, close() { writing?.finish(); writing = null; } };
 }

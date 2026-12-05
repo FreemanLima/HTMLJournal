@@ -9,6 +9,7 @@ const TOPICS = [
   ]],
   ['✎ your diary', [
     '“write a new entry” opens a page with bold, fonts, colors, pictures, moving effects and little symbols.',
+    'You write right there in the diary and it saves by itself; “✓ done” finishes.',
     'Highlight words first, then pick an effect. You can give an entry any date.',
     'Under an entry you can add a collage page, or leave a comment.',
   ]],
@@ -22,6 +23,7 @@ const TOPICS = [
   ['✧ your pages', [
     '“my pages” at the top of home: “new page” makes a blog page or a mind map, with its own icon.',
     'On a blog page, click the paper and write right on it. It saves by itself; pick the paper, width and a banner picture.',
+    'Blog pages have their own side windows: add, edit, remove and drag them like on home.',
     'In a mind map, double-click empty space for a bubble, or a bubble to write in it. Tab makes a branch, Shift+Enter a neighbor.',
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
