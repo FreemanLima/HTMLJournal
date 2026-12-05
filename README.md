@@ -58,6 +58,12 @@ Nothing is uploaded. Anyone who has the file can read it.
 - **Switch the whole feel** from the **look** list at the bottom: pink old web, frutiger aero, frutiger metro, dreamy kawaii or dark y2k
 - **Make it yours:** every word, color, font, background and cursor can be changed under **✿ customize**
 
+## ✧ Pages and visiting
+
+- **My pages:** make blog pages and mind maps, each with a cute icon on the home page.
+- **Share my site:** tick which diary entries, pages, windows and journals go along. Friends get a read-only copy, as a file or (when it is small, mostly words) as a link. Nothing is uploaded.
+- **Visit a site:** open a friend's file or link and look around.
+
 ## ✧ Eight looks
 
 Pick one from the **look** list at the bottom. The first is the pink old web above.

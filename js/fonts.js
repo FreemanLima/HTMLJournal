@@ -53,10 +53,23 @@ export async function removeFont(key) {
   uploaded = uploaded.filter(f => f.id !== id);
 }
 
+let lent = [];           // a visited site's fonts: used to draw it, never listed or saved
+
+export async function lendFont(rec) {
+  try {
+    const font = await loadFace(rec);
+    lent.push(font);
+    return () => { lent = lent.filter(f => f !== font); };
+  } catch (err) {
+    console.warn('Could not load a shared font', err);
+    return null;
+  }
+}
+
 export const allFonts = () => [...BUILTIN_FONTS, ...uploaded];
 export const uploadedFonts = () => [...uploaded];
 
 /** CSS font-family for a font key (falls back to the first built-in). */
 export function fontCSS(key) {
-  return (allFonts().find(f => f.key === key) ?? BUILTIN_FONTS[0]).css;
+  return ([...allFonts(), ...lent].find(f => f.key === key) ?? BUILTIN_FONTS[0]).css;
 }

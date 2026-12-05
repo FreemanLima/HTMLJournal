@@ -1,7 +1,7 @@
 // The trash bin. Deleted journals, spreads and diary entries wait here until she
 // brings them back or empties it, even after a reload (Ctrl+Z forgets, this doesn't).
 // A bag is a record in the 'settings' store:
-//   { id: 'trash-…', kind: 'trash', what: 'journal'|'spread'|'post', title, at,
+//   { id: 'trash-…', kind: 'trash', what: 'journal'|'spread'|'post'|'page', title, at,
 //     records: [{ store, record }], journalId?, index? }
 
 import { get, getAll } from './db.js';
@@ -9,7 +9,7 @@ import { commit } from './history.js';
 import { h, uid, status, clone } from './util.js';
 import { play } from './sounds.js';
 
-const ICONS = { journal: '❀ journal', spread: '✂ spread', post: '✎ diary entry' };
+const ICONS = { journal: '❀ journal', spread: '✂ spread', post: '✎ diary entry', page: '✧ page' };
 
 /** The change that puts something in the trash; commit it together with the deletion. */
 export function trashChange(what, title, records, extra = {}) {

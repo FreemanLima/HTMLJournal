@@ -19,6 +19,15 @@ const TOPICS = [
     'The × on a scrap removes it from your scrap box, built-in stickers and tapes too.',
     'Copied a picture on another site? Press Ctrl+V inside a journal.',
   ]],
+  ['✧ your pages', [
+    '“my pages” at the top of home: “new page” makes a blog page or a mind map, with its own icon.',
+    'In a mind map, double-click empty space for a bubble. Click a bubble to branch, color, join or remove it; drag to move.',
+  ]],
+  ['👀 share your whole site', [
+    '“share my site” lets you tick what goes along. Your friend gets a read-only copy as it is right now.',
+    '“save a file” always works. “make a link” works when there is little in it, mostly words.',
+    'To see someone else’s, press “visit a site” and pick their file or paste their link.',
+  ]],
   ['💌 sharing', [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',

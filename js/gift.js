@@ -6,6 +6,7 @@ import { get, getAll, applyChanges } from './db.js';
 import { toDataURL, pack, unpack } from './backup.js';
 import { getSpreads, coverId, collageId } from './journals.js';
 import { listPosts } from './diary.js';
+import { listPages } from './pages.js';
 import { DEFAULT_HOME } from './home.js';
 import { reloadSettings } from './settings.js';
 import { h, status, uid } from './util.js';
@@ -36,7 +37,7 @@ async function collect(journal) {
   const spreads = [...await getSpreads(journal), ...(cover ? [cover] : []), ...collages];
   const theme = await get('settings', 'theme');
   const guestbook = await get('settings', 'guestbook');
-  const blog = [await get('settings', 'home'), await get('settings', 'hidden-presets'), ...posts];
+  const blog = [await get('settings', 'home'), await get('settings', 'hidden-presets'), ...posts, ...await listPages()];
   const used = JSON.stringify([journal, spreads, theme, blog]);
   return {
     journals: [journal],

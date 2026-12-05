@@ -8,6 +8,9 @@ import { commit } from './history.js';
 import { importFiles, assetURL } from './assets.js';
 import { mountShelf } from './shelf.js';
 import { diaryBlock } from './diary.js';
+import { sitemapBlock } from './pages.js';
+import { openSiteShare } from './siteshare.js';
+import { openVisitDialog } from './visit.js';
 import { WIDGETS } from './widgets.js';
 import { trackerWindow } from './tracker.js';
 import { h, uid, clone, status } from './util.js';
@@ -191,7 +194,12 @@ export async function mountHome(root, { go }) {
     });
   }
 
-  // the middle never moves: shelf on top, diary underneath
+  // the middle never moves: her pages, then the shelf, then the diary
+  const pages = sitemapBlock({ go });
+  pages.el.querySelector('.window-body').append(h('div', { class: 'site-actions' },
+    h('button', { class: 'btn', onclick: openSiteShare }, '💌 share my site'),
+    h('button', { class: 'btn', onclick: () => openVisitDialog({ go }) }, '👀 visit a site')));
+  middle.append(pages.el);
   const shelf = await mountShelf(middle, { go });
   const diary = diaryBlock();
   middle.append(diary.el);
@@ -252,13 +260,14 @@ export async function mountHome(root, { go }) {
     }
   }
 
+  await pages.render();
   await diary.render();
   await render();
 
   return {
     async afterHistory() {
       home = await loadHome();
-      await Promise.all([shelf.afterHistory(), diary.render()]);
+      await Promise.all([pages.render(), shelf.afterHistory(), diary.render()]);
       await render();
     },
     unmount() {},

@@ -4,6 +4,8 @@ import { status, isTyping } from './util.js';
 import { mountHome } from './home.js';
 import { mountEditor } from './editor.js';
 import { mountMap } from './map.js';
+import { mountPage } from './pages.js';
+import { mountVisit } from './visit.js';
 import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange, settings, switchLook } from './settings.js';
 import { LOOKS } from './looks.js';
@@ -22,6 +24,9 @@ function parseRoute() {
     if (parts[2] === 'map') return { name: 'map', journalId: parts[1] };
     return { name: 'editor', journalId: parts[1], cover: parts[2] === 'cover', spread: Math.max(1, parseInt(parts[2], 10) || 1) };
   }
+  if (parts[0] === 'p' && parts[1]) return { name: 'page', pageId: parts[1] };
+  if (parts[0] === 'v' && parts[1]) return { name: 'visit', code: parts[1] };
+  if (parts[0] === 'visit') return { name: 'visit' };
   return { name: 'shelf' };
 }
 
@@ -51,8 +56,9 @@ async function showRoute(force) {
     return;
   }
   view?.unmount?.();
+  view = null;
   app.replaceChildren();
-  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), shelf: () => mountHome(app, { go }) };
+  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), page: () => mountPage(app, r, { go }), visit: () => mountVisit(app, r, { go }), shelf: () => mountHome(app, { go }) };
   view = await mount[r.name]();
   if (view) view.route = r;
 }
@@ -72,7 +78,7 @@ async function stepHistory(fn, verb) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (isTyping(e) || document.querySelector('dialog:modal')) return;   // not behind an open box
+  if (isTyping(e) || document.querySelector('dialog:modal') || view?.route?.name === 'visit') return;   // not behind an open box, nor while visiting
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doHistory(undo, 'Undo'); }
   else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
@@ -88,6 +94,7 @@ window.addEventListener('hashchange', () => route());
 
 // Something was saved in another tab: show it here too.
 onOtherTab((changes) => inTurn(async () => {
+  if (view?.route?.name === 'visit') return;
   const busy = document.querySelector('dialog[open]') || document.activeElement?.isContentEditable;
   if (busy) { status('⚠ This journal changed in another tab: reload before editing further', true); return; }
   if (changes.some(c => c.store === 'settings' && c.key === 'theme')) await reloadSettings();

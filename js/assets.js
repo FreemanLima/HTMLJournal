@@ -91,6 +91,14 @@ export async function assetURL(assetOrId) {
   return url;
 }
 
+/** Show a picture that isn't saved here (a visited site). Returns a function that forgets it. */
+export function lendAsset(record) {
+  if (urlCache.has(record.id)) return null;
+  const url = URL.createObjectURL(record.blob);
+  urlCache.set(record.id, url);
+  return () => { urlCache.delete(record.id); URL.revokeObjectURL(url); };
+}
+
 /** Save an already-prepared image blob (e.g. a cut-out) as a new asset. */
 export async function saveBlobAsset(blob, { kind = 'photo', name = 'cut-out', w, h, source = null, junkId, presetKey } = {}) {
   requestPersistence();
