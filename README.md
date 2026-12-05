@@ -99,3 +99,11 @@ Plain HTML, CSS and JavaScript, no build step · [how the code is laid out](docs
 ✧･ﾟ made with ♡ and a glue stick ･ﾟ✧
 
 </div>
+
+---
+
+From the Human behind this, yes this project was coded 100% by AI, but as much as I understand the hate behind the way it is trained and how it remashes other peoples creative work and struggles I also see it as a tool for those that couldn't, I wanted to do a cute way for my girlfriend to have her own corner and blog, without much hassle, if you can't see that for some the creative aspects come from the ideation and not execution then I am sorry if this bothers you.
+
+For all others, if you want to play around with it, use it break it fork it, go nuts, stay happy.
+
+Signed by me, a human.
