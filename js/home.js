@@ -15,7 +15,7 @@ const MIME = 'application/x-htmljournal-window';
 const COLUMNS = ['left', 'right'];
 const LINKS = { type: 'links', title: '➳ quick links', links: [] };
 
-const DEFAULT_HOME = {
+export const DEFAULT_HOME = {
   id: 'home',
   layout: 2,
   columns: { left: ['links'], right: ['about', 'hello'] },

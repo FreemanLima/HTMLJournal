@@ -14,6 +14,11 @@ export function onHistoryChange(fn) {
 }
 function emit() { for (const fn of listeners) fn(); }
 
+// Other tabs of the journal are told when something is saved, so they don't keep showing old pages.
+const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('htmljournal') : null;
+const announce = (changes) => tabs?.postMessage(changes.map(c => ({ store: c.store, key: c.key })));
+export function onOtherTab(fn) { tabs?.addEventListener('message', (e) => fn(e.data)); }
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -27,6 +32,7 @@ export async function commit(label, changes, focus = null) {
   if (!real.length) return false;
   requestPersistence();   // writing counts too, not only imported pictures
   await applyChanges(real, 'after');
+  announce(real);
   undoStack.push({ label, changes: real, focus });
   if (undoStack.length > MAX_ENTRIES) undoStack.shift();
   redoStack.length = 0;
@@ -38,6 +44,7 @@ export async function undo() {
   const entry = undoStack.pop();
   if (!entry) return null;
   await applyChanges(entry.changes, 'before');
+  announce(entry.changes);
   redoStack.push(entry);
   emit();
   return entry;
@@ -47,6 +54,7 @@ export async function redo() {
   const entry = redoStack.pop();
   if (!entry) return null;
   await applyChanges(entry.changes, 'after');
+  announce(entry.changes);
   undoStack.push(entry);
   emit();
   return entry;

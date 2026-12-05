@@ -65,9 +65,10 @@ async function myFonts(html) {
 
 /** Swap this browser's private blob: addresses for the pictures themselves. */
 async function inline(text) {
-  const urls = [...new Set(text.match(/blob:[^"'()\s&\\;]+/g) ?? [])];
+  const mine = new RegExp(`blob:${location.origin.replace(/[.]/g, '\\.')}/[0-9a-f-]+`, 'g');   // only real addresses, not words she wrote
+  const urls = [...new Set(text.match(mine) ?? [])];
   const data = new Map(await Promise.all(urls.map(async u => [u, await toDataURL(await (await fetch(u)).blob())])));
-  return text.replace(/blob:[^"'()\s&\\;]+/g, u => data.get(u));
+  return text.replace(mine, u => data.get(u));
 }
 
 const PAGE_CSS = `

@@ -133,7 +133,8 @@ export async function switchLook(name) {
   if (!LOOKS[name] || name === current.look) return;
   const next = clone(current);
   next.saved[next.look] = lookParts(next);
-  const parts = next.saved[name] ?? lookPreset(name);
+  const preset = lookPreset(name);
+  const parts = Object.fromEntries(Object.entries(preset).map(([k, v]) => [k, { ...v, ...next.saved[name]?.[k] }]));
   for (const [key, value] of Object.entries(parts)) Object.assign(next[key], clone(value));
   next.look = name;
   await saveSettings(next, `Switched to ${LOOKS[name].label}`);

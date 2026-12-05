@@ -6,6 +6,7 @@ import { get, getAll, applyChanges } from './db.js';
 import { toDataURL, pack, unpack } from './backup.js';
 import { getSpreads, coverId, collageId } from './journals.js';
 import { listPosts } from './diary.js';
+import { DEFAULT_HOME } from './home.js';
 import { reloadSettings } from './settings.js';
 import { h, status, uid } from './util.js';
 import { play } from './sounds.js';
@@ -61,7 +62,36 @@ export async function buildGift(journal, { secret, note = '', hint = '' }) {
   };
 }
 
-/** Decrypt and add the present. Never overwrites anything she already has. */
+/**
+ * The site-wide records she may already have if she looked around before opening.
+ * The present's version wins, and what she added herself is kept alongside it.
+ * Returns null to leave hers as it is.
+ */
+function unite(mine, theirs) {
+  if (theirs.id === 'theme') return theirs;
+  if (theirs.id === 'guestbook') {
+    const known = new Set(theirs.entries.map(e => e.id));
+    return { ...theirs, entries: [...theirs.entries, ...mine.entries.filter(e => !known.has(e.id))].sort((a, b) => a.at - b.at) };
+  }
+  if (theirs.id === 'home' && theirs.layout === 2 && mine.layout === 2) {
+    const out = structuredClone(theirs);
+    for (const side of ['left', 'right']) {
+      for (const id of mine.columns[side] ?? []) {
+        const win = mine.windows[id];
+        if (!win || JSON.stringify(win) === JSON.stringify(out.windows[id])) continue;
+        // built-in windows exist on both sides: hers is only worth keeping if she changed it
+        if (JSON.stringify(win) === JSON.stringify(DEFAULT_HOME.windows[id])) continue;
+        const key = out.windows[id] ? `${id}-mine` : id;
+        out.windows[key] = win;
+        out.columns[side].push(key);
+      }
+    }
+    return out;
+  }
+  return null;
+}
+
+/** Decrypt and add the present. Her journals, entries and pictures are never overwritten. */
 export async function openGift(gift, secret) {
   const key = await deriveKey(secret, await fromBase64(gift.salt), gift.iterations);
   let plain;
@@ -74,7 +104,12 @@ export async function openGift(gift, secret) {
   const changes = [];
   for (const [store, records] of Object.entries(stores)) {
     for (const rec of await Promise.all(records.map(unpack))) {
-      if (!(await get(store, rec.id))) changes.push({ store, key: rec.id, after: rec });
+      const mine = await get(store, rec.id);
+      if (!mine) changes.push({ store, key: rec.id, after: rec });
+      else if (store === 'settings') {
+        const after = unite(mine, rec);
+        if (after) changes.push({ store, key: rec.id, after });
+      }
     }
   }
   changes.push({ store: 'settings', key: 'gift-opened', after: { id: 'gift-opened', giftId: gift.id } });
@@ -176,7 +211,7 @@ export function showUnwrap(gift, { go, onRemove }) {
       open.focus();
     } catch (err) {
       console.warn(err);
-      error.textContent = err.message || "Couldn't open it.";
+      error.textContent = err.name === 'QuotaExceededError' ? 'This browser is out of space for the present ♡ free some up and try again' : err.message || "Couldn't open it.";
       button.disabled = false;
       box.classList.remove('wiggle');
       void box.offsetWidth;               // restart the animation

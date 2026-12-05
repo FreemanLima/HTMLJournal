@@ -843,7 +843,8 @@ textarea {
 @keyframes y2k-float { to { transform: translateY(340px); } }
 @keyframes y2k-shine { from { background-position: 150% 0, 0 0; } to { background-position: -100% 0, 200% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  :root:is([data-look="kawaii"], [data-look="neon"]) :is(body::before, body::after) { animation: none; }
+  :root:is([data-look="kawaii"], [data-look="neon"]) body::before,
+  :root:is([data-look="kawaii"], [data-look="neon"]) body::after { animation: none; }
   :root:is([data-look="kawaii"], [data-look="neon"]) :is(.titlebar, .titlebar > span:first-child::after) { animation: none; }
 }
 

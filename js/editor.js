@@ -45,7 +45,7 @@ export async function mountEditor(root, route, { go }) {
   if (!journal) { go('#/'); return null; }
   const isCover = !!route.cover;
   const isSingle = isCover || isCollage;     // one sheet: nothing to flip, add or delete
-  if (!isSingle) await showClosedCover(journal);   // up first, so the pages never peek out before it opens
+  if (!isSingle) await showClosedCover(journal).catch(err => console.warn('Could not show the cover', err));   // up first, so the pages never peek out before it opens
   const loadSheets = async () => (isCover ? [await getCover(journal)] : isCollage ? [await getCollage(post.id)] : getSpreads(journal));
   let spreads = await loadSheets();
   const sheetW = sheetWidth(spreads[0]);

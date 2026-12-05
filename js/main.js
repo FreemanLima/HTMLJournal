@@ -1,5 +1,5 @@
 import { openDB } from './db.js';
-import { undo, redo } from './history.js';
+import { undo, redo, onOtherTab } from './history.js';
 import { status, isTyping } from './util.js';
 import { mountHome } from './home.js';
 import { mountEditor } from './editor.js';
@@ -85,6 +85,15 @@ window.addEventListener('journal:undo', () => doHistory(undo, 'Undo'));
 window.addEventListener('journal:redo', () => doHistory(redo, 'Redo'));
 
 window.addEventListener('hashchange', () => route());
+
+// Something was saved in another tab: show it here too.
+onOtherTab((changes) => inTurn(async () => {
+  const busy = document.querySelector('dialog[open]') || document.activeElement?.isContentEditable;
+  if (busy) { status('⚠ This journal changed in another tab: reload before editing further', true); return; }
+  if (changes.some(c => c.store === 'settings' && c.key === 'theme')) await reloadSettings();
+  if (view?.afterHistory) await view.afterHistory({ changes });
+  else await showRoute(true);
+}));
 
 // A save the browser refused must never pass silently.
 window.addEventListener('unhandledrejection', (e) => {

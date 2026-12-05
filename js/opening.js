@@ -13,7 +13,9 @@ export async function showClosedCover(journal) {
   const seen = opened();
   if (!seen || seen.includes(journal.id)) return;      // storage blocked: don't nag every time
   const height = Math.round(Math.min(600, innerHeight * 0.72, (innerWidth - 40) * SPREAD_H / PAGE_W));
+  const where = location.hash;
   const front = await coverFace(await getCover(journal), journal.cover, 'front', height);
+  if (location.hash !== where) return;                  // she already went somewhere else
   const leaf = h('div', { class: 'opening-leaf' }, front);
   const book = h('button', { type: 'button', class: 'opening-book', 'aria-label': `Open ${journal.title}`,
     style: { width: `${height * PAGE_W / SPREAD_H}px`, height: `${height}px`, '--cover': journal.cover } },

@@ -43,6 +43,7 @@ export async function importFiles(files, kind = 'photo', maxSide = MAX_SIDE) {
       await put('assets', asset);
       out.push(asset);
     } catch (err) {
+      if (err?.name === 'QuotaExceededError') throw err;      // the status bar says the browser is full
       console.warn('Could not import', file.name, err);
     }
   }
