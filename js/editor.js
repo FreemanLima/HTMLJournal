@@ -94,6 +94,8 @@ export async function mountEditor(root, route, { go }) {
     zoomLabel,
     h('button', { class: 'btn small', title: 'Zoom in (Ctrl + scroll)', 'aria-label': 'Zoom in', onclick: () => zoomBy(1.25) }, '+'),
     focusBtn);
+  // pressing a writing tool must not take the cursor out of the words
+  menu.addEventListener('mousedown', (e) => { if (menu.classList.contains('writing') && !e.target.closest('select, input')) e.preventDefault(); });
   const stage = h('div', { class: 'stage' }, spreadEl, menu, zoomBar);
 
   const navLabel = h('span', { class: 'nav-label' });
@@ -242,6 +244,7 @@ export async function mountEditor(root, route, { go }) {
 
   // ---------- spreads ----------
   async function showSpread(i) {
+    await endEditing?.();
     const next = clamp(i, 0, spreads.length - 1);
     // turn the page only when moving between two spreads that are already showing
     const dir = spread && !isSingle && spreads[next].id !== spread.id ? Math.sign(next - idx) || 1 : 0;
@@ -579,7 +582,12 @@ export async function mountEditor(root, route, { go }) {
     const w = menu.offsetWidth, hh = menu.offsetHeight;
     let top = r.bottom - s.top + 24;
     if (top + hh > s.height - 6) top = r.top - s.top - hh - 58;     // clear of the rotate knob
-    menu.style.left = `${clamp(r.left - s.left + r.width / 2 - w / 2, 6, Math.max(6, s.width - w - 6))}px`;
+    let side = r.left - s.left + r.width / 2 - w / 2;
+    if (top < 6 && menu.classList.contains('writing')) {            // no room above or below: sit beside the words
+      const after = r.left - s.left + r.width + 12;
+      side = after + w < s.width - 6 ? after : r.left - s.left - w - 12;
+    }
+    menu.style.left = `${clamp(side, 6, Math.max(6, s.width - w - 6))}px`;
     menu.style.top = `${clamp(top, 6, Math.max(6, s.height - hh - 6))}px`;
   }
 
@@ -940,7 +948,11 @@ export async function mountEditor(root, route, { go }) {
     editText(item.id, true);
   }
 
+  let endEditing = null;      // finishes the writing that's going on
+
   function editText(id, selectAll = true) {
+    endEditing?.();
+    if (selectedId !== id) select(id);
     const el = elFor(id);
     const item = findItem(id);
     if (!el || !item) return;
@@ -949,35 +961,106 @@ export async function mountEditor(root, route, { go }) {
     body.textContent = item.text;             // edit the plain words, without effect spans
     el.classList.add('editing');
     selLayer.classList.add('editing');
-    menu.classList.add('away');
     body.contentEditable = 'plaintext-only';
     if (body.contentEditable !== 'plaintext-only') body.contentEditable = 'true';
     body.focus();
     if (selectAll) document.getSelection().selectAllChildren(body);
+
+    // her cursor, remembered so the writing tools can hand it back
+    let caret = null;
+    const remember = () => {
+      const sel = document.getSelection();
+      if (sel.rangeCount && body.contains(sel.anchorNode)) caret = sel.getRangeAt(0).cloneRange();
+    };
+    const back = () => {
+      body.focus();
+      if (!caret) return;
+      const sel = document.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(caret);
+    };
+    remember();
+    writingTools(item, el, back, () => finish());
+
+    const outside = (node) => !el.contains(node) && !menu.contains(node);
+    const onPress = (e) => { if (outside(e.target)) finish(); };
+    const onLeave = (e) => { if (e.relatedTarget && outside(e.relatedTarget)) finish(); };
+    const onKeys = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); finish(); }
+      e.stopPropagation();
+    };
     const finish = async () => {
-      body.removeEventListener('blur', finish);
+      if (!endEditing) return;
+      endEditing = null;
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('selectionchange', remember);
+      for (const x of [el, menu]) { x.removeEventListener('focusout', onLeave); x.removeEventListener('keydown', onKeys); }
+      body.removeEventListener('input', positionMenu);
+      const text = body.innerText.replace(/\n$/, '');
+      body.blur();
       body.contentEditable = 'false';
       el.classList.remove('editing');
       selLayer.classList.remove('editing');
-      menu.classList.remove('away');
-      const text = body.innerText.replace(/\n$/, '');
+      menu.classList.remove('writing');
       if (text.trim() === '') {
         spread.items = spread.items.filter(i => i.id !== id);
-        selectedId = null;
+        if (selectedId === id) selectedId = null;
         await renderSpread();
         await persist(before, 'Removed empty text');
         return;
       }
       if (text !== item.text) delete item.bind;   // her own words now
       item.text = text;
-      await persist(before, 'Wrote text');
-      if (item.fx) await renderSpread();
+      body.textContent = text;
+      const saving = persist(before, 'Wrote text');
+      if (item.fx) await renderSpread(); else renderSelection();
+      await saving;
     };
-    body.addEventListener('blur', finish);
-    body.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); body.blur(); }
-      e.stopPropagation();
+    endEditing = finish;
+    document.addEventListener('pointerdown', onPress, true);
+    document.addEventListener('selectionchange', remember);
+    for (const x of [el, menu]) { x.addEventListener('focusout', onLeave); x.addEventListener('keydown', onKeys); }
+    body.addEventListener('input', positionMenu);
+  }
+
+  /** The little menu while she writes: changes show at once and the cursor stays put. */
+  function writingTools(item, el, back, done) {
+    let symbolsOpen = false;
+    const apply = (fn) => { fn(); placeItem(el, item); draw(); back(); };
+    const button = (face, title, onclick, on) => h('button', { type: 'button', class: `btn small${on ? ' on' : ''}`, title, 'aria-label': title, onclick }, face);
+    const toggle = (key, face, title) => button(face, title, () => apply(() => { if (item[key]) delete item[key]; else item[key] = true; }), item[key]);
+    const resize = (f) => apply(() => {
+      const size = clamp(Math.round(item.size * f), 12, 200);
+      item.w = Math.round(item.w * size / item.size);
+      item.size = size;
     });
+    const picker = symbolPicker((s) => { back(); document.execCommand('insertText', false, s); });
+    function draw() {
+      const font = h('select', { title: 'Font', 'aria-label': 'Font', onchange: () => apply(() => { item.font = font.value; }) },
+        allFonts().map(f => h('option', { value: f.key, selected: f.key === item.font, style: { fontFamily: f.css } }, f.label)));
+      const ink = h('input', { type: 'color', value: item.color, title: 'Ink color', 'aria-label': 'Ink color', onchange: () => apply(() => { item.color = ink.value; }) });
+      const paper = h('input', { type: 'color', value: item.bg ?? '#fff3a8', title: 'Background color', 'aria-label': 'Background color', onchange: () => apply(() => { item.bg = paper.value; }) });
+      const align = item.align ?? 'left';
+      picker.hidden = !symbolsOpen;
+      menu.replaceChildren(
+        h('div', { class: 'float-row' }, font, ink,
+          button('A\u2212', 'Smaller', () => resize(1 / 1.15)), button('A+', 'Bigger', () => resize(1.15))),
+        h('div', { class: 'float-row' },
+          toggle('bold', h('b', {}, 'B'), 'Bold'), toggle('italic', h('i', {}, 'I'), 'Italic'), toggle('underline', h('u', {}, 'U'), 'Underline'),
+          button(`\u2261 ${align}`, 'Alignment', () => apply(() => {
+            const next = { left: 'center', center: 'right', right: '' }[align];
+            if (next) item.align = next; else delete item.align;
+          })),
+          h('label', { class: 'text-bg' }, 'back', paper),
+          item.bg && button('clear', 'Remove background', () => apply(() => { delete item.bg; })),
+          button('\u2661 cute faces', 'Symbols and faces', () => { symbolsOpen = !symbolsOpen; draw(); back(); }, symbolsOpen),
+          button('\u2713 done', 'Finish writing (Esc)', done)),
+        picker);
+      menu.hidden = false;
+      menu.classList.add('writing');
+      positionMenu();
+    }
+    draw();
   }
 
   // ---------- pointer: move / rotate / scale ----------
@@ -1519,6 +1602,7 @@ from ${a.source}`;
     afterHistory,
     refreshSettings,
     unmount() {
+      endEditing?.();
       ro.disconnect();
       glide.stop();
       document.body.classList.remove('focusing');

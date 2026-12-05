@@ -70,13 +70,24 @@ const SYMBOLS = {
   hearts: ['♡', '♥', '❤', '❥', 'ღ', '💗', '💖', '💘', '🎀'],
   sparkles: ['✦', '✧', '⋆', '˚', '｡', '☆', '★', '✨', '⊹', '₊', '☾', '☼'],
   cute: ['✿', '❀', '🌸', '🌷', '🍓', '🍒', '🦋', '🐇', '🧸', '☁', '❄', '☂', '♫', '✎', '✉', '➳'],
-  faces: ['(◕‿◕✿)', '(｡♥‿♥｡)', '(っ◔◡◔)っ ♥', '(´｡• ᵕ •｡`)', 'ฅ^•ﻌ•^ฅ', 'ʕ•ᴥ•ʔ', '(≧◡≦)', '(╥﹏╥)', '(¬‿¬)', '(づ｡◕‿‿◕｡)づ', '(－_－) zzZ', '☆*:.｡.o(≧▽≦)o.｡.:*☆'],
-  dividers: ['⋆｡°✩⋆｡°✩⋆', '♡₊˚ ⊹ ♡₊˚ ⊹ ♡', '✿ ❀ ✿ ❀ ✿ ❀ ✿', '┈┈┈┈ ⋆ ☾ ⋆ ┈┈┈┈', '.・゜゜・． ★ .・゜゜・．'],
+  happy: ['(◕‿◕✿)', '(◠‿◠✿)', '(✿◠‿◠)', '＼(^o^)／', '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '(≧◡≦)', '(*^▽^*)', '(๑˃ᴗ˂)ﻭ', '٩(◕‿◕｡)۶', 'ヽ(•‿•)ノ', '(＾ω＾)', '(ᵔ◡ᵔ)', '✧(｡•̀ᴗ-)✧', '(b ᵔ▽ᵔ)b', '(☆▽☆)', '°˖✧◝(⁰▿⁰)◜✧˖°'],
+  love: ['(｡♥‿♥｡)', '(っ◔◡◔)っ ♥', '(♡˙︶˙♡)', '(づ￣ ³￣)づ', '( ˘ ³˘)♥', '(♥ω♥*)', '(｡・//ε//・｡)', '♡(ӦｖӦ｡)', '(´∩｡• ᵕ •｡∩`)', '(ღ˘⌣˘ღ)', '(*♡∀♡)', '( ´ ▽ ` ).｡ｏ♡', 'ʕっ•ᴥ•ʔっ ♡', '(≧◡≦) ♡', '♡＼(￣▽￣)／♡', '(๑♡⌓♡๑)'],
+  shy: ['(⁄ ⁄•⁄ω⁄•⁄ ⁄)', '(｡•́︿•̀｡)', '(〃▽〃)', '(*/ω＼)', '(⸝⸝⸝ᵕᴗᵕ⸝⸝⸝)', '(´｡• ᵕ •｡`)', '(๑•﹏•)', '(,,>﹏<,,)', '(¬‿¬)', '(˶ᵔ ᵕ ᵔ˶)', '(◞‸◟)', '( •⌄• ू )✧', '(⑅˘꒳˘)', '(つ≧▽≦)つ'],
+  feelings: ['(╥﹏╥)', '(ಥ﹏ಥ)', '(っ˘̩╭╮˘̩)っ', '(｡╯︵╰｡)', '(－_－) zzZ', '(￣ρ￣)..zzZZ', '(⊙_⊙)', '(・_・ヾ', '(ಠ_ಠ)', '(╯°□°)╯︵ ┻━┻', '┬─┬ノ( º _ ºノ)', '¯\\_(ツ)_/¯', '(눈_눈)', '(＃`Д´)', '(°ロ°) !', '(×_×)'],
+  animals: ['ฅ^•ﻌ•^ฅ', '(=^･ω･^=)', '(=①ω①=)', '₍˄·͈༝·͈˄₎◞', 'ʕ•ᴥ•ʔ', 'ʕ ꈍᴥꈍʔ', '(ᵔᴥᵔ)', 'U・ᴥ・U', '(•ㅅ•)', '૮₍ ˶• ༝ •˶ ₎ა', '(・θ・)', '(°◇°)~ <><', '<コ:彡', '>^•-•^<', '(•ө•)♡', '₍ᐢ•ﻌ•ᐢ₎'],
+  doing: ['(つ✧ω✧)つ', '☕(^ᴗ^)', '( ˘▽˘)っ♨', '(っ˘ڡ˘ς)', '♪~ ᕕ(ᐛ)ᕗ', 'ヾ(´〇`)ﾉ♪♪♪', '(∩^o^)⊃━☆ﾟ.*･｡', '✎(ᵕ—ᴗ—)', 'ᕙ(•̀ ᴗ •́)ᕗ', '(＾▽＾)ノシ', '(ノ^_^)ノ', '⌒(o^▽^o)ノ', '(ɔ ˘⌣˘)˘⌣˘ c)', '( ^^)っ✂'],
+  dividers: ['⋆｡°✩⋆｡°✩⋆', '✧･ﾟ: *✧･ﾟ:*', '｡･:*˚:✧｡', '━━━━ ♡ ━━━━', '•───────•°•❀•°•───────•', '˗ˏˋ ★ ˎˊ˗', '⊹˚₊‧───────‧₊˚⊹', 'ʚ♡ɞ', '꒰ ♡ ꒱', '₊˚⊹♡', '⋆⭒˚｡⋆', '♡₊˚ ⊹ ♡₊˚ ⊹ ♡', '✿ ❀ ✿ ❀ ✿ ❀ ✿', '┈┈┈┈ ⋆ ☾ ⋆ ┈┈┈┈', '.・゜゜・． ★ .・゜゜・．'],
 };
 
-/** The symbol box. insert(text) puts one into the writing. */
+/** The symbol box, one drawer at a time. insert(text) puts one into the writing. */
 export function symbolPicker(insert) {
-  return h('div', { class: 'symbols', hidden: true }, Object.entries(SYMBOLS).map(([title, list]) =>
-    h('div', { class: 'symbol-row' }, h('span', { class: 'tiny' }, title),
-      list.map(s => h('button', { type: 'button', class: 'mini', onmousedown: (e) => e.preventDefault(), onclick: () => insert(s) }, s)))));
+  const grid = h('div', { class: 'symbol-row' });
+  const keep = (e) => e.preventDefault();    // the cursor stays in the writing
+  const tabs = Object.keys(SYMBOLS).map(title => h('button', { type: 'button', class: 'btn small', onmousedown: keep, onclick: () => open(title) }, title));
+  function open(title) {
+    for (const tab of tabs) tab.classList.toggle('on', tab.textContent === title);
+    grid.replaceChildren(...SYMBOLS[title].map(s => h('button', { type: 'button', class: 'mini', onmousedown: keep, onclick: () => insert(s) }, s)));
+  }
+  open(Object.keys(SYMBOLS)[0]);
+  return h('div', { class: 'symbols', hidden: true }, h('div', { class: 'symbol-tabs' }, tabs), grid);
 }

@@ -900,3 +900,12 @@ body.focusing .toolbar { display: none; }
 /* pen, tape and selection settings stay reachable */
 body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolbar { display: grid; }
 body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolbar-row { display: none; }
+
+/* ============ writing tools & cute faces ============ */
+.float-menu.writing { width: min(390px, calc(100% - 12px)); }
+.float-menu.writing .float-row { flex-wrap: wrap; justify-content: center; }
+.float-menu.writing .btn.on, .symbol-tabs .btn.on { font-weight: bold; background: color-mix(in srgb, var(--accent) 22%, var(--win)); }
+.float-menu .symbols { width: 100%; max-height: 180px; margin: 0; }
+.symbol-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 4px; }
+.symbols .symbol-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.symbols .symbol-row .mini { width: auto; min-width: 24px; height: auto; min-height: 24px; padding: 2px 6px; white-space: nowrap; }
