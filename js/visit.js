@@ -8,7 +8,7 @@ import { readSite, unpackLink } from './siteshare.js';
 import { fillSpread, spreadSkeleton, spreadThumbnail, itemElement, coverFace } from './spreadview.js';
 import { sheetWidth, SPREAD_H, PAGE_W, SPINE_W } from './journals.js';
 import { openPocket } from './pockets.js';
-import { pageIcon } from './pages.js';
+import { pageIcon, blogArticle } from './pages.js';
 import { mapBoard } from './mindmap.js';
 import { renderRich } from './rich.js';
 import { animate } from './textfx.js';
@@ -202,7 +202,7 @@ export async function mountVisit(root, route, { go }) {
         view.replaceChildren(bar, h('div', { class: 'visit-map' }, h('h2', {}, `${page.icon} ${page.title}`), board.el));
         board.show(page);
         board.fit();
-      } else view.replaceChildren(bar, h('div', { class: 'visit-page' }, await article(`${page.icon} ${page.title}`, null, page.html)));
+      } else view.replaceChildren(bar, h('div', { class: 'visit-page' }, await blogArticle(page)));
       view.scrollTop = 0;
       return;
     }

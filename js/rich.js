@@ -97,7 +97,7 @@ export async function renderRich(el, html, { embeds } = {}) {
 }
 
 /** A writing box with its toolbar. Returns { el, area, html() }. */
-export async function richEditor(initial = '') {
+export async function richEditor(initial = '', { blocks = false } = {}) {
   const area = h('div', { class: 'rich rich-area', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Your writing' });
   await renderRich(area, initial);
 
@@ -187,6 +187,30 @@ export async function richEditor(initial = '') {
     if (e.dataTransfer.files.length) addPictures([...e.dataTransfer.files]);
   });
 
+  // extras for whole pages: headings, quotes, dividers, links
+  const block = (tag) => {
+    remember();
+    run('formatBlock', document.queryCommandValue('formatBlock') === tag ? 'div' : tag);
+  };
+  const quiet = (label, title, onclick) => h('button', { type: 'button', class: 'btn small', title, onmousedown: (e) => e.preventDefault(), onclick }, label);
+  const addLink = () => {
+    remember();
+    const words = saved && !saved.collapsed;
+    const url = webAddress(prompt('Paste the web address:') ?? '');
+    if (!url) return;
+    if (words) { run('createLink', url.href); return; }
+    const a = h('a', { href: url.href }, url.hostname.replace(/^www\./, ''));
+    run('insertHTML', `${a.outerHTML}&nbsp;`);
+  };
+  const extras = blocks ? [
+    quiet('H heading', 'Make this line a heading (press again to undo)', () => block('h3')),
+    quiet('❝ quote', 'Make this line a quote', () => block('blockquote')),
+    quiet('┄ divider', 'A line across the page', () => { remember(); run('insertHorizontalRule'); }),
+    quiet('☑ checklist line', 'A line with a little box', () => { remember(); run('insertText', '☐ '); }),
+    quiet('➳ web link', 'Link some words to a web address', addLink),
+    quiet('☾ today', 'Write today’s date', () => { remember(); run('insertText', new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })); }),
+  ] : [];
+
   const toolbar = h('div', { class: 'rich-toolbar' },
     button(h('b', {}, 'B'), 'Bold', 'bold'),
     button(h('i', {}, 'I'), 'Italic', 'italic'),
@@ -205,6 +229,7 @@ export async function richEditor(initial = '') {
     h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { symbols.hidden = !symbols.hidden; } }, '♡ symbols'),
     h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { remember(); picker.click(); } }, '❀ picture'),
     h('button', { type: 'button', class: 'btn small', title: 'A YouTube, Spotify or SoundCloud player', onmousedown: (e) => e.preventDefault(), onclick: askEmbed }, '♫ music / video'),
+    extras,
     picker);
 
   return { el: h('div', { class: 'rich-editor' }, toolbar, symbols, area), area, html: () => sanitize(area.innerHTML) };

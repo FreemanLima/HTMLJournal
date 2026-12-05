@@ -21,7 +21,9 @@ const TOPICS = [
   ]],
   ['✧ your pages', [
     '“my pages” at the top of home: “new page” makes a blog page or a mind map, with its own icon.',
-    'In a mind map, double-click empty space for a bubble. Click a bubble to branch, color, join or remove it; drag to move.',
+    'On a blog page, click the paper and write right on it. It saves by itself; pick the paper, width and a banner picture.',
+    'In a mind map, double-click empty space for a bubble, or a bubble to write in it. Tab makes a branch, Shift+Enter a neighbor.',
+    'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
   ['👀 share your whole site', [
     '“share my site” lets you tick what goes along. Your friend gets a read-only copy as it is right now.',
