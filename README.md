@@ -88,7 +88,7 @@ Then open http://127.0.0.1:8765.
 
 <div align="center">
 
-Plain HTML, CSS and JavaScript, no build step · [how the code is laid out](docs/DEVELOPMENT.md) · [the original idea](docs/VISION.md)
+Plain HTML, CSS and JavaScript, no build step · [how the code is laid out](docs/DEVELOPMENT.md) · [the original idea](docs/VISION.md) · [MIT license](LICENSE)
 
 ✧･ﾟ made with ♡ and a glue stick ･ﾟ✧
 
