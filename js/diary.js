@@ -158,7 +158,7 @@ export function diaryBlock() {
 
   async function entry(post) {
     const body = h('div', { class: 'rich post-body' });
-    await renderRich(body, post.html);
+    await renderRich(body, post.html, { embeds: 'play' });
     animate(body);
     return h('article', { class: 'window post' },
       h('div', { class: 'titlebar' }, h('span', {}, post.title || 'untitled ♡'),

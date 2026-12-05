@@ -106,7 +106,7 @@ Pick one from the **look** list at the bottom. The first is the pink old web abo
 5. Made a mistake? **Ctrl+Z**. Lost? Press **? help**.
 
 > [!IMPORTANT]
-> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. **Ctrl + scroll** zooms into the pages, and **focus** hides everything else. The diary has an **organizer** with search, folders and grouping. A **tracker** keeps mood, focus rounds and fitness, with a month or year **wrapped**. Home page windows include a **to-do list**, a **pomodoro timer** and a **mixtape** for YouTube, Spotify and SoundCloud links. Don't use a private window, and don't let the browser wipe site data on close.
+> Everything is saved **only in your browser**, on that computer. Press **save backup** on the shelf now and then. Tick **weekly by itself** to have one saved to your downloads. **Restore backup** brings it all back, here or somewhere else. Deleted things wait in the **trash** until you empty it. **Ctrl + scroll** zooms into the pages, and **focus** hides everything else. Diary entries can hold **YouTube, Spotify and SoundCloud** players. The diary has an **organizer** with search, folders and grouping. A **tracker** keeps mood, focus rounds and fitness, with a month or year **wrapped**. Home page windows include a **to-do list**, a **pomodoro timer** and a **mixtape** for YouTube, Spotify and SoundCloud links. Don't use a private window, and don't let the browser wipe site data on close.
 
 ## 🏺 Junk Jar, the Firefox add-on
 

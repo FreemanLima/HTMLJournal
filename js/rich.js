@@ -6,10 +6,23 @@ import { importFiles, assetURL } from './assets.js';
 import { allFonts } from './fonts.js';
 import { h, status } from './util.js';
 import { EFFECTS, applyEffect, symbolPicker } from './textfx.js';
+import { embedFor, webAddress } from './widgets.js';
 
 const TAGS = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'span', 'font', 'mark', 'h3', 'ul', 'ol', 'li', 'blockquote', 'img', 'a', 'hr']);
 const DROP = new Set(['script', 'style', 'iframe', 'object', 'embed', 'template', 'svg', 'math', 'noscript', 'title', 'head']);
 const STYLES = ['color', 'background-color', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-decoration-line', 'text-align'];
+
+/** A song or video in an entry. Only the link is kept; the player is made when the entry is shown. */
+function embedBlock(address) {
+  if (!embedFor(address)) return null;
+  const url = webAddress(address);
+  const el = document.createElement('div');
+  el.className = 'embed';
+  el.dataset.embed = url.href;
+  el.contentEditable = 'false';
+  el.textContent = `♫ ${url.hostname.replace(/^www\./, '')}${url.pathname}${url.search}`;
+  return el;
+}
 
 function copyClean(from, to) {
   for (const node of from.childNodes) {
@@ -17,6 +30,11 @@ function copyClean(from, to) {
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
     const tag = node.localName;
     if (DROP.has(tag)) continue;
+    if (node.hasAttribute('data-embed')) {
+      const block = embedBlock(node.getAttribute('data-embed'));
+      if (block) to.append(block);
+      continue;
+    }
     if (!TAGS.has(tag)) { copyClean(node, to); continue; }
     const el = document.createElement(tag);
     if (tag === 'img') {
@@ -54,9 +72,23 @@ function cleanFragment(html) {
 
 export const sanitize = (html) => cleanFragment(html).innerHTML;
 
-/** Put stored writing into an element, with her pictures filled in. */
-export async function renderRich(el, html) {
+/**
+ * Put stored writing into an element, with her pictures filled in.
+ * embeds: 'play' makes the real players, 'link' plain links (shared files), otherwise a label.
+ */
+export async function renderRich(el, html, { embeds } = {}) {
   el.replaceChildren(...cleanFragment(html).childNodes);
+  for (const block of el.querySelectorAll('.embed')) {
+    const address = block.dataset.embed;
+    if (embeds === 'play') {
+      const player = embedFor(address);
+      block.replaceChildren(h('iframe', { class: `player${player.video ? ' video' : ''}`, src: player.src, height: player.height, title: 'music or video', loading: 'lazy',
+        allow: 'encrypted-media; fullscreen; picture-in-picture; clipboard-write', referrerpolicy: 'strict-origin-when-cross-origin' }));
+      block.classList.add('playing');
+    } else if (embeds === 'link') {
+      block.replaceChildren(h('a', { href: address, target: '_blank', rel: 'noopener noreferrer' }, `▶ listen or watch: ${block.textContent.slice(2)}`));
+    }
+  }
   await Promise.all([...el.querySelectorAll('img[data-asset]')].map(async (img) => {
     const url = await assetURL(img.dataset.asset);
     if (url) img.src = url;
@@ -119,13 +151,36 @@ export async function richEditor(initial = '') {
     if (assets.length) status('Added a picture to your entry ✿');
   }
 
-  // pasting: plain words only, or a copied picture
+  /** Put a player under the line she is on, with a fresh line after it. */
+  function addEmbed(address) {
+    const block = embedBlock(address);
+    if (!block) return false;
+    let line = saved && area.contains(saved.startContainer) && saved.startContainer !== area ? saved.startContainer : null;
+    while (line && line.parentNode !== area) line = line.parentNode;
+    const after = h('div', {}, h('br'));
+    if (line) line.after(block, after); else area.append(block, after);
+    area.focus();
+    getSelection().collapse(after, 0);
+    remember();
+    status('Added it ♫ the player shows once you post');
+    return true;
+  }
+  const askEmbed = () => {
+    remember();
+    const address = prompt('Paste a YouTube, Spotify or SoundCloud link:')?.trim();
+    if (address && !addEmbed(address)) status('That is not a YouTube, Spotify or SoundCloud link ♡', true);
+  };
+  area.addEventListener('click', (e) => { const block = e.target.closest('.embed'); if (block) { block.remove(); status('Took the player out'); } });
+
+  // pasting: plain words only, a copied picture, or a song link on its own
   area.addEventListener('paste', (e) => {
     e.preventDefault();
     e.stopPropagation();
     const files = [...e.clipboardData.files];
     if (files.length) { remember(); addPictures(files); return; }
-    document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    const text = e.clipboardData.getData('text/plain');
+    if (/^\s*https?:\/\/\S+\s*$/.test(text)) { remember(); if (addEmbed(text.trim())) return; }
+    document.execCommand('insertText', false, text);
   });
   area.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -149,6 +204,7 @@ export async function richEditor(initial = '') {
     h('button', { type: 'button', class: 'btn small', title: 'Remove formatting', onmousedown: (e) => e.preventDefault(), onclick: () => { remember(); effect(''); run('removeFormat'); } }, '✁ plain'),
     h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { symbols.hidden = !symbols.hidden; } }, '♡ symbols'),
     h('button', { type: 'button', class: 'btn small', onmousedown: (e) => e.preventDefault(), onclick: () => { remember(); picker.click(); } }, '❀ picture'),
+    h('button', { type: 'button', class: 'btn small', title: 'A YouTube, Spotify or SoundCloud player', onmousedown: (e) => e.preventDefault(), onclick: askEmbed }, '♫ music / video'),
     picker);
 
   return { el: h('div', { class: 'rich-editor' }, toolbar, symbols, area), area, html: () => sanitize(area.innerHTML) };

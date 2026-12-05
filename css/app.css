@@ -1036,3 +1036,10 @@ body.focusing .editor-view:has(.stage:is(.doodling, .taping, .selecting)) .toolb
 .org-group summary { display: inline-block; cursor: var(--cursor-pointer); color: var(--accent); margin-right: 8px; }
 .org-group summary::before { content: '▸ '; }
 .org-group[open] summary::before { content: '▾ '; }
+
+/* ============ songs & videos in entries ============ */
+.embed { margin: 8px auto; max-width: 560px; padding: 6px 10px; border: 2px dashed var(--accent); border-radius: 10px; font: var(--ui-size) var(--ui-font); text-align: center; overflow-wrap: anywhere; user-select: none; }
+.embed.playing { padding: 0; border: 0; }
+.rich-area .embed { cursor: var(--cursor-pointer); }
+.rich-area .embed::after { content: '  × click to remove'; opacity: .6; }
+.embed .player { width: 100%; }

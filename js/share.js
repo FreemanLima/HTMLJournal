@@ -220,7 +220,7 @@ export async function buildDiaryShare(posts, title, { note = '' } = {}) {
     h('div', { class: 'window' }, h('div', { class: 'titlebar' }, h('span', {}, `\u270e ${title}`)), note && h('div', { class: 'window-body note' }, note)));
   for (const post of posts) {
     const body = h('div', { class: 'rich post-body' });
-    await renderRich(body, post.html);
+    await renderRich(body, post.html, { embeds: 'link' });
     animate(body);
     const page = await get('spreads', collageId(post.id));
     let collage = null;

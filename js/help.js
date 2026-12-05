@@ -23,6 +23,10 @@ const TOPICS = [
     'Hover a book and press 💌 (or “share” on its map).',
     '“make a flipbook” saves one file you can send to a friend. “print / PDF” lets you save it as a PDF.',
   ]],
+  ['♫ music & video in entries', [
+    'While writing, press “music / video” or just paste a YouTube, Spotify or SoundCloud link.',
+    'The player appears once the entry is posted. In shared files it becomes a link.',
+  ]],
   ['🗂 organize the diary', [
     '“organize” shows every entry as a short list: search it, group it by month, folder or mood, and sort it.',
     'Tick entries to move them into a folder, share them or delete them. Click one to read it.',
