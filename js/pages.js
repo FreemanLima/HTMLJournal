@@ -2,6 +2,7 @@
 // A page is a record in the 'settings' store:
 //   { id: 'page-…', kind: 'page', type: 'blog', icon, title, at, html, paper?, width?, banner? }
 //   { id: 'page-…', kind: 'page', type: 'entries', icon, title, at, html: '', entries: [{ id, title, at, html }], paper?, width?, banner? }
+//   gallery: photos: [{ id, asset, caption }]   cards: cards: [{ id, title, text, color, icon }]
 //   { id: 'page-…', kind: 'page', type: 'map',  icon, title, at, nodes, links, backdrop?, line? }  (see mindmap.js)
 
 import { get, getAll } from './db.js';
@@ -17,8 +18,8 @@ import { bothWritings } from './merge.js';
 import { play } from './sounds.js';
 
 export const ICONS = ['✿', '♡', '★', '☾', '🌸', '🎀', '🍓', '🐰', '🐱', '🦋', '🍄', '🌙', '⭐', '🧸', '🍰', '☕', '📚', '🎵', '🎮', '📷', '✈️', '🌿', '💌', '🔮', '🧠', '💡', '🛹', '👾', '📖', '📝'];
-export const KINDS = { blog: '✎ blog page', entries: '📖 entries page', map: '☁ mind map' };
-const STARTS = { blog: ['🌸', 'my page'], entries: ['📖', 'my entries'], map: ['🧠', 'my mind map'] };
+export const KINDS = { blog: '✎ blog page', entries: '📖 entries page', gallery: '🖼 photo gallery', cards: '🗂 card board', map: '☁ mind map' };
+const STARTS = { blog: ['🌸', 'my page'], entries: ['📖', 'my entries'], gallery: ['🖼', 'my photos'], cards: ['🗂', 'my cards'], map: ['🧠', 'my mind map'] };
 const PAPERS = { plain: 'plain', lined: 'lined', grid: 'grid', dots: 'dotted', pink: 'gingham', kraft: 'kraft', night: 'night sky' };
 const WIDTHS = { narrow: 'narrow', normal: 'normal width', wide: 'wide' };
 
@@ -26,7 +27,7 @@ export const listPages = async () => (await getAll('settings')).filter(r => r.ki
 
 const fresh = (type) => ({
   id: `page-${uid()}`, kind: 'page', type, icon: STARTS[type][0], title: '', at: Date.now(),
-  ...(type === 'map' ? { nodes: [{ id: uid(), x: 0, y: 0, text: 'big idea ♡', color: 0, size: 2 }], links: [] } : type === 'entries' ? { html: '', entries: [] } : { html: '' }),
+  ...(type === 'map' ? { nodes: [{ id: uid(), x: 0, y: 0, text: 'big idea ♡', color: 0, size: 2 }], links: [] } : type === 'entries' ? { html: '', entries: [] } : type === 'gallery' ? { html: '', photos: [] } : type === 'cards' ? { html: '', cards: [] } : { html: '' }),
 });
 
 /** Name, icon and (for a new page) what sort of page it is. */
@@ -108,7 +109,61 @@ async function entryCard(entry) {
 }
 export const newestFirst = (page) => [...(page.entries ?? [])].filter(Boolean).sort((a, b) => b.at - a.at);
 
-export async function blogArticle(page, empty, { onEdit } = {}) {
+const CARD_COLOURS = 6;
+const zoom = (url, caption) => {
+  const dlg = h('dialog', { class: 'window dialog gal-zoom' }, h('img', { src: url, alt: caption || '' }), caption && h('p', {}, caption),
+    h('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'close'));
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.body.append(dlg);
+  dlg.showModal();
+};
+
+/** Make or change a card: words, a little icon and a colour. */
+function cardDialog(card, onSave) {
+  let colour = card?.color ?? 0;
+  const title = h('input', { type: 'text', maxlength: 40, value: card?.title ?? '', placeholder: 'title', 'aria-label': 'Title of the card' });
+  const text = h('textarea', { rows: 5, maxlength: 600, placeholder: 'what is on this card?', 'aria-label': 'Words on the card' }, card?.text ?? '');
+  const icon = h('input', { type: 'text', maxlength: 8, class: 'icon-own', value: card?.icon ?? '', placeholder: 'icon', 'aria-label': 'Icon' });
+  const swatches = h('div', { class: 'card-swatches' }, Array.from({ length: CARD_COLOURS }, (_, i) =>
+    h('button', { type: 'button', class: `card-note card-c${i}${i === colour ? ' on' : ''}`, 'aria-label': `Colour ${i + 1}`, 'aria-pressed': String(i === colour),
+      onclick: () => { colour = i; swatches.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); }); } })));
+  const dlg = h('dialog', { class: 'window dialog page-about' },
+    h('div', { class: 'titlebar' }, h('span', {}, card ? 'change the card' : '✿ new card')),
+    h('form', { method: 'dialog', class: 'window-body' }, h('label', {}, 'Title', title), h('label', {}, 'Words', text), h('label', {}, 'Icon', icon), swatches,
+      h('div', { class: 'dialog-buttons' },
+        h('button', { type: 'button', class: 'btn', onclick: () => dlg.close('cancel') }, 'Cancel'),
+        h('button', { value: 'ok', class: 'btn primary' }, 'Save ♡'))));
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (dlg.returnValue === 'ok') onSave({ id: card?.id ?? uid(), title: title.value.trim(), text: text.value, color: colour, icon: icon.value.trim() });
+  });
+  document.body.append(dlg);
+  dlg.showModal();
+  title.focus();
+}
+
+export async function blogArticle(page, empty, { onEdit, tools } = {}) {
+  if (page.type === 'gallery' || page.type === 'cards') {
+    const items = page.type === 'gallery' ? page.photos ?? [] : page.cards ?? [];
+    const nodes = [];
+    for (const [i, item] of items.filter(Boolean).entries()) {
+      let node;
+      if (page.type === 'gallery') {
+        const url = await assetURL(item.asset);
+        if (!url) continue;
+        node = h('figure', { class: 'gal-photo' }, h('img', { src: url, alt: item.caption || '', loading: 'lazy', onclick: () => zoom(url, item.caption) }), item.caption && h('figcaption', {}, item.caption));
+      } else {
+        node = h('section', { class: `card-note card-c${Math.abs(item.color | 0) % CARD_COLOURS}` },
+          h('h3', {}, [item.icon, item.title].filter(Boolean).join(' ') || 'untitled ♡'), item.text && h('p', { class: 'card-text' }, item.text));
+      }
+      if (tools) node.append(h('div', { class: 'item-tools' }, tools(item, i, items.length)));
+      nodes.push(node);
+    }
+    return h('article', { class: paperClass(page) }, await bannerImage(page),
+      h('div', { class: 'window-body' }, h('h1', { class: 'page-heading' }, `${page.icon} ${page.title}`),
+        nodes.length ? h('div', { class: page.type === 'gallery' ? 'gal-grid' : 'card-grid' }, nodes) : empty && h('p', { class: 'hint' }, empty)));
+  }
   if (page.type === 'entries') {
     const cards = [];
     for (const entry of newestFirst(page)) {
@@ -371,14 +426,32 @@ export async function mountPage(root, route, { go }) {
     go('#/');
   }
 
-  const isMap = page.type === 'map', isEntries = page.type === 'entries';
+  const isMap = page.type === 'map', isEntries = page.type === 'entries', isGallery = page.type === 'gallery', isCards = page.type === 'cards', isItems = isGallery || isCards;
+  const listKey = isGallery ? 'photos' : 'cards';
+  const photoFile = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async () => {
+    const assets = await importFiles([...photoFile.files], 'ui', 1600);
+    photoFile.value = '';
+    if (assets.length) save((b) => ({ ...b, photos: [...(b.photos ?? []), ...assets.map(a => ({ id: uid(), asset: a.id, caption: '' }))] }), 'Added photos');
+  } });
+  const newCard = () => cardDialog(null, (card) => save((b) => ({ ...b, cards: [...(b.cards ?? []), card] }), 'Added a card'));
+  const itemTools = (item, i, n) => {
+    const move = (d) => save((b) => { const a = [...(b[listKey] ?? [])], j = i + d; if (j < 0 || j >= a.length) return b; [a[i], a[j]] = [a[j], a[i]]; return { ...b, [listKey]: a }; }, 'Moved it');
+    const change = () => isGallery
+      ? (() => { const c = prompt('A caption for this photo:', item.caption ?? ''); if (c !== null) save((b) => ({ ...b, photos: b.photos.map(p => p.id === item.id ? { ...p, caption: c.trim().slice(0, 120) } : p) }), 'Changed a caption'); })()
+      : cardDialog(item, (card) => save((b) => ({ ...b, cards: b.cards.map(c => c.id === item.id ? card : c) }), 'Changed a card'));
+    return [
+      h('button', { type: 'button', class: 'mini', title: 'Move earlier', 'aria-label': 'Move earlier', disabled: i === 0, onclick: () => move(-1) }, '◀'),
+      h('button', { type: 'button', class: 'mini', title: 'Move later', 'aria-label': 'Move later', disabled: i === n - 1, onclick: () => move(1) }, '▶'),
+      h('button', { type: 'button', class: 'mini', title: isGallery ? 'Caption' : 'Change', 'aria-label': isGallery ? 'Change the caption' : 'Change the card', onclick: change }, '✎'),
+      h('button', { type: 'button', class: 'mini', title: 'Remove', 'aria-label': 'Remove', onclick: () => save((b) => ({ ...b, [listKey]: b[listKey].filter(x => x.id !== item.id) }), 'Removed it') }, '×')];
+  };
   const name = h('strong', { class: 'page-title' });
   const tally = h('span', { class: 'hint' });
-  const write = !isMap && h('button', { class: 'btn primary', onclick: () => (isEntries ? startEntry() : writing ? doneWriting() : startWriting()) });
+  const write = !isMap && h('button', { class: 'btn primary', onclick: () => (isEntries ? startEntry() : isGallery ? photoFile.click() : isCards ? newCard() : writing ? doneWriting() : startWriting()) });
   function label() {
     name.textContent = `${page.icon} ${page.title}`;
-    if (write) write.textContent = isEntries ? '✎ new entry' : writing ? '✓ done' : '✎ write';
-    if (!writing && !editing) tally.textContent = isMap ? '' : isEntries ? 'newest entries first' : 'click the page to write on it';
+    if (write) write.textContent = isEntries ? '✎ new entry' : isGallery ? '＋ add photos' : isCards ? '＋ new card' : writing ? '✓ done' : '✎ write';
+    if (!writing && !editing) tally.textContent = isMap ? '' : isEntries ? 'newest entries first' : isItems ? 'use the little buttons on each one' : 'click the page to write on it';
   }
   const stage = h('div', { class: 'page-stage' });
   const middle = h('div', { class: 'column column-center' });
@@ -394,7 +467,7 @@ export async function mountPage(root, route, { go }) {
       }) }, '❀ name & icon'),
       h('button', { class: 'btn', onclick: remove }, '× delete page'), tally)),
     stage);
-  root.append(view);
+  root.append(view, photoFile);
 
   const board = isMap ? mapBoard({ change: (fields, text) => save(fields, text) }) : null;
   if (board) stage.append(board.el);
@@ -406,6 +479,10 @@ export async function mountPage(root, route, { go }) {
     if (isEntries) {
       if (editing) { const paper = middle.querySelector('article.page-paper'); if (paper) paper.className = paperClass(page); return; }
       middle.replaceChildren(entryTools(), await blogArticle(page, 'no entries yet ♡ press “new entry” to write the first one', { onEdit: startEntry }));
+      return;
+    }
+    if (isItems) {
+      middle.replaceChildren(entryTools(), await blogArticle(page, isGallery ? 'no photos yet ♡ press “add photos”' : 'no cards yet ♡ press “new card”', { tools: itemTools }));
       return;
     }
     if (writing) return;

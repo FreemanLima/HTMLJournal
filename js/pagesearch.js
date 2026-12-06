@@ -8,12 +8,14 @@ import { h } from './util.js';
 
 const KEY = 'htmljournal-pagesearch';
 const SORTS = { new: 'newest first', old: 'oldest first', name: 'A to Z' };
-const FILTERS = { all: 'everything', blog: KINDS.blog, entries: KINDS.entries, map: KINDS.map };
+const FILTERS = { all: 'everything', blog: KINDS.blog, entries: KINDS.entries, gallery: KINDS.gallery, cards: KINDS.cards, map: KINDS.map };
 
 /** All the words on a page, as plain text. */
 function pageText(page) {
   if (page.type === 'map') return (page.nodes ?? []).map(n => n?.text ?? '').join(' · ');
   if (page.type === 'entries') return newestFirst(page).map(e => `${e.title ?? ''}. ${words(e.html ?? '')}`).join('  ');
+  if (page.type === 'gallery') return (page.photos ?? []).map(p => p?.caption ?? '').filter(Boolean).join(' · ');
+  if (page.type === 'cards') return (page.cards ?? []).map(c => `${c?.title ?? ''}: ${c?.text ?? ''}`).join(' · ');
   return words(page.html ?? '');
 }
 
@@ -72,7 +74,7 @@ export async function mountPageSearch(root, route, { go }) {
 
   function draw() {
     const wanted = plain(find.value).split(/\s+/).filter(Boolean);
-    const found = pages.filter(p => (how.filter === 'all' || p.page.type === how.filter || (how.filter === 'blog' && !['entries', 'map'].includes(p.page.type)))
+    const found = pages.filter(p => (how.filter === 'all' || p.page.type === how.filter || (how.filter === 'blog' && !['entries', 'map', 'gallery', 'cards'].includes(p.page.type)))
       && wanted.every(w => p.all.includes(w)));
     const order = how.sort === 'name' ? (a, b) => a.page.title.localeCompare(b.page.title) : how.sort === 'old' ? (a, b) => a.page.at - b.page.at : (a, b) => b.page.at - a.page.at;
     const score = (p) => wanted.length && wanted.every(w => p.title.includes(w)) ? 1 : 0;       // a name that matches comes first
@@ -84,7 +86,8 @@ export async function mountPageSearch(root, route, { go }) {
         h('span', { class: 'ps-main' },
           h('strong', { class: 'ps-title' }, page.title),
           h('small', {}, [KINDS[page.type] ?? KINDS.blog, new Date(page.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-            page.type === 'entries' && `${(page.entries ?? []).length} entries`].filter(Boolean).join(' · ')),
+            page.type === 'entries' && `${(page.entries ?? []).length} entries`,
+            page.type === 'gallery' && `${(page.photos ?? []).length} photos`, page.type === 'cards' && `${(page.cards ?? []).length} cards`].filter(Boolean).join(' · ')),
           (wanted.length || text) && h('span', { class: 'ps-snippet' }, snippet(text, wanted) ?? '')))),
       ...(found.length ? [] : [h('p', { class: 'hint ps-none' }, wanted.length ? 'nothing matches that ♡ try other words' : 'no pages yet ♡ make one from the home page')]));
   }

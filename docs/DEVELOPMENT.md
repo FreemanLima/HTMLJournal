@@ -42,7 +42,7 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `extension/` | **Junk Jar**, the Firefox add-on for snipping from any page. See [extension/README.md](../extension/README.md). |
 | `js/cursors.js` | Built-in cute cursors (hand, star, bear, heart, wand, paw) as SVGs. |
 | `js/sparkle.js` | Sparkle cursor trail (shapes/colors from settings). |
-| `js/pages.js`, `js/mindmap.js` | Her own blog pages, entries pages (`type: 'entries'`, `entries: [{id,title,at,html}]`) and mind maps, and the icon sitemap. |
+| `js/pages.js`, `js/mindmap.js` | Her own blog pages, entries pages (`type: 'entries'`, `entries: [{id,title,at,html}]`; `type: 'gallery'` with `photos: [{id,asset,caption}]`; `type: 'cards'` with `cards: [{id,title,text,color,icon}]`) and mind maps, and the icon sitemap. |
 | `js/pagesearch.js` | The "find a page" screen (`#/pages`): search, filter and snippets over all pages. |
 | `js/siteshare.js`, `js/visit.js` | Sharing the whole site (file or link) and looking at one, read only. |
 | `js/physics.js`, `js/dump.js` | The toy box: a small rigid-body engine, and the screen where copies of her things fall. |

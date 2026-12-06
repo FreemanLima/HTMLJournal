@@ -74,6 +74,7 @@ async function everything() {
     } else {
       if (page.html) makers.push(() => writingToy(`${page.icon} ${page.title}`, null, page.html));
       for (const e of (page.entries ?? []).filter(e => e?.html || e?.title)) makers.push(() => writingToy(e.title || 'untitled ♡', new Date(e.at).toLocaleDateString(), e.html));
+      for (const c of (page.cards ?? []).filter(c => c?.title || c?.text).slice(0, 8)) makers.push(() => h('div', { class: 'toy-bubble' }, [c.icon, c.title].filter(Boolean).join(' ') || String(c.text).slice(0, 40)));
       for (const w of windowsOf(page)) makers.push(() => windowToy(w));
     }
   }

@@ -1285,3 +1285,25 @@ body.visiting .pet-layer, body.visiting #pets-open, body.visiting #pets-open + l
 .ps-main small { opacity: .7; }
 .ps-snippet { font-size: 14px; overflow-wrap: anywhere; }
 .ps-snippet mark { background: #ffe066; color: #4a2338; padding: 0 2px; border-radius: 3px; }
+
+/* ---- photo galleries and card boards ---- */
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.gal-photo { position: relative; margin: 0; padding: 6px 6px 8px; background: #fff; color: #4a2338; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.gal-photo:nth-child(odd) { transform: rotate(-1.2deg); }
+.gal-photo:nth-child(even) { transform: rotate(1deg); }
+.gal-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; cursor: zoom-in; }
+.gal-photo figcaption { margin-top: 6px; text-align: center; font: 16px 'Caveat', cursive; overflow-wrap: anywhere; }
+.item-tools { display: flex; gap: 3px; justify-content: center; margin-top: 6px; }
+.gal-photo .item-tools { position: absolute; top: 8px; right: 8px; margin: 0; background: rgba(255,255,255,.85); padding: 2px; }
+.gal-zoom { max-width: 94vw; text-align: center; padding: 8px; }
+.gal-zoom img { max-width: 90vw; max-height: 78vh; display: block; margin: 0 auto 6px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+.card-note { padding: 10px 12px; border-radius: 6px; box-shadow: 2px 3px 6px rgba(0,0,0,.2); color: #4a2338; }
+.card-note h3 { margin: 0 0 4px; font: 600 18px var(--title-font); overflow-wrap: anywhere; }
+.card-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-c0 { background: #ffd9e8; } .card-c1 { background: #fff3a8; } .card-c2 { background: #d4f5e4; }
+.card-c3 { background: #d9e8ff; } .card-c4 { background: #e9dcff; } .card-c5 { background: #ffe0c2; }
+.card-swatches { display: flex; gap: 6px; margin: 8px 0; }
+.card-swatches .card-note { width: 34px; height: 34px; padding: 0; border: 2px solid transparent; cursor: var(--cursor-pointer); }
+.card-swatches .card-note.on { border-color: #4a2338; }
+.page-paper.paper-style-night .card-note, .page-paper.paper-style-night .gal-photo { color: #4a2338; }
