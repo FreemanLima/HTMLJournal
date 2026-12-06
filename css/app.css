@@ -1258,3 +1258,30 @@ body.visiting .pet-layer, body.visiting #pets-open, body.visiting #pets-open + l
 .pet-row input { flex: 1 1 110px; min-width: 0; }
 .pet-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .pet-puff { animation-name: pet-fade; } }
+
+/* ---- entries pages and the page search ---- */
+.entry-list { display: grid; gap: 14px; }
+.entry-card { padding: 10px 14px 14px; border: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 10px; background: color-mix(in srgb, currentColor 4%, transparent); }
+.entry-card.writing { border-style: solid; }
+.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.entry-title { margin: 0; font: 600 20px var(--title-font); color: var(--accent); overflow-wrap: anywhere; }
+.entry-date { margin-left: auto; font-size: 13px; opacity: .7; }
+.entry-title-input { flex: 1; min-width: 140px; font: 600 18px var(--title-font); }
+.entry-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.entry-card .post-body, .entry-card .rich-area { min-height: 60px; }
+.entry-tools { position: static; }
+.page-search .page-stage { display: grid; align-content: start; }
+.ps-box { width: min(760px, 100%); margin: 8px auto 24px; }
+.ps-box .window-body { display: grid; gap: 8px; text-align: left; }
+.ps-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.ps-find { flex: 1; min-width: 200px; }
+.ps-list { display: grid; gap: 6px; }
+.ps-list > .hint { margin: 0; text-align: center; }
+.ps-result { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; background: var(--win-inset); color: inherit; text-decoration: none; cursor: var(--cursor-pointer); }
+.ps-result .site-glyph { font-size: 28px; line-height: 1.1; }
+.ps-main { min-width: 0; display: grid; gap: 2px; }
+.ps-title { font-size: 17px; color: var(--accent); overflow-wrap: anywhere; }
+.ps-result:hover .ps-title, .ps-result:focus-visible .ps-title { text-decoration: underline; }
+.ps-main small { opacity: .7; }
+.ps-snippet { font-size: 14px; overflow-wrap: anywhere; }
+.ps-snippet mark { background: #ffe066; color: #4a2338; padding: 0 2px; border-radius: 3px; }

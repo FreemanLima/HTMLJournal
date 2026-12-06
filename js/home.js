@@ -69,6 +69,7 @@ export async function mountHome(root, { go }) {
   // the middle never moves: her pages, then the shelf, then the diary
   const pages = sitemapBlock({ go });
   pages.el.querySelector('.window-body').append(h('div', { class: 'site-actions' },
+    h('button', { class: 'btn', title: 'Search all your blog pages and mind maps', onclick: () => go('#/pages') }, '🔍 find a page'),
     h('button', { class: 'btn', onclick: openSiteShare }, '💌 share my site'),
     h('button', { class: 'btn', onclick: () => openVisitDialog({ go }) }, '👀 visit a site'),
     h('button', { class: 'btn', title: 'Tip copies of all your things onto an empty screen and play with them', onclick: () => go('#/dump') }, '🧸 dump everything')));

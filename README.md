@@ -60,7 +60,7 @@ Nothing is uploaded. Anyone who has the file can read it.
 
 ## ✧ Pages and visiting
 
-- **My pages:** make blog pages and mind maps, each with a cute icon on the home page.
+- **My pages:** make blog pages, entries pages (separate dated entries) and mind maps, each with a cute icon on the home page, and search them all from “find a page”.
 - **Blog pages:** write straight onto the paper (it saves by itself), with headings, quotes, links, papers, a banner picture and their own side windows. Diary entries are written in place too.
 - **Mind maps:** write inside the bubbles, pick shapes, colors, sizes, pictures and links, change the desk, and tidy with one button.
 - **Share my site:** tick which diary entries, pages, windows and journals go along. Friends get a read-only copy, as a file or (when it is small, mostly words) as a link. Nothing is uploaded.

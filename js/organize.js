@@ -12,7 +12,7 @@ export const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M
 
 // reading the words out of every entry on each keystroke is slow, so each is read once
 const read = new Map();
-function words(html) {
+export function words(html) {
   let text = read.get(html);
   if (text === undefined) {
     if (read.size > 2000) read.clear();

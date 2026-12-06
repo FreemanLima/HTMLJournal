@@ -5,6 +5,7 @@ import { mountHome } from './home.js';
 import { mountEditor } from './editor.js';
 import { mountMap } from './map.js';
 import { mountPage } from './pages.js';
+import { mountPageSearch } from './pagesearch.js';
 import { mountVisit } from './visit.js';
 import { mountDump } from './dump.js';
 import { initSnow } from './snow.js';
@@ -31,6 +32,7 @@ function parseRoute() {
   if (parts[0] === 'v' && parts[1]) return { name: 'visit', code: parts[1] };
   if (parts[0] === 'visit') return { name: 'visit' };
   if (parts[0] === 'dump') return { name: 'dump' };
+  if (parts[0] === 'pages') return { name: 'pages' };
   return { name: 'shelf' };
 }
 
@@ -66,7 +68,7 @@ async function showRoute(force) {
   view?.unmount?.();
   view = null;
   app.replaceChildren();
-  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), page: () => mountPage(app, r, { go }), visit: () => mountVisit(app, r, { go }), dump: () => mountDump(app, r, { go }), shelf: () => mountHome(app, { go }) };
+  const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), page: () => mountPage(app, r, { go }), pages: () => mountPageSearch(app, r, { go }), visit: () => mountVisit(app, r, { go }), dump: () => mountDump(app, r, { go }), shelf: () => mountHome(app, { go }) };
   view = await mount[r.name]();
   if (view) Object.assign(view, { route: r, hash: location.hash });
 }

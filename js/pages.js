@@ -1,6 +1,7 @@
 // Her own pages: blog pages and mind maps, listed as cute icons on the home page.
 // A page is a record in the 'settings' store:
 //   { id: 'page-…', kind: 'page', type: 'blog', icon, title, at, html, paper?, width?, banner? }
+//   { id: 'page-…', kind: 'page', type: 'entries', icon, title, at, html: '', entries: [{ id, title, at, html }], paper?, width?, banner? }
 //   { id: 'page-…', kind: 'page', type: 'map',  icon, title, at, nodes, links, backdrop?, line? }  (see mindmap.js)
 
 import { get, getAll } from './db.js';
@@ -15,16 +16,17 @@ import { h, uid, clone, status } from './util.js';
 import { bothWritings } from './merge.js';
 import { play } from './sounds.js';
 
-export const ICONS = ['✿', '♡', '★', '☾', '🌸', '🎀', '🍓', '🐰', '🐱', '🦋', '🍄', '🌙', '⭐', '🧸', '🍰', '☕', '📚', '🎵', '🎮', '📷', '✈️', '🌿', '💌', '🔮', '🧠', '💡', '🛹', '👾'];
-const KINDS = { blog: '✎ blog page', map: '☁ mind map' };
+export const ICONS = ['✿', '♡', '★', '☾', '🌸', '🎀', '🍓', '🐰', '🐱', '🦋', '🍄', '🌙', '⭐', '🧸', '🍰', '☕', '📚', '🎵', '🎮', '📷', '✈️', '🌿', '💌', '🔮', '🧠', '💡', '🛹', '👾', '📖', '📝'];
+export const KINDS = { blog: '✎ blog page', entries: '📖 entries page', map: '☁ mind map' };
+const STARTS = { blog: ['🌸', 'my page'], entries: ['📖', 'my entries'], map: ['🧠', 'my mind map'] };
 const PAPERS = { plain: 'plain', lined: 'lined', grid: 'grid', dots: 'dotted', pink: 'gingham', kraft: 'kraft', night: 'night sky' };
 const WIDTHS = { narrow: 'narrow', normal: 'normal width', wide: 'wide' };
 
 export const listPages = async () => (await getAll('settings')).filter(r => r.kind === 'page').sort((a, b) => a.at - b.at);
 
 const fresh = (type) => ({
-  id: `page-${uid()}`, kind: 'page', type, icon: type === 'map' ? '🧠' : '🌸', title: '', at: Date.now(),
-  ...(type === 'map' ? { nodes: [{ id: uid(), x: 0, y: 0, text: 'big idea ♡', color: 0, size: 2 }], links: [] } : { html: '' }),
+  id: `page-${uid()}`, kind: 'page', type, icon: STARTS[type][0], title: '', at: Date.now(),
+  ...(type === 'map' ? { nodes: [{ id: uid(), x: 0, y: 0, text: 'big idea ♡', color: 0, size: 2 }], links: [] } : type === 'entries' ? { html: '', entries: [] } : { html: '' }),
 });
 
 /** Name, icon and (for a new page) what sort of page it is. */
@@ -42,7 +44,7 @@ function aboutDialog(page, onSave) {
       isNew && h('div', { class: 'page-kinds' }, Object.entries(KINDS).map(([key, label]) => choice(label, key === type, () => {
         type = key;
         if (chosen || own.value) return;
-        icon = key === 'map' ? '🧠' : '🌸';
+        icon = STARTS[key][0];
         const grid = dlg.querySelector('.icon-grid');
         pick(grid, [...grid.children].find(b => b.textContent === icon));
       }, 'btn'))),
@@ -56,7 +58,7 @@ function aboutDialog(page, onSave) {
   dlg.addEventListener('close', () => {
     dlg.remove();
     if (dlg.returnValue !== 'ok') return;
-    onSave({ ...(page ?? fresh(type)), icon: own.value.trim() || icon, title: title.value.trim() || (type === 'map' ? 'my mind map' : 'my page') });
+    onSave({ ...(page ?? fresh(type)), icon: own.value.trim() || icon, title: title.value.trim() || STARTS[type][1] });
   });
   document.body.append(dlg);
   dlg.showModal();
@@ -94,7 +96,30 @@ async function bannerImage(page) {
 }
 
 /** A blog page as it is read; also used when looking at a shared site. */
-export async function blogArticle(page, empty) {
+/** One dated entry on an entries page. */
+async function entryCard(entry) {
+  const body = h('div', { class: 'rich post-body' });
+  await renderRich(body, entry.html, { embeds: 'play' });
+  animate(body);
+  return h('section', { class: 'entry-card', dataset: { entry: entry.id } },
+    h('div', { class: 'entry-head' }, h('h2', { class: 'entry-title' }, entry.title || 'untitled ♡'),
+      h('time', { class: 'entry-date' }, new Date(entry.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))),
+    body);
+}
+export const newestFirst = (page) => [...(page.entries ?? [])].filter(Boolean).sort((a, b) => b.at - a.at);
+
+export async function blogArticle(page, empty, { onEdit } = {}) {
+  if (page.type === 'entries') {
+    const cards = [];
+    for (const entry of newestFirst(page)) {
+      const card = await entryCard(entry);
+      if (onEdit) card.querySelector('.entry-head').append(h('button', { type: 'button', class: 'btn small', onclick: () => onEdit(entry) }, '✎ edit'));
+      cards.push(card);
+    }
+    return h('article', { class: paperClass(page) }, await bannerImage(page),
+      h('div', { class: 'window-body' }, h('h1', { class: 'page-heading' }, `${page.icon} ${page.title}`),
+        h('div', { class: 'entry-list' }, cards.length ? cards : empty && h('p', { class: 'hint' }, empty))));
+  }
   const body = h('div', { class: 'rich post-body' });
   await renderRich(body, page.html, { embeds: 'play' });
   animate(body);
@@ -234,10 +259,111 @@ export async function mountPage(root, route, { go }) {
     await draw();
   }
 
+  // ---------- an entries page: one dated entry at a time ----------
+  // { id, editor, title, at, shownAt, shownHtml, shownTitle, seen, stored, timer, watch }
+  let editing = null;
+  const entryDirty = () => !!editing && (editing.editor.html() !== editing.shownHtml || editing.title.value !== editing.shownTitle || editing.at !== editing.shownAt);
+  function flushEntry() {
+    const w = editing;
+    if (!w) return queue.then(() => true);
+    clearTimeout(w.timer);
+    if (!entryDirty()) return queue.then(() => !entryDirty());
+    let sent, both = false;
+    return save((before) => {
+      const html0 = w.editor.html(), list = [...(before.entries ?? [])];
+      const i = list.findIndex(e => e.id === w.id);
+      let html = html0;
+      if (i >= 0 && list[i].html !== w.seen && list[i].html !== html0) {      // also written elsewhere
+        html = html0 === w.shownHtml ? list[i].html : bothWritings(list[i].html, html0);
+        both = html !== list[i].html;
+        renderRich(w.editor.area, html);
+      }
+      const next = { id: w.id, title: w.title.value.trim(), at: w.at, html };
+      if (i >= 0) list[i] = next; else list.push(next);
+      sent = { seen: html, shownHtml: w.editor.html(), shownTitle: w.title.value, shownAt: w.at, stored: true };
+      return { ...before, entries: list };
+    }, 'Saved an entry ✿', { redraw: false, revive: true }).then((ok) => {
+      if (ok && sent) Object.assign(w, sent);
+      if (ok && both) status('This entry also changed in another tab: both are kept ♡', true);
+      return ok;
+    });
+  }
+  function stopEntry() {
+    if (!editing) return;
+    clearTimeout(editing.timer);
+    editing.watch.disconnect();
+    editing = null;
+  }
+  const ymd = (at) => { const d = new Date(at), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+  async function startEntry(existing) {
+    if (editing) { if (!await flushEntry()) return; stopEntry(); await draw(); }
+    const data = existing ?? { id: uid(), title: '', at: Date.now(), html: '' };
+    const editor = await richEditor(data.html, { blocks: true });
+    const title = h('input', { type: 'text', class: 'entry-title-input', maxlength: 60, value: data.title, placeholder: 'title of this entry', 'aria-label': 'Title of the entry' });
+    const w = { id: data.id, editor, title, at: data.at, shownAt: data.at, shownHtml: editor.html(), shownTitle: title.value, seen: data.html, stored: Boolean(existing), timer: 0 };
+    const later = () => { clearTimeout(w.timer); w.timer = setTimeout(flushEntry, 1200); };
+    const date = h('input', { type: 'date', value: ymd(data.at), 'aria-label': 'Date of the entry', onchange: () => {
+      const [y, m, d] = date.value.split('-').map(Number);
+      if (!y) { date.value = ymd(w.at); return; }
+      const t = new Date(w.at); t.setFullYear(y, m - 1, d);
+      w.at = t.getTime();
+      later();
+    } });
+    title.addEventListener('input', later);
+    w.watch = new MutationObserver(later);
+    w.watch.observe(editor.area, { subtree: true, childList: true, characterData: true, attributes: true });
+    editing = w;
+    const card = h('section', { class: 'entry-card writing', dataset: { entry: data.id } },
+      h('div', { class: 'entry-head' }, title, date), editor.el,
+      h('div', { class: 'entry-buttons' },
+        h('button', { type: 'button', class: 'btn primary', onclick: doneEntry }, '✓ done'),
+        h('button', { type: 'button', class: 'btn', onclick: deleteEntry }, '× delete entry')));
+    const old = [...middle.querySelectorAll('.entry-card')].find(c => c.dataset.entry === data.id);
+    const list = middle.querySelector('.entry-list');
+    if (old) old.replaceWith(card);
+    else if (list) { list.querySelector('.hint')?.remove(); list.prepend(card); }
+    tally.textContent = 'saves by itself';
+    (existing ? editor.area : title).focus();
+  }
+  async function doneEntry() {
+    if (!await flushEntry()) return;
+    stopEntry();
+    play('page');
+    await draw();
+  }
+  async function deleteEntry() {
+    if (!confirm('Delete this entry? (Undo brings it back.)')) return;
+    const id = editing.id;
+    clearTimeout(editing.timer);
+    await queue;
+    stopEntry();
+    await save((before) => ({ ...before, entries: (before.entries ?? []).filter(e => e.id !== id) }), 'Deleted an entry', { redraw: false });
+    await draw();
+  }
+  const entryTools = () => {
+    const choose = (key, title, options, fallback) => {
+      const sel = h('select', { title, 'aria-label': title, onchange: () => save({ [key]: sel.value }, 'Changed the page') },
+        Object.entries(options).map(([value, text]) => h('option', { value, selected: (page[key] ?? fallback) === value }, text)));
+      return sel;
+    };
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+      const [asset] = await importFiles([...file.files], 'ui', 1600);
+      file.value = '';
+      if (asset) save({ banner: asset.id }, 'Put up a banner');
+    } });
+    return h('div', { class: 'window page-tools entry-tools' }, h('div', { class: 'page-decor' },
+      choose('paper', 'Paper', PAPERS, 'plain'), choose('width', 'Width', WIDTHS, 'normal'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => file.click() }, '▭ banner picture'),
+      h('button', { type: 'button', class: 'btn small', onclick: () => save({ banner: '' }, 'Took the banner down') }, '× banner'),
+      file));
+  };
+
   async function remove() {
     if (!confirm(`Delete the page "${page.title}"? (It waits in the trash.)`)) return;
     await flush();
+    await flushEntry();
     stopWriting();
+    stopEntry();
     page = (await get('settings', page.id)) ?? page;      // the trash gets it as saved now
     await commit('Deleted a page', [{ store: 'settings', key: page.id, before: page, after: null },
       trashChange('page', page.title, [{ store: 'settings', record: page }])]);
@@ -245,14 +371,14 @@ export async function mountPage(root, route, { go }) {
     go('#/');
   }
 
-  const isMap = page.type === 'map';
+  const isMap = page.type === 'map', isEntries = page.type === 'entries';
   const name = h('strong', { class: 'page-title' });
   const tally = h('span', { class: 'hint' });
-  const write = !isMap && h('button', { class: 'btn primary', onclick: () => (writing ? doneWriting() : startWriting()) });
+  const write = !isMap && h('button', { class: 'btn primary', onclick: () => (isEntries ? startEntry() : writing ? doneWriting() : startWriting()) });
   function label() {
     name.textContent = `${page.icon} ${page.title}`;
-    if (write) write.textContent = writing ? '✓ done' : '✎ write';
-    if (!writing) tally.textContent = isMap ? '' : 'click the page to write on it';
+    if (write) write.textContent = isEntries ? '✎ new entry' : writing ? '✓ done' : '✎ write';
+    if (!writing && !editing) tally.textContent = isMap ? '' : isEntries ? 'newest entries first' : 'click the page to write on it';
   }
   const stage = h('div', { class: 'page-stage' });
   const middle = h('div', { class: 'column column-center' });
@@ -277,6 +403,11 @@ export async function mountPage(root, route, { go }) {
     label();
     if (board) { board.show(page); return; }
     await drawSides();
+    if (isEntries) {
+      if (editing) { const paper = middle.querySelector('article.page-paper'); if (paper) paper.className = paperClass(page); return; }
+      middle.replaceChildren(entryTools(), await blogArticle(page, 'no entries yet ♡ press “new entry” to write the first one', { onEdit: startEntry }));
+      return;
+    }
     if (writing) return;
     const article = await blogArticle(page, 'a blank page ♡ click here and start writing');
     article.addEventListener('click', (e) => {
@@ -288,37 +419,46 @@ export async function mountPage(root, route, { go }) {
   await draw();
   board?.fit();
 
-  const warn = (e) => { if (dirty()) { flush(); e.preventDefault(); } };
+  const warn = (e) => { if (dirty() || entryDirty()) { flush(); flushEntry(); e.preventDefault(); } };
   addEventListener('beforeunload', warn);
 
   return {
     takesChangesWhileWriting: true,
     async refreshSettings() {                       // a new look: she keeps writing
-      if (writing) return;
+      if (writing || editing) return;
       sidesDrawn = '';
       await draw();
     },
     async canLeave() {
-      return !dirty() || await flush() || confirm('What you just wrote could not be saved. Leave anyway and lose it?');
+      return (await flush() && await flushEntry()) || confirm('What you just wrote could not be saved. Leave anyway and lose it?');
     },
     async afterHistory(entry) {
       const next = await get('settings', page.id);
       const unsaved = dirty() && !entry?.label;      // another tab, while she has words not yet saved
       if (!next) {
         if (unsaved) { await flush(); return; }
-        stopWriting(); go('#/'); return;
+        stopWriting(); stopEntry(); go('#/'); return;
       }
       page = next;
       if (writing && next.html !== writing.seen) {
         if (unsaved) await flush();                  // puts the two together
         else stopWriting();                          // undone or changed elsewhere
       }
+      if (editing) {
+        const cur = next.entries?.find(e => e.id === editing.id);
+        if (cur ? cur.html !== editing.seen : editing.stored) {
+          if (entryDirty() && !entry?.label) await flushEntry();
+          else stopEntry();
+        }
+      }
       await draw();
     },
     unmount() {
       removeEventListener('beforeunload', warn);
       flush();
+      flushEntry();
       stopWriting();
+      stopEntry();
       board?.close();
     },
   };

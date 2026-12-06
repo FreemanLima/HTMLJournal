@@ -22,7 +22,9 @@ const TOPICS = [
     'Copied a picture on another site? Press Ctrl+V inside a journal.',
   ]],
   ['✧ your pages', [
-    '“my pages” at the top of home: “new page” makes a blog page or a mind map, with its own icon.',
+    '“my pages” at the top of home: “new page” makes a blog page, an entries page or a mind map, with its own icon.',
+    'An entries page keeps separate dated entries, newest first: “new entry” writes one, “edit” on an entry changes it, and you can change its date.',
+    '“🔍 find a page” (under my pages) searches the words on all your pages and mind maps, and can show just one sort.',
     'On a blog page, click the paper and write right on it. It saves by itself; pick the paper, width and a banner picture.',
     'Blog pages have their own side windows: add, edit, remove and drag them like on home.',
     'In a mind map, double-click empty space for a bubble, or a bubble to write in it. Tab makes a branch, Shift+Enter a neighbor.',
