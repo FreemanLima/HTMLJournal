@@ -1216,7 +1216,6 @@ input.page-heading { background: none; border: 0; border-bottom: 2px dashed var(
 /* ============ old phones ============ */
 .home-phone .window-body { display: grid; justify-content: stretch; justify-items: center; padding-inline: 4px; }
 .window.home-window.floating { --wide: 220px; position: fixed; z-index: 30; width: var(--wide); left: calc((100vw - var(--wide)) * var(--fx)); top: calc((100vh - 90px) * var(--fy)); background: none; border: 0; box-shadow: none; backdrop-filter: none; touch-action: none; cursor: grab; }
-.window.home-window.floating:has(.phone-swivel) { --wide: 340px; }
 .window.floating.held { cursor: grabbing; z-index: 31; }
 .window.floating > .titlebar { border-radius: 8px; font-size: 13px; opacity: .92; width: 200px; justify-self: center; margin-inline: auto; }
 .window.floating > .window-body { background: none; border: 0; padding: 4px 0; overflow: visible; }
@@ -1230,7 +1229,6 @@ input.page-heading { background: none; border: 0; border-bottom: 2px dashed var(
 .phone .phone-key:active { background: rgba(120,210,255,.45); }
 @media (max-width: 600px) {
   .window.home-window.floating { --wide: 150px; }
-  .window.home-window.floating:has(.phone-swivel) { --wide: 240px; }
   .floating .phone { zoom: .68; }
   .window.floating > .titlebar { font-size: 11px; width: 150px; }
 }

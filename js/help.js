@@ -30,10 +30,10 @@ const TOPICS = [
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
   ['📱 old phones', [
-    '“+ add window” → “old phone”: a brick, a banana slider, a pink flip or a swivel texter.',
+    '“+ add window” → “old phone”: the pink flip with friends, the pink keyboard phone or the Nokia brick.',
     'It floats: drag it anywhere. ⇲ puts it in a side column, ⇱ lets it loose again. ✎ changes the phone, its message and picture.',
-    'The buttons in the photo work: the pair by the screen (or ◀ ▶) change it, 2 4 6 8 or the arrow keys play snake.',
-    'Photos from Wikimedia Commons: Nokia 3310 by smial (Free Art License), Razr by Beamish4 and Nokia 8110 by Gautam Sid7 (CC BY-SA 4.0), Sidekick by SergioFLS (CC0).',
+    'The buttons in the picture work: the pair by the screen (or ◀ ▶) change it, 2 4 6 8 or the arrow keys play snake.',
+    'Nokia 3310 photo by smial (Free Art License), from Wikimedia Commons.',
   ]],
   ['🧸 toys', [
     '“dump everything” (under my pages) tips copies of your windows, journals, entries and pages onto an empty screen.',

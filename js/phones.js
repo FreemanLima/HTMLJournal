@@ -1,4 +1,4 @@
-// Old "dumb" phones as windows: photos of real ones (see img/phones/CREDITS.md)
+// Old "dumb" phones as windows: pictures of phones (see img/phones/CREDITS.md)
 // with our own little pixel screens, drawn on a canvas, laid over theirs.
 
 import { h } from './util.js';
@@ -7,27 +7,20 @@ import { play } from './sounds.js';
 // All positions are pixels of the photo. screen: the glass's corners, clockwise
 // from top left. cut: the phone's outline, where the photo has a background.
 // keys: [x, y] of each button; hit: how big an area answers. w × h: our screen.
-const pad = (rows) => Object.fromEntries('123456789*0#'.split('').map((k, i) => [k, rows[i]]));
+const pad = (spots) => Object.fromEntries(spots.map((spot, i) => ['123456789*0#'[i], spot]));
 const MODELS = {
   brick: { label: 'Nokia 3310, the brick', file: 'brick.png', by: 'smial, Free Art License', show: 170, box: [62, 28, 372, 852],
     w: 84, h: 60, mono: ['#8dab6c', '#202b17'], screen: [[113, 250], [367, 250], [364, 429], [121, 430]], hit: [66, 46],
     keys: { prev: [147, 516], ok: [237, 482], next: [310, 527],
       ...pad([[134, 596], [243, 611], [351, 597], [137, 659], [244, 670], [349, 659], [140, 721], [243, 732], [345, 721], [143, 783], [243, 794], [342, 784]]) } },
-  banana: { label: 'Nokia 8110, the banana', file: 'banana.jpg', by: 'Gautam Sid7, CC BY-SA 4.0', show: 125, box: [126, 80, 268, 872],
-    w: 80, h: 108, screen: [[161, 153], [360, 154], [354, 422], [160, 418]], hit: [56, 24],
-    cut: '133,112 147,93 172,83 232,80 302,82 362,88 384,101 393,120 376,400 368,460 362,640 356,660 346,800 339,944 300,951 200,948 142,939 127,915 130,700 134,660 136,460 138,300 133,140',
-    keys: { prev: [189, 491], ok: [250, 515], next: [311, 492],
-      ...pad([[188, 562], [248, 566], [308, 566], [188, 587], [247, 591], [308, 590], [187, 611], [246, 615], [306, 613], [186, 635], [245, 639], [305, 638]]) } },
-  flip: { label: 'Motorola Razr, the pink flip', file: 'flip.jpg', by: 'Beamish4, CC BY-SA 4.0', show: 210, box: [124, 89, 640, 1101],
-    w: 88, h: 114, screen: [[202, 265], [424, 199], [512, 483], [299, 550]], hit: [70, 40],
-    cut: '129,193 139,168 173,139 231,111 290,98 380,93 425,96 448,107 456,127 519,346 566,509 589,522 594,559 570,576 686,925 720,952 734,979 747,993 760,1070 747,1085 718,1118 641,1158 561,1178 480,1186 459,1169 433,1111 424,1085 404,1034 284,669 270,640 272,605 258,605 233,539 144,254 129,215',
-    navHit: [34, 44], keys: { prev: [446, 761], ok: [485, 747], next: [525, 736],
-      ...pad([[424, 862], [517, 827], [603, 798], [434, 907], [529, 874], [622, 842], [447, 950], [543, 916], [636, 884], [470, 990], [560, 961], [638, 931]]) } },
-  swivel: { label: 'Sidekick, the swivel texter', file: 'swivel.jpg', by: 'SergioFLS, CC0', show: 330, box: [28, 66, 1250, 798],
-    w: 128, h: 68, screen: [[418, 110], [922, 113], [948, 376], [390, 373]], hit: [60, 58],
-    cut: '333,68 975,77 981,91 1030,343 1100,347 1182,356 1216,377 1236,450 1256,600 1272,730 1276,780 1256,811 1190,826 1080,841 1040,855 900,863 600,863 300,858 180,846 90,826 40,796 29,750 55,640 95,480 130,380 160,355 200,345 290,340 296,340',
-    keys: { prev: [213, 408], ok: [1139, 546], next: [1089, 410],
-      ...pad([[372, 507], [431, 507], [493, 506], [556, 506], [621, 506], [684, 506], [746, 506], [808, 506], [870, 506], [793, 765], [932, 507], [932, 765]]) } },
+  pink: { label: 'the pink flip with friends', file: 'pink.webp', over: 'pink-stickers.webp', wall: true, show: 200, box: [74, 0, 586, 1308],
+    w: 96, h: 93, screen: [[149, 146], [588, 146], [588, 571], [149, 571]], hit: [122, 62], navHit: [104, 58],
+    keys: { prev: [205, 769], ok: [368, 810], next: [528, 767],
+      ...pad([[213, 942], [368, 950], [522, 942], [213, 1028], [368, 1034], [522, 1028], [213, 1113], [368, 1119], [522, 1113]]), 0: [368, 1214] } },
+  qwerty: { label: 'the pink keyboard phone', file: 'qwerty.webp', show: 200, box: [8, 0, 696, 1250],
+    w: 112, h: 87, screen: [[77, 169], [631, 169], [631, 595], [77, 595]], hit: [55, 74], navHit: [96, 66],
+    keys: { prev: [229, 683], ok: [356, 721], next: [483, 683],
+      ...pad([[151, 863], [208, 863], [266, 863], [151, 941], [208, 941], [266, 941], [151, 1020], [208, 1020], [266, 1020]]), 0: [197, 1095], '*': [227, 758], '#': [486, 758] } },
 };
 
 /** The CSS transform that lays a w × h rectangle onto four corners (clockwise from top left). */
@@ -39,7 +32,7 @@ function onto(w, hgt, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
     (x3 - x0 + k * x3) / hgt, (y3 - y0 + k * y3) / hgt, 0, k / hgt, 0, 0, 1, 0, x0, y0, 0, 1].join(',')})`;
 }
 
-const SCREENS = { clock: 'clock', snake: 'snake', love: 'beating heart', cat: 'dancing cat', sky: 'fireworks', sms: 'my message', photo: 'my picture' };
+const SCREENS = { wall: 'its own wallpaper (pink flip)', clock: 'clock', snake: 'snake', love: 'beating heart', cat: 'dancing cat', sky: 'fireworks', sms: 'my message', photo: 'my picture' };
 
 export const PHONE_FIELDS = [
   ['title', 'Window title'],
@@ -253,13 +246,16 @@ export async function phone(w, assetURL) {
   const order = Object.keys(SCREENS);
   const photo = await screenPhoto(w.photos?.[0], assetURL, model);
   if (!photo) order.splice(order.indexOf('photo'), 1);
-  let now = order.includes(w.screen) ? w.screen : 'clock';
+  if (!model.wall) order.splice(order.indexOf('wall'), 1);
+  let now = order.includes(w.screen) ? w.screen : order[0];
   let game = snakeGame(model.w, model.h);
   let t = 0, seen = false, waited = 0;
 
   const canvas = h('canvas', { class: 'phone-screen', width: model.w, height: model.h, role: 'img', 'aria-label': `Phone screen: ${SCREENS[now]}` });
   const g = canvas.getContext('2d');
   function draw() {
+    canvas.style.visibility = now === 'wall' ? 'hidden' : '';      // let the picture's own screen show
+    if (now === 'wall') return;
     const [bg, ink, a, b, c] = model.mono ? [model.mono[0], model.mono[1], model.mono[1], model.mono[1], model.mono[1]] : COLOUR[now];
     const frame = { g, W: model.w, H: model.h, t, w, pal: { bg, ink, a, b, c } };
     g.fillStyle = bg;
@@ -296,13 +292,12 @@ export async function phone(w, assetURL) {
   const names = { prev: 'Previous screen', ok: 'Snake', next: 'Next screen' };
   const [bx, by, bw, bh] = model.box;
   canvas.style.transform = onto(model.w, model.h, model.screen);
-  const picture = h('img', { class: 'phone-photo', src: new URL(`../img/phones/${model.file}`, import.meta.url).href, alt: '', draggable: false });
-  if (model.cut) picture.style.clipPath = `polygon(${model.cut.split(' ').map(p => p.split(',').map(n => `${n}px`).join(' ')).join(', ')})`;
+  const picture = (file) => h('img', { class: 'phone-photo', src: new URL(`../img/phones/${file}`, import.meta.url).href, alt: '', draggable: false });
   const place = (x, y, [wide, tall]) => ({ left: `${x - wide / 2}px`, top: `${y - tall / 2}px`, width: `${wide}px`, height: `${tall}px` });
-  const layer = h('div', { class: 'phone-layer' }, picture, canvas,
+  const layer = h('div', { class: 'phone-layer' }, picture(model.file), canvas, model.over && picture(model.over),   // stickers sit over the screen
     Object.entries(model.keys).map(([k, [x, y]]) => h('button', { type: 'button', class: 'phone-key', 'aria-label': names[k] ?? `Key ${k}`, title: names[k] ?? k,
       style: place(x, y, (names[k] && model.navHit) || model.hit), onclick: () => press(k) })));
-  const shell = h('div', { class: `phone phone-${key}`, title: `${model.label} · photo: ${model.by}`, style: { width: `${model.show}px`, aspectRatio: `${bw} / ${bh}` } }, layer);
+  const shell = h('div', { class: `phone phone-${key}`, title: model.by ? `${model.label} · photo: ${model.by}` : model.label, style: { width: `${model.show}px`, aspectRatio: `${bw} / ${bh}` } }, layer);
   const fit = (width) => { layer.style.transform = `scale(${width / bw}) translate(${-bx}px, ${-by}px)`; };
   fit(model.show);
   new ResizeObserver(([entry]) => { if (entry.contentRect.width) fit(entry.contentRect.width); }).observe(shell);

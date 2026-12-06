@@ -68,7 +68,7 @@ Nothing is uploaded. Anyone who has the file can read it.
 
 ## 🧸 Toys
 
-- **Old phones:** floating photos of real dumb phones (Nokia 3310 and 8110, pink Razr, Sidekick; [photo credits](img/phones/CREDITS.md)) with pixel screens: clock, snake, a beating heart, a dancing cat, fireworks, her message or her picture.
+- **Old phones:** floating phones (a pink flip, a pink keyboard phone and the Nokia brick; [picture credits](img/phones/CREDITS.md)) with pixel screens: clock, snake, a beating heart, a dancing cat, fireworks, her message or her picture.
 - **Dump everything:** copies of every window, journal page, diary entry and page tumble onto an empty screen as solid things. Throw them, blast them, flip gravity or float them in space. Nothing real moves.
 - **Snow:** tick it at the bottom and it settles on windows; brush it off with the pointer.
 
