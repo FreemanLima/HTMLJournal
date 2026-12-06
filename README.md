@@ -66,6 +66,11 @@ Nothing is uploaded. Anyone who has the file can read it.
 - **Share my site:** tick which diary entries, pages, windows and journals go along. Friends get a read-only copy, as a file or (when it is small, mostly words) as a link. Nothing is uploaded.
 - **Visit a site:** open a friend's file or link and look around.
 
+## 🧸 Toys
+
+- **Dump everything:** copies of every window, journal page, diary entry and page tumble onto an empty screen as solid things. Throw them, blast them, flip gravity or float them in space. Nothing real moves.
+- **Snow:** tick it at the bottom and it settles on windows; brush it off with the pointer.
+
 ## ✧ Eight looks
 
 Pick one from the **look** list at the bottom. The first is the pink old web above.

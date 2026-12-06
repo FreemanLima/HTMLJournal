@@ -32,7 +32,7 @@ async function slideshow(ids) {
     h('button', { class: 'mini', 'aria-label': 'Next picture', onclick: () => show(i + 1) }, '▶')));
 }
 
-async function windowBody(w, change) {
+export async function windowBody(w, change) {
   if (w.type === 'tracker') return trackerWindow();
   if (WIDGETS[w.type]) return WIDGETS[w.type].body(w, assetURL, change);
   const photos = w.photos?.length ? await slideshow(w.photos) : null;

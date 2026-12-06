@@ -29,6 +29,11 @@ const TOPICS = [
     'Mind map keys: arrows pick a first bubble, then move it; Shift+arrows jump to the next bubble that way. Enter writes, Escape stops, Delete removes.',
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
+  ['🧸 toys', [
+    '“dump everything” (under my pages) tips copies of your windows, journals, entries and pages onto an empty screen.',
+    'Drag and throw them, click empty space to blast, change the gravity, make them bouncy, or shake. Nothing real moves.',
+    'Tick “snow” at the bottom: it piles up on things, and wiping the pointer through a pile brushes it off.',
+  ]],
   ['👀 share your whole site', [
     '“share my site” lets you tick what goes along. Your friend gets a read-only copy as it is right now.',
     '“save a file” always works. “make a link” works when there is little in it, mostly words.',
