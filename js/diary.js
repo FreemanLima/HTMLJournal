@@ -14,6 +14,7 @@ import { bothWritings } from './merge.js';
 import { spreadThumbnail } from './spreadview.js';
 import { h, uid, clone, status } from './util.js';
 import { play } from './sounds.js';
+import { togglePin } from './pins.js';
 
 const MOODS = ['happy ♡', 'sleepy ☾', 'cozy ❀', 'excited ✦', 'in love ♥', 'silly :P', 'sad ☂', 'inspired ✿'];
 
@@ -189,7 +190,7 @@ function comments(post, redraw) {
 }
 
 /** The diary block. Returns { el, render }. */
-export function diaryBlock() {
+export function diaryBlock({ onPin } = {}) {
   const feed = h('div', { class: 'feed' });
   const bar = h('div', { class: 'titlebar' }, h('span', {}, '✎ dear diary'));
   const PAGE = 10;
@@ -287,6 +288,8 @@ export function diaryBlock() {
     return h('article', { class: 'window post', dataset: { entry: post.id } },
       h('div', { class: 'titlebar' }, h('span', {}, post.title || 'untitled ♡'),
         h('span', { class: 'win-tools' },
+          h('button', { class: `mini pin-mini${post.pinned ? ' on' : ''}`, title: post.pinned ? 'Unpin this entry' : 'Pin this entry to the top of my pages', 'aria-label': post.pinned ? 'Unpin this entry' : 'Pin this entry', 'aria-pressed': String(Boolean(post.pinned)),
+            onclick: async () => { if (await togglePin(post.id)) { play('pop'); await render(); onPin?.(); } } }, '📌'),
           h('button', { class: 'mini', title: 'Share this entry', 'aria-label': 'Share this entry', onclick: () => shareDiaryDialog([post], post.title || 'a diary entry') }, '💌'),
           h('button', { class: 'mini', title: 'Edit entry', 'aria-label': 'Edit entry', onclick: () => write(post) }, '✎'),
           h('button', { class: 'mini', title: 'Delete entry', 'aria-label': 'Delete entry', onclick: async () => {
@@ -340,5 +343,13 @@ export function diaryBlock() {
     return !writing || await writing.save() || confirm('What you just wrote could not be saved. Leave anyway and lose it?');
   }
 
-  return { el, render, canLeave, close() { writing?.finish(); writing?.stop(); writing = null; } };
+  /** Show just this one entry (from the pinned shelf). */
+  async function show(id) {
+    if (!await closeWriting()) return;
+    only = id; sorting = false;
+    await render();
+    el.scrollIntoView({ block: 'start' });
+  }
+
+  return { el, render, canLeave, show, close() { writing?.finish(); writing?.stop(); writing = null; } };
 }

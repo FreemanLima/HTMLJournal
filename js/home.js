@@ -67,7 +67,8 @@ export async function mountHome(root, { go }) {
   root.append(page);
 
   // the middle never moves: her pages, then the shelf, then the diary
-  const pages = sitemapBlock({ go });
+  let diary;
+  const pages = sitemapBlock({ go, openPost: (id) => diary.show(id) });
   pages.el.querySelector('.window-body').append(h('div', { class: 'site-actions' },
     h('button', { class: 'btn', title: 'Search all your blog pages and mind maps', onclick: () => go('#/pages') }, '🔍 find a page'),
     h('button', { class: 'btn', onclick: openSiteShare }, '💌 share my site'),
@@ -75,7 +76,7 @@ export async function mountHome(root, { go }) {
     h('button', { class: 'btn', title: 'Tip copies of all your things onto an empty screen and play with them', onclick: () => go('#/dump') }, '🧸 dump everything')));
   middle.append(pages.el);
   const shelf = await mountShelf(middle, { go });
-  const diary = diaryBlock();
+  diary = diaryBlock({ onPin: () => pages.render() });
   middle.append(diary.el);
 
   await pages.render();

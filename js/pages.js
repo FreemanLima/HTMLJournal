@@ -16,6 +16,9 @@ import { animate } from './textfx.js';
 import { h, uid, clone, status } from './util.js';
 import { bothWritings } from './merge.js';
 import { play } from './sounds.js';
+import { togglePin } from './pins.js';
+import { listPosts } from './diary.js';
+import { plain } from './organize.js';
 
 export const ICONS = ['✿', '♡', '★', '☾', '🌸', '🎀', '🍓', '🐰', '🐱', '🦋', '🍄', '🌙', '⭐', '🧸', '🍰', '☕', '📚', '🎵', '🎮', '📷', '✈️', '🌿', '💌', '🔮', '🧠', '💡', '🛹', '👾', '📖', '📝'];
 export const KINDS = { blog: '✎ blog page', entries: '📖 entries page', gallery: '🖼 photo gallery', cards: '🗂 card board', map: '☁ mind map' };
@@ -71,19 +74,39 @@ export const pageIcon = (page, open) => h('button', { type: 'button', class: 'si
   h('span', { class: 'site-glyph', 'aria-hidden': 'true' }, page.icon), h('span', { class: 'site-name' }, page.title));
 
 /** The sitemap window on the home page. */
-export function sitemapBlock({ go }) {
+export function sitemapBlock({ go, openPost }) {
+  const shelf = h('div', { class: 'pin-shelf', hidden: true });
+  const filter = h('input', { type: 'search', class: 'site-filter', placeholder: '⌕ filter my pages…', 'aria-label': 'Filter my pages', hidden: true, oninput: () => paint() });
   const grid = h('div', { class: 'sitemap' });
+  let all = [];
   const el = h('section', { class: 'window sitemap-window' },
     h('div', { class: 'titlebar' }, h('span', {}, '✧ my pages ✧')),
-    h('div', { class: 'window-body' }, grid));
+    h('div', { class: 'window-body' }, shelf,
+      h('div', { class: 'site-bar' }, filter, h('button', { type: 'button', class: 'btn small', onclick: () => add() }, '＋ new page')), grid));
   const add = () => aboutDialog(null, async (page) => {
     await commit(`Made the page "${page.title}"`, [{ store: 'settings', key: page.id, before: null, after: page }]);
     play('pop');
     go(`#/p/${page.id}`);
   });
+  const pin = async (p) => { await togglePin(p.id); play('pop'); await render(); };
+  const tile = (p) => h('div', { class: `site-tile${p.pinned ? ' pinned' : ''}` }, pageIcon(p, () => go(`#/p/${p.id}`)),
+    h('button', { type: 'button', class: 'tile-pin', title: p.pinned ? 'Unpin' : 'Pin to the top', 'aria-label': `${p.pinned ? 'Unpin' : 'Pin'} ${p.title}`, 'aria-pressed': String(Boolean(p.pinned)), onclick: () => pin(p) }, '📌'));
+  function paint() {
+    const wanted = plain(filter.value).trim();
+    const shown = all.filter(p => !wanted || plain(p.title).includes(wanted));
+    grid.replaceChildren(...(shown.length ? shown.map(tile) : [h('p', { class: 'hint' }, all.length ? 'no page has that name ♡' : 'no pages yet ♡ press “new page”')]));
+  }
   async function render() {
-    grid.replaceChildren(...(await listPages()).map(p => pageIcon(p, () => go(`#/p/${p.id}`))),
-      h('button', { type: 'button', class: 'site-icon site-new', onclick: add }, h('span', { class: 'site-glyph', 'aria-hidden': 'true' }, '+'), h('span', { class: 'site-name' }, 'new page')));
+    all = await listPages();
+    const chips = [
+      ...all.filter(p => p.pinned).map(p => ({ at: p.pinAt, glyph: p.icon, name: p.title, open: () => go(`#/p/${p.id}`) })),
+      ...(await listPosts()).filter(p => p.pinned).map(p => ({ at: p.pinAt, glyph: '✎', name: p.title || 'untitled ♡', note: 'a diary entry', open: () => (openPost ? openPost(p.id) : go('#/')) })),
+    ].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+    shelf.hidden = !chips.length;
+    shelf.replaceChildren(h('span', { class: 'pin-label' }, '📌 pinned'),
+      ...chips.map(c => h('button', { type: 'button', class: 'pin-chip', title: c.note ?? c.name, onclick: c.open }, h('span', { 'aria-hidden': 'true' }, c.glyph), c.name)));
+    filter.hidden = all.length <= 8;
+    paint();
   }
   return { el, render };
 }
@@ -447,9 +470,15 @@ export async function mountPage(root, route, { go }) {
   };
   const name = h('strong', { class: 'page-title' });
   const tally = h('span', { class: 'hint' });
+  const pinButton = h('button', { class: 'btn', onclick: async () => {
+    const next = await togglePin(page.id);
+    if (next) { page = { ...page, pinned: next.pinned, pinAt: next.pinAt }; if (!next.pinned) { delete page.pinned; delete page.pinAt; } label(); }
+  } });
   const write = !isMap && h('button', { class: 'btn primary', onclick: () => (isEntries ? startEntry() : isGallery ? photoFile.click() : isCards ? newCard() : writing ? doneWriting() : startWriting()) });
   function label() {
     name.textContent = `${page.icon} ${page.title}`;
+    pinButton.textContent = page.pinned ? '📌 pinned' : '📍 pin';
+    pinButton.title = page.pinned ? 'Unpin this page' : 'Pin this page to the top of my pages';
     if (write) write.textContent = isEntries ? '✎ new entry' : isGallery ? '＋ add photos' : isCards ? '＋ new card' : writing ? '✓ done' : '✎ write';
     if (!writing && !editing) tally.textContent = isMap ? '' : isEntries ? 'newest entries first' : isItems ? 'use the little buttons on each one' : 'click the page to write on it';
   }
@@ -465,7 +494,7 @@ export async function mountPage(root, route, { go }) {
         await save({ title: next.title, icon: next.icon }, 'Renamed a page', { redraw: !was });
         if (was) { const field = middle.querySelector('input.page-heading'); if (field) field.value = page.title; label(); }
       }) }, '❀ name & icon'),
-      h('button', { class: 'btn', onclick: remove }, '× delete page'), tally)),
+      pinButton, h('button', { class: 'btn', onclick: remove }, '× delete page'), tally)),
     stage);
   root.append(view, photoFile);
 

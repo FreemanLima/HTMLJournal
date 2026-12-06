@@ -1307,3 +1307,23 @@ body.visiting .pet-layer, body.visiting #pets-open, body.visiting #pets-open + l
 .card-swatches .card-note { width: 34px; height: 34px; padding: 0; border: 2px solid transparent; cursor: var(--cursor-pointer); }
 .card-swatches .card-note.on { border-color: #4a2338; }
 .page-paper.paper-style-night .card-note, .page-paper.paper-style-night .gal-photo { color: #4a2338; }
+
+/* ---- pins and the slicker sitemap ---- */
+.pin-shelf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 8px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, var(--win)), var(--win)); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+.pin-shelf[hidden] { display: none; }
+.pin-label { font-weight: bold; color: var(--accent); margin-right: 4px; }
+.pin-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 10px 3px 6px; border: 1px solid var(--accent); border-radius: 999px; background: var(--win-inset); color: inherit; font: inherit; cursor: var(--cursor-pointer); overflow-wrap: anywhere; box-shadow: 1px 2px 0 rgba(0,0,0,.15); }
+.pin-chip:hover, .pin-chip:focus-visible { background: var(--accent); color: #fff; }
+.site-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-bottom: 8px; }
+.site-filter { flex: 1; min-width: 140px; max-width: 280px; }
+.site-filter[hidden] { display: none; }
+.sitemap { gap: 10px; }
+.site-tile { position: relative; }
+.site-tile .site-icon { width: 96px; padding: 8px 4px 6px; background: var(--win-inset); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: 1px 2px 0 rgba(0,0,0,.12); }
+.site-tile.pinned .site-icon { border-color: var(--accent); }
+.tile-pin { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--win); font-size: 12px; line-height: 1; opacity: 0; filter: grayscale(1); cursor: var(--cursor-pointer); }
+.site-tile:hover .tile-pin, .tile-pin:focus-visible, .site-tile.pinned .tile-pin { opacity: 1; }
+.site-tile.pinned .tile-pin { filter: none; }
+@media (hover: none) { .tile-pin { opacity: .85; } }
+.pin-mini { filter: grayscale(1); opacity: .7; }
+.pin-mini.on { filter: none; opacity: 1; }

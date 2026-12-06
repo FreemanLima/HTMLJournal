@@ -25,6 +25,7 @@ const TOPICS = [
     '“my pages” at the top of home: “new page” makes a blog page, an entries page or a mind map, with its own icon.',
     'A photo gallery shows her pictures in a grid (click one to see it big; caption, move or remove with the little buttons), and a card board is a wall of coloured note cards.',
     'An entries page keeps separate dated entries, newest first: “new entry” writes one, “edit” on an entry changes it, and you can change its date.',
+    'Pin things: the 📌 on a page tile (or “pin” on the page), or the 📌 on a diary entry, puts it on the pinned shelf at the top of “my pages”. Click a pinned entry there to jump to it.',
     '“🔍 find a page” (under my pages) searches the words on all your pages and mind maps, and can show just one sort.',
     'On a blog page, click the paper and write right on it. It saves by itself; pick the paper, width and a banner picture.',
     'Blog pages have their own side windows: add, edit, remove and drag them like on home.',
