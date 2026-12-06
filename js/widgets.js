@@ -3,6 +3,7 @@
 import { h, uid } from './util.js';
 import { play } from './sounds.js';
 import { pomodoro } from './pomodoro.js';
+import { phone, PHONE_FIELDS } from './phones.js';
 
 /** Only ordinary web addresses; "example.com" gets https:// put in front. */
 export function webAddress(text) {
@@ -170,6 +171,7 @@ export const WIDGETS = {
     fields: [['title', 'Window title'], ['favorites', 'Favorites', 'rows', [['what', 'song, snack…', 'text'], ['favorite', 'your favorite', 'text']]], ['music', 'A song: Spotify, YouTube or SoundCloud link'], ['songs', 'More songs for the mixtape', 'rows', [['name', 'name', 'text'], ['link', 'link', 'text']]]] },
   pomodoro: { label: '🍅 pomodoro timer', fresh: { title: '🍅 pomodoro', focus: '25', short: '5', long: '15' }, body: pomodoro,
     fields: [['title', 'Window title'], ['focus', 'Focus minutes'], ['short', 'Short break minutes'], ['long', 'Long break minutes (every 4th round)']] },
+  phone: { label: '📱 old phone', fresh: { title: '📱 my phone', model: 'brick', screen: 'clock', message: '', photos: [], float: { x: 0.82, y: 0.3 } }, body: phone, fields: PHONE_FIELDS },
   blinkies: { label: '✧ blinkies', fresh: { title: '✧ blinkies', blinkies: [{ text: 'i ♡ journaling' }], photos: [] }, body: blinkies,
     fields: [['title', 'Window title'], ['blinkies', 'Make blinkies', 'rows', [['text', 'blinkie words', 'text']]], ['photos', 'Your own blinkie pictures or GIFs', 'photos']] },
 };

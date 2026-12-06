@@ -63,6 +63,7 @@ const SOUNDS = {
   page: () => { hiss({ length: .42, from: 900, to: 4200, q: .8, peak: .14, attack: .2 }); hiss({ at: .4, length: .1, from: 1200, peak: .08 }); },
   flap: () => hiss({ length: .22, from: 700, to: 2400, q: .9, peak: .12, attack: .08 }),
   tape: () => { for (let i = 0; i < 7; i++) hiss({ at: i * .028, length: .035, from: 2600 + i * 260, q: 3, peak: .13, attack: .004 }); },
+  beep: () => tone({ length: .07, from: 1250, peak: .035, type: 'square' }),
   pop: () => tone({ length: .11, from: 780, to: 230, peak: .16 }),
   glue: () => { tone({ length: .1, from: 190, to: 90, peak: .18 }); hiss({ length: .08, from: 900, peak: .07 }); },
   crumple: () => { for (let i = 0; i < 9; i++) hiss({ at: i * .025 + Math.random() * .015, length: .04, from: 1500 + Math.random() * 3500, q: 2, peak: .1, attack: .003 }); },

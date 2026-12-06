@@ -77,6 +77,11 @@ function editDialog(w, onSave) {
       return h('div', {}, h('span', {}, label), file, info,
         h('button', { type: 'button', class: 'btn small', onclick: () => { draft.photos = []; sync(); } }, 'clear'));
     }
+    if (kind === 'select') {
+      const sel = h('select', { onchange: () => { draft[key] = sel.value; } }, parts.map(([v, t]) => h('option', { value: v }, t)));
+      sel.value = draft[key] ?? parts[0][0];
+      return h('label', {}, label, sel);
+    }
     const input = kind === 'long' ? h('textarea', { rows: 5, maxlength: 2000 }) : h('input', { type: 'text', maxlength: 80 });
     input.value = draft[key] ?? '';
     input.addEventListener('input', () => { draft[key] = input.value; });
@@ -148,12 +153,44 @@ export function sideColumns({ record, change }) {
     });
   }
 
+  /** A floating window sits wherever she puts it; x and y are shares of the free room. */
+  function float(el, bar, id, at) {
+    const clamp = (n) => Math.max(0, Math.min(1, Number(n) || 0));
+    let spot = { x: clamp(at.x), y: clamp(at.y) };
+    const place = () => { el.style.setProperty('--fx', spot.x); el.style.setProperty('--fy', spot.y); };
+    el.classList.add('floating');
+    place();
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button, input, select, a, canvas')) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, was = spot;
+      try { el.setPointerCapture(e.pointerId); } catch { /* not a live pointer */ }
+      el.classList.add('held');
+      const moved = (ev) => {
+        spot = { x: clamp((ev.clientX - dx) / Math.max(1, innerWidth - el.offsetWidth)), y: clamp((ev.clientY - dy) / Math.max(1, innerHeight - 90)) };
+        place();
+      };
+      const done = () => {
+        el.removeEventListener('pointermove', moved);
+        el.removeEventListener('pointerup', done);
+        el.removeEventListener('pointercancel', done);
+        el.classList.remove('held');
+        if (spot !== was && record().windows[id]) change('Moved a phone', (next) => { if (next.windows[id]) next.windows[id].float = spot; });
+      };
+      el.addEventListener('pointermove', moved);
+      el.addEventListener('pointerup', done);
+      el.addEventListener('pointercancel', done);
+    });
+  }
+
   async function userWindow(id) {
     const w = record().windows[id];
     const fixed = w?.type === 'tracker';
     if (!w || (!fixed && !TYPES[w.type])) return null;
     const bar = h('div', { class: 'titlebar' }, h('span', {}, w.title),
       !fixed && h('span', { class: 'win-tools' },
+        w.type === 'phone' && h('button', { class: 'mini', title: w.float ? 'Put it back in the column' : 'Let it float', 'aria-label': w.float ? `Dock ${w.title}` : `Float ${w.title}`,
+          onclick: () => save(w.float ? 'Docked a phone' : 'Floated a phone', (next) => { next.windows[id].float = w.float ? null : { x: 0.82, y: 0.3 }; }) }, w.float ? '⇲' : '⇱'),
         h('button', { class: 'mini', title: 'Edit window', 'aria-label': `Edit ${w.title}`, onclick: () => editDialog(record().windows[id], (next) => save('Edited a window', (r) => { r.windows[id] = next; })) }, '✎'),
         h('button', { class: 'mini', title: 'Remove window', 'aria-label': `Remove ${w.title}`, onclick: () => {
           if (!confirm(`Remove the window "${w.title}"? (You can undo with Ctrl+Z.)`)) return;
@@ -162,7 +199,7 @@ export function sideColumns({ record, change }) {
             for (const c of COLUMNS) next.columns[c] = next.columns[c].filter(x => x !== id);
           });
         } }, '×')));
-    grip(bar, id);
+    if (!w.float) grip(bar, id);
     const body = h('div', { class: 'window-body' });
     // something ticked or typed inside a window: save it and redraw only that window, so music keeps playing
     async function fill(current) {
@@ -174,7 +211,9 @@ export function sideColumns({ record, change }) {
       })].flat().filter(Boolean));
     }
     await fill(w);
-    return h('section', { class: `window home-window home-${w.type}`, dataset: { window: id } }, bar, body);
+    const el = h('section', { class: `window home-window home-${w.type}`, dataset: { window: id } }, bar, body);
+    if (w.float) float(el, bar, id, w.float);
+    return el;
   }
 
   function adder(column) {

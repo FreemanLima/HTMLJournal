@@ -29,6 +29,11 @@ const TOPICS = [
     'Mind map keys: arrows pick a first bubble, then move it; Shift+arrows jump to the next bubble that way. Enter writes, Escape stops, Delete removes.',
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
+  ['📱 old phones', [
+    '“+ add window” → “old phone”: a brick, a banana slider, a pink flip or a swivel texter.',
+    'It floats: drag it anywhere. ⇲ puts it in a side column, ⇱ lets it loose again. ✎ changes the phone, its message and picture.',
+    '◀ ▶ change the screen, ● or the 2 4 6 8 keys (or arrow keys) play snake.',
+  ]],
   ['🧸 toys', [
     '“dump everything” (under my pages) tips copies of your windows, journals, entries and pages onto an empty screen.',
     'Drag and throw them, click empty space to blast, change the gravity, make them bouncy, or shake. Nothing real moves.',

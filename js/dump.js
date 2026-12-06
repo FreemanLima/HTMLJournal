@@ -33,6 +33,7 @@ async function windowToy(w) {
   if (w.type === 'pomodoro') return card(w.title, h('p', { class: 'toy-big' }, '🍅'));
   if (w.type === 'tracker') return card('✿ my tracker', h('p', { class: 'toy-big' }, '🥰 😊 ✨ 😌'));
   const body = [await windowBody(w, async () => {})].flat().filter(Boolean);
+  if (w.type === 'phone') return body[0];                       // a phone is solid enough on its own
   const el = card(w.title, body);
   for (const live of el.querySelectorAll('iframe, .tape-list, .slide-nav, .add-window, .todo-add')) live.remove();
   return el;
