@@ -46,6 +46,7 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `js/siteshare.js`, `js/visit.js` | Sharing the whole site (file or link) and looking at one, read only. |
 | `js/physics.js`, `js/dump.js` | The toy box: a small rigid-body engine, and the screen where copies of her things fall. |
 | `js/phones.js` | The old phone windows and their pixel screens. |
+| `js/pets.js`, `js/petart.js` | The wandering pets and their pixel art. |
 | `js/snow.js` | Snow that settles on windows and can be brushed off. |
 | `js/share.js` | Share a journal as a self-contained flipbook file, or print it to PDF. |
 | `js/looks.js` | The switchable whole-site looks. |

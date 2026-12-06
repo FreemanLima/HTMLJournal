@@ -151,7 +151,7 @@ function todo(w, _assetURL, change) {
   return [
     h('ul', { class: 'todo' }, items.map(item => h('li', { class: item.done ? 'done' : '' },
       h('label', {}, h('input', { type: 'checkbox', checked: item.done, onchange: () => {
-        if (!item.done) play('pop');
+        if (!item.done) { play('pop'); dispatchEvent(new Event('pets:cheer')); }
         set(item.done ? 'Unticked a to-do' : 'Ticked off a to-do', list => list.map(x => (x.id === item.id ? { ...x, done: !item.done } : x)));
       } }), h('span', {}, item.text)),
       h('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${item.text}`, onclick: () => set('Removed a to-do', list => list.filter(x => x.id !== item.id)) }, '×')))),

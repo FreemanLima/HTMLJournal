@@ -1232,3 +1232,29 @@ input.page-heading { background: none; border: 0; border-bottom: 2px dashed var(
   .floating .phone { zoom: .68; }
   .window.floating > .titlebar { font-size: 11px; width: 150px; }
 }
+
+/* ============ pets ============ */
+.pet-layer { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.pet { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+.pet.held { cursor: grabbing; }
+.pet canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.pet-name { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; padding: 0 6px; font-size: 12px; white-space: nowrap; background: var(--win); border: 1px solid var(--accent); border-radius: 8px; opacity: 0; pointer-events: none; }
+.pet:hover .pet-name { opacity: 1; }
+.pet-layer.shy .pet, .pet-layer.shy .pet-toy, .pet-layer.shy .pet-gift { pointer-events: none; }
+.pet-layer.shy .pet { opacity: .75; }
+.pet-puff { position: absolute; color: #ff4f9a; font-size: 18px; text-shadow: 0 0 3px #fff; animation: pet-rise 1.3s ease-out forwards; }
+.pet-z { color: #7a6bd0; font: 700 14px var(--title-font); animation-duration: 1.6s; }
+.pet-print { position: absolute; translate: -50% -50%; font-size: 9px; opacity: .45; animation: pet-fade 4s linear forwards; }
+@keyframes pet-rise { to { translate: 0 -38px; opacity: 0; } }
+@keyframes pet-fade { to { opacity: 0; } }
+.pet-gift, .pet-toy { position: absolute; padding: 0; background: none; border: 0; pointer-events: auto; cursor: pointer; line-height: 1; filter: drop-shadow(1px 2px 2px rgba(60,20,40,.35)); }
+.pet-gift { translate: -50% -100%; font-size: 24px; }
+.pet-toy { left: 0; top: 0; width: 32px; height: 32px; font-size: 28px; text-align: center; cursor: grab; touch-action: none; user-select: none; }
+body.visiting .pet-layer, body.visiting #pets-open, body.visiting #pets-open + label { display: none; }
+.pet-dialog { width: min(560px, 94vw); }
+.pet-list { display: grid; gap: 8px; max-height: 46vh; overflow: auto; }
+.pet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pet-face { width: 56px; height: 48px; image-rendering: pixelated; }
+.pet-row input { flex: 1 1 110px; min-width: 0; }
+.pet-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .pet-puff { animation-name: pet-fade; } }

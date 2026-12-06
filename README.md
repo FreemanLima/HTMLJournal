@@ -68,6 +68,7 @@ Nothing is uploaded. Anyone who has the file can read it.
 
 ## 🧸 Toys
 
+- **Pets:** pixel cats, bunnies and puppies that wander over every screen, hop between windows, chase toys, leave pawprints and bring presents. Just company: nothing to feed.
 - **Old phones:** floating phones (a pink flip, a pink keyboard phone and the Nokia brick; [picture credits](img/phones/CREDITS.md)) with pixel screens: clock, snake, a beating heart, a dancing cat, fireworks, her message or her picture.
 - **Dump everything:** copies of every window, journal page, diary entry and page tumble onto an empty screen as solid things. Throw them, blast them, flip gravity or float them in space. Nothing real moves.
 - **Snow:** tick it at the bottom and it settles on windows; brush it off with the pointer.

@@ -8,6 +8,7 @@ import { mountPage } from './pages.js';
 import { mountVisit } from './visit.js';
 import { mountDump } from './dump.js';
 import { initSnow } from './snow.js';
+import { initPets } from './pets.js';
 import { initSparkles } from './sparkle.js';
 import { loadSettings, reloadSettings, onSettingsChange, settings, switchLook } from './settings.js';
 import { LOOKS } from './looks.js';
@@ -170,4 +171,5 @@ navigator.serviceWorker?.ready.then(async () => {
   document.getElementById('help-open').addEventListener('click', openHelp);
   initJunkBridge();
   await route();
+  await initPets({ button: document.getElementById('pets-open'), checkbox: document.getElementById('pets-toggle') });
 })();

@@ -29,6 +29,12 @@ const TOPICS = [
     'Mind map keys: arrows pick a first bubble, then move it; Shift+arrows jump to the next bubble that way. Enter writes, Escape stops, Delete removes.',
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
+  ['🐾 pets', [
+    '“🐾 pets” at the bottom: add cats, bunnies and puppies, name them, choose their colour and what they wear.',
+    'Rub one to pet it, or pick it up and drop it. Throw them yarn, a carrot or a ball from the same box.',
+    'They hop between windows, pounce at the pointer, leave pawprints and sometimes bring a present: click it. They sleep at night and during pomodoro focus.',
+    'They stay out of the way while you drag, draw or type. Untick “pets out” to send them to bed.',
+  ]],
   ['📱 old phones', [
     '“+ add window” → “old phone”: the pink flip with friends, the pink keyboard phone or the Nokia brick.',
     'It floats: drag it anywhere. ⇲ puts it in a side column, ⇱ lets it loose again. ✎ changes the phone, its message and picture.',
