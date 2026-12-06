@@ -28,7 +28,7 @@ function parseRoute() {
     if (parts[2] === 'map') return { name: 'map', journalId: parts[1] };
     return { name: 'editor', journalId: parts[1], cover: parts[2] === 'cover', spread: Math.max(1, parseInt(parts[2], 10) || 1) };
   }
-  if (parts[0] === 'p' && parts[1]) return { name: 'page', pageId: parts[1] };
+  if (parts[0] === 'p' && parts[1]) return { name: 'page', pageId: parts[1], entryId: parts[2] };
   if (parts[0] === 'v' && parts[1]) return { name: 'visit', code: parts[1] };
   if (parts[0] === 'visit') return { name: 'visit' };
   if (parts[0] === 'dump') return { name: 'dump' };

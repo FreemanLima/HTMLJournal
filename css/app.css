@@ -1327,3 +1327,18 @@ body.visiting .pet-layer, body.visiting #pets-open, body.visiting #pets-open + l
 @media (hover: none) { .tile-pin { opacity: .85; } }
 .pin-mini { filter: grayscale(1); opacity: .7; }
 .pin-mini.on { filter: none; opacity: 1; }
+
+/* ---- slimmer sitemap (overrides the roomier tiles above) ---- */
+.sitemap { gap: 6px; justify-content: flex-start; }
+.site-tile .site-icon { width: auto; max-width: 100%; flex-direction: row; gap: 7px; padding: 3px 12px 3px 3px; border-radius: 999px; }
+.site-tile .site-glyph { width: 30px; height: 30px; font-size: 17px; border-radius: 50%; box-shadow: 1px 1px 0 rgba(0,0,0,.2); }
+.site-tile .site-name { text-align: left; overflow-wrap: anywhere; }
+.site-tile .tile-pin { top: -6px; right: -4px; width: 18px; height: 18px; font-size: 10px; }
+.site-bar { justify-content: space-between; margin-bottom: 6px; }
+.site-bar .site-filter { max-width: none; }
+.sitemap-window .window-body { padding-top: 8px; padding-bottom: 8px; }
+.pin-shelf { margin-bottom: 6px; padding: 4px 8px; gap: 4px 6px; }
+.pin-chip { padding: 1px 9px 1px 5px; font-size: .92em; }
+.site-actions { margin-top: 8px; }
+.entry-card.pinned { border-style: solid; }
+.entry-head .pin-mini { padding: 0 6px; }

@@ -100,6 +100,7 @@ export function sitemapBlock({ go, openPost }) {
     all = await listPages();
     const chips = [
       ...all.filter(p => p.pinned).map(p => ({ at: p.pinAt, glyph: p.icon, name: p.title, open: () => go(`#/p/${p.id}`) })),
+      ...all.flatMap(pg => (pg.entries ?? []).filter(e => e?.pinned).map(e => ({ at: e.pinAt, glyph: pg.icon, name: `${e.title || 'untitled ♡'} · ${pg.title}`, note: 'an entry on an entries page', open: () => go(`#/p/${pg.id}/${e.id}`) }))),
       ...(await listPosts()).filter(p => p.pinned).map(p => ({ at: p.pinAt, glyph: '✎', name: p.title || 'untitled ♡', note: 'a diary entry', open: () => (openPost ? openPost(p.id) : go('#/')) })),
     ].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
     shelf.hidden = !chips.length;
@@ -166,7 +167,7 @@ function cardDialog(card, onSave) {
   title.focus();
 }
 
-export async function blogArticle(page, empty, { onEdit, tools } = {}) {
+export async function blogArticle(page, empty, { onEdit, onPin, tools } = {}) {
   if (page.type === 'gallery' || page.type === 'cards') {
     const items = page.type === 'gallery' ? page.photos ?? [] : page.cards ?? [];
     const nodes = [];
@@ -191,6 +192,8 @@ export async function blogArticle(page, empty, { onEdit, tools } = {}) {
     const cards = [];
     for (const entry of newestFirst(page)) {
       const card = await entryCard(entry);
+      if (entry.pinned) card.classList.add('pinned');
+      if (onPin) card.querySelector('.entry-head').append(h('button', { type: 'button', class: `btn small pin-mini${entry.pinned ? ' on' : ''}`, title: entry.pinned ? 'Unpin this entry' : 'Pin this entry to the top of my pages', 'aria-label': entry.pinned ? 'Unpin this entry' : 'Pin this entry', 'aria-pressed': String(Boolean(entry.pinned)), onclick: () => onPin(entry) }, '📌'));
       if (onEdit) card.querySelector('.entry-head').append(h('button', { type: 'button', class: 'btn small', onclick: () => onEdit(entry) }, '✎ edit'));
       cards.push(card);
     }
@@ -403,6 +406,12 @@ export async function mountPage(root, route, { go }) {
     tally.textContent = 'saves by itself';
     (existing ? editor.area : title).focus();
   }
+  const pinEntry = (entry) => save((b) => ({ ...b, entries: (b.entries ?? []).map(e => {
+    if (e.id !== entry.id) return e;
+    const next = { ...e };
+    if (e.pinned) { delete next.pinned; delete next.pinAt; } else { next.pinned = true; next.pinAt = Date.now(); }
+    return next;
+  }) }), entry.pinned ? 'Unpinned an entry' : 'Pinned an entry');
   async function doneEntry() {
     if (!await flushEntry()) return;
     stopEntry();
@@ -507,7 +516,7 @@ export async function mountPage(root, route, { go }) {
     await drawSides();
     if (isEntries) {
       if (editing) { const paper = middle.querySelector('article.page-paper'); if (paper) paper.className = paperClass(page); return; }
-      middle.replaceChildren(entryTools(), await blogArticle(page, 'no entries yet ♡ press “new entry” to write the first one', { onEdit: startEntry }));
+      middle.replaceChildren(entryTools(), await blogArticle(page, 'no entries yet ♡ press “new entry” to write the first one', { onEdit: startEntry, onPin: pinEntry }));
       return;
     }
     if (isItems) {
@@ -523,6 +532,7 @@ export async function mountPage(root, route, { go }) {
     middle.replaceChildren(article);
   }
   await draw();
+  if (route.entryId) [...middle.querySelectorAll('.entry-card')].find(c => c.dataset.entry === route.entryId)?.scrollIntoView({ block: 'start' });
   board?.fit();
 
   const warn = (e) => { if (dirty() || entryDirty()) { flush(); flushEntry(); e.preventDefault(); } };
