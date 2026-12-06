@@ -2,7 +2,7 @@
 // Everything shown on the page goes through sanitize(), so a restored backup or a
 // pasted snippet can never run code or load things from elsewhere.
 
-import { importFiles, assetURL } from './assets.js';
+import { importFiles, assetURL, skippedNote } from './assets.js';
 import { allFonts } from './fonts.js';
 import { h, status } from './util.js';
 import { EFFECTS, applyEffect, symbolPicker } from './textfx.js';
@@ -148,7 +148,7 @@ export async function richEditor(initial = '', { blocks = false } = {}) {
       const img = area.querySelector(`img[data-asset="${a.id}"]`);
       if (img) img.src = await assetURL(a);
     }
-    if (assets.length) status('Added a picture to your entry ✿');
+    if (assets.length) status(assets.skipped.length ? `Added ${assets.length} · ${skippedNote(assets.skipped)}` : 'Added a picture to your entry ✿', !!assets.skipped.length);
   }
 
   /** Put a player under the line she is on, with a fresh line after it. */

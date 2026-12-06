@@ -10,6 +10,7 @@ import { richEditor, renderRich } from './rich.js';
 import { shareDiaryDialog } from './share.js';
 import { animate } from './textfx.js';
 import { collageId } from './journals.js';
+import { bothWritings } from './merge.js';
 import { spreadThumbnail } from './spreadview.js';
 import { h, uid, clone, status } from './util.js';
 import { play } from './sounds.js';
@@ -43,7 +44,7 @@ const freshPost = () => ({ id: `post-${uid()}`, kind: 'post', title: '', mood: '
  */
 async function writingCard(post, isNew, { done }) {
   const original = isNew ? null : clone(post);
-  let current = clone(post);
+  let seen = isNew ? null : clone(post);      // the entry as last saved or read
   const title = h('input', { type: 'text', class: 'entry-title', maxlength: 80, value: post.title, placeholder: 'title of this entry', 'aria-label': 'Title' });
   const mood = h('input', { type: 'text', maxlength: 30, value: post.mood, placeholder: 'mood', 'aria-label': 'Mood', list: 'moods' });
   const date = h('input', { type: 'date', value: day(post.at), 'aria-label': 'Date of this entry', title: 'Date of this entry' });
@@ -59,25 +60,54 @@ async function writingCard(post, isNew, { done }) {
   const folders = folderNames(await listPosts());
   const editor = await richEditor(post.html, { blocks: true });
   const read = () => ({ title: title.value.trim(), mood: mood.value.trim(), folder: folder.value.trim(), at: chosen(), html: editor.html() });
-  let last = JSON.stringify(read());
-  const first = last;
+  let shown = read();                         // the boxes as last saved
+  const first = JSON.stringify(shown);
   let stored = !isNew, stopped = false, timer = 0, queue = Promise.resolve();
   const note = h('span', { class: 'hint' }, 'saves by itself');
   const empty = () => !title.value.trim() && !editor.area.textContent.trim() && !editor.html().includes('<img') && !editor.html().includes('data-embed');
-  const dirty = () => !stopped && JSON.stringify(read()) !== last && !(!stored && empty());
+  const dirty = () => !stopped && JSON.stringify(read()) !== JSON.stringify(shown) && !(!stored && empty());
+
+  /** What to save over the entry as it is now: another tab may have changed it. */
+  function together(before) {
+    const mine = read(), out = { ...mine };
+    if (!before || !seen) return out;
+    for (const key of Object.keys(mine)) {
+      if (before[key] === seen[key] || before[key] === undefined) continue;     // not changed elsewhere
+      if (mine[key] === shown[key]) out[key] = before[key];
+      else if (key === 'html' && before.html !== mine.html) out.html = bothWritings(before.html, mine.html);
+    }
+    return out;
+  }
+  /** Put merged words into the boxes. */
+  function fill(fields) {
+    const mine = read();
+    if (fields.title !== mine.title) title.value = fields.title;
+    if (fields.mood !== mine.mood) mood.value = fields.mood;
+    if (fields.folder !== mine.folder) folder.value = fields.folder;
+    if (fields.at !== mine.at) { post = { ...post, at: fields.at }; date.value = day(fields.at); }
+    if (fields.html !== mine.html) {
+      renderRich(editor.area, fields.html);
+      status('This entry also changed in another tab: both are kept ♡', true);
+    }
+  }
 
   function flush() {
     clearTimeout(timer);
     if (!dirty()) return queue;
-    const fields = read();
-    last = JSON.stringify(fields);
     queue = queue.then(async () => {
+      if (!dirty()) return;
       const before = await get('settings', post.id);
-      current = { ...(before ?? post), ...fields };
-      stored = true;
-      await savePost(post.id, current, before ? 'Edited a diary entry' : 'Wrote a diary entry');
+      fill(together(before));
+      const sent = read();
+      const next = { ...(before ?? post), ...sent };
+      await savePost(post.id, next, before ? 'Edited a diary entry' : 'Wrote a diary entry');
+      [seen, shown, stored] = [next, sent, true];
       note.textContent = 'saved ♡';
-    }).catch((err) => { console.error(err); last = ''; note.textContent = 'not saved!'; status('⚠ The entry could not be saved', true); });
+    }).catch((err) => {
+      console.error(err);
+      note.textContent = 'not saved!';
+      status(err?.name === 'QuotaExceededError' ? '⚠ Not saved: this browser is out of space. Free some up, then press ✓ done' : '⚠ The entry could not be saved', true);
+    });
     return queue;
   }
   const later = () => { note.textContent = 'writing…'; clearTimeout(timer); timer = setTimeout(flush, 1200); };
@@ -107,40 +137,54 @@ async function writingCard(post, isNew, { done }) {
     id: post.id, el, flush, stop,
     focus: () => (isNew ? title : editor.area).focus(),
     /** Has the saved entry been changed from outside (undo, another tab)? */
-    changed: (found) => (stored ? !found || (!dirty() && found.html !== current.html) : false),
+    changed: (found) => stored && !dirty() && (!found || ['title', 'mood', 'folder', 'at', 'html'].some(key => found[key] !== seen?.[key])),
     /** Back to how it was before she started. Returns false if she says no. */
     async throwAway() {
-      if ((dirty() || last !== first) && !confirm(isNew ? 'Throw away what you just wrote?' : 'Put this entry back how it was?')) return false;
+      if ((dirty() || JSON.stringify(shown) !== first) && !confirm(isNew ? 'Throw away what you just wrote?' : 'Put this entry back how it was?')) return false;
       stop();
       await queue;
       const before = await get('settings', post.id);
       if (before) await commit(isNew ? 'Threw an entry away' : 'Put an entry back', [{ store: 'settings', key: post.id, before, after: original && { ...original, comments: before.comments } }]);
       return true;
     },
-    /** Save whatever is left and finish. */
+    /** Save whatever is left. False if it could not be saved. */
+    async save() {
+      await flush();
+      return !dirty();
+    },
+    /** Save whatever is left and finish. Returns false (and stays open) if saving failed. */
     async finish() {
       await flush();
+      if (dirty()) return false;
       stop();
-      return stored;
+      return true;
     },
+    get stored() { return stored; },
   };
 }
 
 function comments(post, redraw) {
   const name = h('input', { type: 'text', maxlength: 30, placeholder: 'name', 'aria-label': 'Your name' });
   const text = h('input', { type: 'text', maxlength: 300, placeholder: 'leave a comment…', 'aria-label': 'Comment' });
-  const change = async (label, list) => { await savePost(post.id, { ...post, comments: list }, label); redraw(); };
+  // always add to the entry as saved now, so nothing written meanwhile is lost
+  const change = async (label, edit) => {
+    const latest = await get('settings', post.id);
+    if (!latest) status('That entry is gone ♡', true);
+    else await savePost(post.id, { ...latest, comments: edit(latest.comments) }, label);
+    redraw();
+  };
   return h('details', { class: 'comments', dataset: { post: post.id } },
     h('summary', {}, `♡ ${post.comments.length} comment${post.comments.length === 1 ? '' : 's'}`),
     post.comments.map(c => h('div', { class: 'comment' },
       h('p', {}, h('strong', {}, `${c.name}: `), c.text),
       h('button', { type: 'button', class: 'mini', title: 'Remove comment', 'aria-label': 'Remove comment',
-        onclick: () => change('Removed a comment', post.comments.filter(x => x.id !== c.id)) }, '×'))),
+        onclick: () => change('Removed a comment', list => list.filter(x => x.id !== c.id)) }, '×'))),
     h('form', { class: 'comment-form', onsubmit: (e) => {
       e.preventDefault();
       if (!text.value.trim()) return;
       play('pop');
-      change('Left a comment', [...post.comments, { id: uid(), name: name.value.trim() || 'me', text: text.value.trim(), at: Date.now() }]);
+      const added = { id: uid(), name: name.value.trim() || 'me', text: text.value.trim(), at: Date.now() };
+      change('Left a comment', list => [...list, added]);
     } }, name, text, h('button', { class: 'btn small' }, 'send')));
 }
 
@@ -152,20 +196,22 @@ export function diaryBlock() {
   let sorting = false, only = null, count = PAGE;    // organizer showing / the one entry picked there
   let writing = null;                                // the entry being written, if any
 
+  /** False if what she is writing could not be saved, so it must stay open. */
   async function closeWriting() {
-    if (!writing) return;
+    if (!writing) return true;
     const card = writing;
-    await card.finish();
+    if (!await card.finish()) return false;
     if (writing === card) writing = null;
+    return true;
   }
   async function write(post) {
-    await closeWriting();
+    if (!await closeWriting()) return;
     sorting = false;
     const card = await writingCard(post ?? freshPost(), !post, {
       async done(keep) {
         if (keep) {
-          const stored = await card.finish();
-          if (stored) { play('page'); status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿'); }
+          if (!await card.finish()) return;
+          if (card.stored) { play('page'); status(post ? 'Saved your entry ✿' : 'Posted to your diary ✿'); }
         } else if (!await card.throwAway()) return;
         if (writing === card) writing = null;
         card.el.remove();
@@ -181,7 +227,7 @@ export function diaryBlock() {
     card.focus();
   }
   const tidy = organizer({
-    open: async (post) => { await closeWriting(); only = post.id; sorting = false; render().then(() => el.scrollIntoView({ block: 'start' })); },
+    open: async (post) => { if (!await closeWriting()) return; only = post.id; sorting = false; render().then(() => el.scrollIntoView({ block: 'start' })); },
     move: async (ids, name) => {
       const changes = [];
       for (const id of ids) {
@@ -194,7 +240,7 @@ export function diaryBlock() {
     },
     share: (posts) => shareDiaryDialog(posts, 'my diary'),
     remove: async (ids) => {
-      await closeWriting();
+      if (!await closeWriting()) return;
       const changes = [];
       for (const id of ids) changes.push(...await postChanges(id, null));
       await commit(ids.length === 1 ? 'Deleted a diary entry' : `Deleted ${ids.length} diary entries`, changes);
@@ -202,7 +248,7 @@ export function diaryBlock() {
       render();
     },
   });
-  const organize = h('button', { class: 'btn organize-toggle', 'aria-pressed': 'false', onclick: async () => { await closeWriting(); sorting = !sorting; only = null; render(); } }, '🗂 organize');
+  const organize = h('button', { class: 'btn organize-toggle', 'aria-pressed': 'false', onclick: async () => { if (!await closeWriting()) return; sorting = !sorting; only = null; render(); } }, '🗂 organize');
   const el = h('section', { class: 'diary' },
     h('div', { class: 'window diary-head' }, bar,
       h('div', { class: 'window-body' }, h('button', { class: 'btn primary', onclick: () => (writing ? writing.focus() : write(null)) }, '✎ write a new entry'),
@@ -227,7 +273,8 @@ export function diaryBlock() {
       h('button', { class: 'btn small', onclick: open }, '✂ edit collage'),
       h('button', { class: 'btn small', onclick: async () => {
         if (!confirm('Take the collage off this entry? (You can undo with Ctrl+Z.)')) return;
-        await commit('Removed a collage', [{ store: 'spreads', key: page.id, before: page, after: null }]);
+        const latest = await get('spreads', page.id);
+        if (latest) await commit('Removed a collage', [{ store: 'spreads', key: page.id, before: latest, after: null }]);
         play('crumple');
         render();
       } }, '× remove collage')));
@@ -289,5 +336,9 @@ export function diaryBlock() {
     for (const d of feed.querySelectorAll('details.comments')) d.open = open.has(d.dataset.post);
   }
 
-  return { el, render, close() { writing?.finish(); writing = null; } };
+  async function canLeave() {
+    return !writing || await writing.save() || confirm('What you just wrote could not be saved. Leave anyway and lose it?');
+  }
+
+  return { el, render, canLeave, close() { writing?.finish(); writing?.stop(); writing = null; } };
 }

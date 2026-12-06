@@ -36,8 +36,10 @@ function withTracker(home) {
   return home;
 }
 
-async function loadHome() {
-  const home = clone((await get('settings', 'home')) ?? DEFAULT_HOME);
+const loadHome = async () => tidyHome((await get('settings', 'home')) ?? DEFAULT_HOME);
+
+function tidyHome(record) {
+  const home = clone(record);
   if (home.layout !== 2) {          // the first layout let windows sit in the middle
     const mine = ['left', 'center', 'right'].flatMap(c => home.columns[c] ?? []).filter(id => home.windows[id] && id !== 'links');
     home.windows.links ??= clone(LINKS);
@@ -53,7 +55,7 @@ export async function mountHome(root, { go }) {
     record: () => home,
     async change(label, fn) {
       const before = (await get('settings', 'home')) ?? null;
-      const after = clone(home);
+      const after = tidyHome(before ?? home);
       fn(after);
       await commit(label, [{ store: 'settings', key: 'home', before, after }]);
       home = after;
@@ -79,6 +81,8 @@ export async function mountHome(root, { go }) {
   await sides.render();
 
   return {
+    takesChangesWhileWriting: true,
+    canLeave: () => diary.canLeave(),
     async afterHistory() {
       home = await loadHome();
       await Promise.all([pages.render(), shelf.afterHistory(), diary.render()]);

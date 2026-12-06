@@ -2,7 +2,7 @@
 
 import { getAll, put, get, requestPersistence } from './db.js';
 import { commit } from './history.js';
-import { uid } from './util.js';
+import { uid, status } from './util.js';
 
 const MAX_SIDE = 2000;          // downscale big photos to save space
 const urlCache = new Map();     // assetId -> object URL
@@ -35,8 +35,9 @@ async function downscale(file, maxSide = MAX_SIDE) {
 export async function importFiles(files, kind = 'photo', maxSide = MAX_SIDE) {
   requestPersistence();
   const out = [];
+  out.skipped = [];             // names of the files that were not pictures after all
   for (const file of files) {
-    if (!file.type.startsWith('image/')) continue;
+    if (!file.type.startsWith('image/')) { out.skipped.push(file.name); continue; }
     try {
       const { blob, w, h } = await downscale(file, maxSide);
       const asset = { id: uid(), kind, name: file.name, blob, w, h, createdAt: Date.now() };
@@ -45,9 +46,17 @@ export async function importFiles(files, kind = 'photo', maxSide = MAX_SIDE) {
     } catch (err) {
       if (err?.name === 'QuotaExceededError') throw err;      // the status bar says the browser is full
       console.warn('Could not import', file.name, err);
+      out.skipped.push(file.name);
     }
   }
+  if (out.skipped.length) status(skippedNote(out.skipped), true);
   return out;
+}
+
+/** "Couldn't add 2 files: a.txt, b.jpg": for callers whose own message would hide it. */
+export function skippedNote(names) {
+  const some = names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '');
+  return `Couldn’t add ${names.length === 1 ? 'a file' : `${names.length} files`} (not a readable picture): ${some}`;
 }
 
 export async function listAssets(kind) {

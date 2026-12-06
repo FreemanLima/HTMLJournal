@@ -9,6 +9,7 @@ import { get, getAll } from './db.js';
 import { commit } from './history.js';
 import { trashChange } from './trash.js';
 import { uid, clone } from './util.js';
+import { mergeFields, mergeSpread } from './merge.js';
 import { settings } from './settings.js';
 
 export const PAGE_W = 600;
@@ -24,7 +25,7 @@ export const coverId = (journalId) => `cover-${journalId}`;
 export const sheetWidth = (spread) => (spread.kind === 'cover' ? COVER_W : SPREAD_W);
 
 export const inkOn = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
+  const n = parseInt(String(hex ?? '').slice(1), 16);
   return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 165 ? '#5a2140' : '#ffffff';
 };
 
@@ -90,10 +91,15 @@ export async function createJournal(title, cover) {
 }
 
 export async function updateJournal(before, after, label = 'Edited journal') {
-  await commit(label, [{ store: 'journals', key: after.id, before, after }]);
+  const stored = await getJournal(after.id);
+  if (!stored) return;                       // deleted meanwhile
+  const next = mergeFields(before, after, stored);
+  if (next.map && stored.map && after.map) next.map = mergeFields(before.map ?? {}, after.map, stored.map);
+  await commit(label, [{ store: 'journals', key: after.id, before: stored, after: next }]);
 }
 
-export async function deleteJournal(journal) {
+export async function deleteJournal(shown) {
+  const journal = (await getJournal(shown.id)) ?? shown;
   const spreads = await getSpreads(journal);
   const cover = await get('spreads', coverId(journal.id));
   if (cover) spreads.push(cover);
@@ -104,11 +110,14 @@ export async function deleteJournal(journal) {
   ]);
 }
 
-/** Insert a new blank spread after `index`. Returns the new spread. */
-export async function addSpread(journal, index) {
+/** Insert a new blank spread after `index`. Returns null if the journal is gone. */
+export async function addSpread(shown, index) {
+  const journal = await getJournal(shown.id);
+  if (!journal) return null;
   const spread = newSpread(journal.id);
   const after = clone(journal);
-  after.spreadIds.splice(index + 1, 0, spread.id);
+  const at = after.spreadIds.indexOf(shown.spreadIds[index]);
+  after.spreadIds.splice((at < 0 ? index : at) + 1, 0, spread.id);
   await commit('Added a spread', [
     { store: 'spreads', key: spread.id, before: null, after: spread },
     { store: 'journals', key: journal.id, before: journal, after },
@@ -116,7 +125,10 @@ export async function addSpread(journal, index) {
   return { journal: after, spread };
 }
 
-export async function deleteSpread(journal, spread) {
+export async function deleteSpread(shown, sheet) {
+  const journal = await getJournal(shown.id);
+  if (!journal || journal.spreadIds.length < 2) return journal ?? null;
+  const spread = (await getSpread(sheet.id)) ?? sheet;
   const after = clone(journal);
   after.spreadIds = after.spreadIds.filter(id => id !== spread.id);
   await commit('Deleted a spread', [
@@ -128,7 +140,35 @@ export async function deleteSpread(journal, spread) {
   return after;
 }
 
-export async function saveSpread(before, after, label) {
-  return commit(label, [{ store: 'spreads', key: after.id, before, after }],
+// one page save at a time, so each is laid over the one before
+let saving = Promise.resolve();
+
+/**
+ * Save what changed between before and after, keeping anything saved meanwhile.
+ * Returns { saved, spread } or { gone: true } if the page was deleted elsewhere.
+ */
+export function saveSpread(before, after, label) {
+  const job = saving.then(() => layOver(before, after, label));
+  saving = job.catch(() => {});
+  return job;
+}
+
+/** Covers and collages are only stored once she puts something on them. */
+async function mayCreate(spread) {
+  if (spread.kind === 'cover') return !!await getJournal(spread.journalId);
+  if (spread.id.startsWith('collage-')) return !!await get('settings', spread.id.slice('collage-'.length));
+  return false;
+}
+
+async function layOver(before, after, label) {
+  const stored = (await getSpread(after.id)) ?? null;
+  if (!stored && !await mayCreate(after)) return { gone: true };
+  if (stored?.kind === 'cover') {            // title labels follow the journal's name, as in getCover
+    const journal = await getJournal(stored.journalId);
+    for (const it of stored.items) if (it.bind === 'title' && journal) it.text = journal.title;
+  }
+  const spread = stored ? mergeSpread(before, after, stored) : after;
+  const saved = await commit(label, [{ store: 'spreads', key: after.id, before: stored ?? before, after: spread }],
     { journalId: after.journalId, spreadId: after.id });
+  return { saved, spread };
 }

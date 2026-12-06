@@ -58,7 +58,7 @@ export async function mountShelf(root, { go }) {
       const backup = await readBackup(file);
       const names = backup.stores.journals.map(j => `"${j.title}"`).join(', ') || 'no journals';
       const when = new Date(backup.savedAt).toLocaleString();
-      if (!confirm(`Restore the backup from ${when}?\n\nIt holds ${names}. Those journals, your home page, diary and look go back to how they were then. Anything else stays.\n\nThis can't be undone.`)) { status('Nothing restored'); return; }
+      if (!confirm(`Restore the backup from ${when}?\n\nIt holds ${names}. Those journals, your home page, diary and look go back to how they were then. Anything made since stays: a diary entry written after this backup will still be there.\n\nThis can't be undone.`)) { status('Nothing restored'); return; }
       await applyBackup(backup);
       location.reload();   // fresh start: fonts, pictures, settings and undo history
     } catch (err) {
@@ -91,7 +91,10 @@ export async function mountShelf(root, { go }) {
     const waiting = setTimeout(() => { if (!shelf.childElementCount) shelf.append(h('p', { class: 'hint shelf-wait' }, 'dusting the shelf…')); }, 300);
     const gift = await pendingGift();
     const journals = (await listJournals()).filter(j => j.id !== gift?.journalId);
-    const books = await Promise.all(journals.map(j => bookEl(j, used)));
+    // one damaged journal must not take the whole shelf with it
+    const drawnBooks = await Promise.all(journals.map(j => bookEl(j, used).catch((err) => { console.error('Could not draw a journal', j.id, err); return null; })));
+    const books = drawnBooks.filter(Boolean);
+    if (books.length < drawnBooks.length) status('⚠ A damaged journal could not be shown ♡', true);
     const removed = await giftRemoved();
     clearTimeout(waiting);
     if (turn !== drawn) return;

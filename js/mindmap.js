@@ -15,7 +15,10 @@ const SIZES = ['small', 'normal', 'BIG'];
 const BACKDROPS = { dots: 'dotted desk', grid: 'grid paper', cork: 'cork board', night: 'night sky', blank: 'blank' };
 const LINES = { curve: 'curvy strings', straight: 'straight strings', dashed: 'stitched strings' };
 const NS = 'http://www.w3.org/2000/svg';
-const num = (v) => (Number.isFinite(v) ? clamp(v, -20000, 20000) : 0);
+const MOST = 200;               // letters in one bubble
+const FAR = 0.2;                // the furthest − and the wheel zoom out; "see all" may go further
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const num = (v) => (Number.isFinite(v) ? clamp(v, -1e6, 1e6) : 0);
 const known = (set, key, fallback) => (Object.hasOwn(set, key) ? key : fallback);
 
 const clean = (n) => ({
@@ -110,6 +113,33 @@ export function mapBoard({ change } = {}) {
     drawTools();
   }
 
+  /** Pan just enough to bring a bubble onto the desk. */
+  function reveal(node) {
+    const room = (at, size) => (size > 160 ? clamp(at, 80, size - 80) - at : size / 2 - at);
+    cam.x += room(cam.x + node.x * cam.k, desk.clientWidth);
+    cam.y += room(cam.y + node.y * cam.k, desk.clientHeight);
+    applyCam();
+  }
+
+  /** Keyboard picking: choose a bubble, bring it into view and say which it is. */
+  function pick(node) {
+    select(node.id);
+    reveal(node);
+    status(`Picked the bubble “${node.text || 'picture'}”`);
+  }
+
+  /** The closest bubble that way, favouring ones in line with this one. */
+  function neighbor(from, [dx, dy]) {
+    let best = null, score = Infinity;
+    for (const n of nodes) {
+      const along = (n.x - from.x) * dx + (n.y - from.y) * dy;
+      if (along <= 0) continue;
+      const s = along + 2 * Math.abs((n.x - from.x) * dy - (n.y - from.y) * dx);
+      if (s < score) { best = n; score = s; }
+    }
+    return best;
+  }
+
   // ---------- writing in a bubble ----------
   function write(id) {
     if (!change || editing?.id === id) return;
@@ -130,11 +160,12 @@ export function mapBoard({ change } = {}) {
     const { id, words, was } = editing;
     editing = null;
     const node = find(id);
-    const text = words.innerText.replace(/\n{3,}/g, '\n\n').trim().slice(0, 200);
+    const text = words.innerText.replace(/\n{3,}/g, '\n\n').trim().slice(0, MOST);
     words.contentEditable = 'false';
     words.parentNode?.classList.remove('typing');
-    if (node && keep && (text || node.image) && text !== was) { node.text = text; apply('Wrote in a bubble'); }
-    else paint();
+    if (node && keep && (text || node.image) && text !== was) { node.text = text; apply('Wrote in a bubble'); return; }
+    paint();
+    if (node && keep && !text && !node.image) status('A bubble needs some words ♡ kept the old ones (× remove takes it away)');
   }
 
   function addBubble(x, y, from) {
@@ -192,7 +223,7 @@ export function mapBoard({ change } = {}) {
 
   // ---------- looking around ----------
   function zoom(f, cx = desk.clientWidth / 2, cy = desk.clientHeight / 2) {
-    const k = clamp(cam.k * f, 0.2, 2.5);
+    const k = clamp(cam.k * f, Math.min(FAR, cam.k), 2.5);
     cam.x = cx - (cx - cam.x) * (k / cam.k);
     cam.y = cy - (cy - cam.y) * (k / cam.k);
     cam.k = k;
@@ -203,7 +234,7 @@ export function mapBoard({ change } = {}) {
     if (!nodes.length || !desk.clientWidth) { Object.assign(cam, { x: desk.clientWidth / 2, y: desk.clientHeight / 2, k: 1 }); applyCam(); return; }
     const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
     const x0 = Math.min(...xs) - 150, x1 = Math.max(...xs) + 150, y0 = Math.min(...ys) - 120, y1 = Math.max(...ys) + 120;
-    cam.k = clamp(Math.min(desk.clientWidth / (x1 - x0), desk.clientHeight / (y1 - y0)), 0.2, 1.2);
+    cam.k = clamp(Math.min(desk.clientWidth / (x1 - x0), desk.clientHeight / (y1 - y0)), 0.01, 1.2);
     cam.x = desk.clientWidth / 2 - (x0 + x1) / 2 * cam.k;
     cam.y = desk.clientHeight / 2 - (y0 + y1) / 2 * cam.k;
     applyCam();
@@ -236,7 +267,7 @@ export function mapBoard({ change } = {}) {
       node.link && button('↗ open', () => follow(find(picked))),
       button(joining ? 'now click another…' : '∞ join / unjoin', () => { joining = !joining; drawTools(); }, { 'aria-pressed': String(joining) }),
       button('× remove', () => remove(picked), { title: 'Delete key' }),
-    ] : h('span', { class: 'hint' }, 'click a bubble to style it · double-click empty space for a new one · Tab branches, Enter writes'));
+    ] : h('span', { class: 'hint' }, 'click a bubble (or press an arrow key) to style it · double-click empty space for a new one · Tab branches, Enter writes, Shift+arrows move between bubbles'));
     tools.replaceChildren(main, mine);
   }
 
@@ -312,18 +343,36 @@ export function mapBoard({ change } = {}) {
       return;
     }
     const node = find(picked);
-    if (!node || e.ctrlKey || e.metaKey) return;
-    const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const way = ARROWS[e.key];
+    if (!node) {                       // nothing picked yet: start at the first bubble
+      if (nodes.length && (way || e.key === 'Enter')) { e.preventDefault(); pick(nodes[0]); }
+      return;
+    }
     if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); child(node); }
     else if (e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) sibling(node); else write(node.id); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(node.id); }
     else if (e.key === 'Escape') select(null);
-    else if (step) { e.preventDefault(); node.x += step[0]; node.y += step[1]; apply('Moved a bubble'); }
+    else if (way) {
+      e.preventDefault();
+      if (e.shiftKey) { const next = neighbor(node, way); if (next) pick(next); return; }
+      node.x += way[0] * 20;
+      node.y += way[1] * 20;
+      reveal(node);
+      apply('Moved a bubble');
+    }
   });
 
   // ---------- drawing ----------
   function bubble(n) {
-    const words = h('span', { class: 'bubble-words', hidden: !n.text, onblur: () => { if (editing?.words === words) finish(); },
+    const full = () => {
+      if (words.innerText.length <= MOST) return;
+      words.textContent = words.innerText.slice(0, MOST);
+      getSelection().selectAllChildren(words);
+      getSelection().collapseToEnd();
+      status(`A bubble holds ${MOST} letters ♡ the rest didn’t fit`);
+    };
+    const words = h('span', { class: 'bubble-words', hidden: !n.text, oninput: full, onblur: () => { if (editing?.words === words) finish(); },
       onpaste: (e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); } }, n.text);
     let img = null;
     if (n.image) {
@@ -347,8 +396,9 @@ export function mapBoard({ change } = {}) {
   }
 
   function show(page) {
-    nodes = (page.nodes ?? []).map(clean);
-    links = (page.links ?? []).filter(Array.isArray).map(l => [String(l[0]), String(l[1])]);
+    const list = (v) => (Array.isArray(v) ? v : []);     // a hand-edited shared file can hold anything
+    nodes = list(page.nodes).filter(n => n && typeof n === 'object').map(clean);
+    links = list(page.links).filter(Array.isArray).map(l => [String(l[0]), String(l[1])]);
     look = { backdrop: known(BACKDROPS, page.backdrop, 'dots'), line: known(LINES, page.line, 'curve') };
     paint();           // while she is typing this waits: finishing redraws
   }

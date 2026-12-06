@@ -8,9 +8,12 @@ import { pomodoro } from './pomodoro.js';
 export function webAddress(text) {
   const t = String(text ?? '').trim();
   if (!t) return null;
+  const bare = !/^[a-z][\w+.-]*:/i.test(t) || /^[^\s/?#:]+:\d+([/?#]|$)/.test(t);   // site:port is no scheme
+  // without http in front, it has to look like a site: no spaces, and a dot in the name
+  if (bare && !/^(localhost|\[[\da-f:.]+\]|[^\s/?#]+\.[^\s/?#]+)([:/?#]|$)/i.test(t)) return null;
   try {
-    const url = new URL(/^[a-z][\w+.-]*:/i.test(t) ? t : `https://${t}`);
-    return /^https?:$/.test(url.protocol) ? url : null;
+    const url = new URL(bare ? `https://${t}` : t);
+    return /^https?:$/.test(url.protocol) && !url.hostname.includes('%') ? url : null;
   } catch {
     return null;
   }

@@ -30,14 +30,14 @@ const toBase64 = async (bytes) => (await toDataURL(new Blob([bytes]))).split(','
 const fromBase64 = async (text) => new Uint8Array(await (await fetch(`data:application/octet-stream;base64,${text}`)).arrayBuffer());
 
 /** One journal with only the pictures and fonts it (and the look) actually uses. */
-async function collect(journal) {
+async function collect(journal, withPages) {
   const cover = await get('spreads', coverId(journal.id));
   const posts = await listPosts();
   const collages = (await Promise.all(posts.map(p => get('spreads', collageId(p.id))))).filter(Boolean);
   const spreads = [...await getSpreads(journal), ...(cover ? [cover] : []), ...collages];
   const theme = await get('settings', 'theme');
   const guestbook = await get('settings', 'guestbook');
-  const blog = [await get('settings', 'home'), await get('settings', 'hidden-presets'), ...posts, ...await listPages()];
+  const blog = [await get('settings', 'home'), await get('settings', 'hidden-presets'), ...posts, ...(withPages ? await listPages() : [])];
   const used = JSON.stringify([journal, spreads, theme, blog]);
   return {
     journals: [journal],
@@ -48,9 +48,9 @@ async function collect(journal) {
   };
 }
 
-export async function buildGift(journal, { secret, note = '', hint = '' }) {
+export async function buildGift(journal, { secret, note = '', hint = '', pages = false }) {
   const stores = {};
-  for (const [name, records] of Object.entries(await collect(journal))) stores[name] = await Promise.all(records.map(pack));
+  for (const [name, records] of Object.entries(await collect(journal, pages))) stores[name] = await Promise.all(records.map(pack));
   const plain = new TextEncoder().encode(JSON.stringify({ note, journalId: journal.id, stores }));
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -233,10 +233,12 @@ export function wrapDialog(journal) {
   const secret = field(), again = field();
   const peek = h('input', { type: 'checkbox', onchange: () => { for (const i of [secret, again]) i.type = peek.checked ? 'text' : 'password'; } });
   const hint = h('input', { type: 'text', maxlength: 80 });
+  const pages = h('input', { type: 'checkbox' });
   const error = h('p', { class: 'gift-error', role: 'alert' });
   const button = h('button', { class: 'btn primary' }, '🎁 wrap it');
   const form = h('form', { class: 'window-body' },
     h('p', { class: 'hint' }, `Packs "${journal.title}", the pictures on it, your current look, the home page, diary and guestbook into a locked file.`),
+    h('label', { class: 'tiny' }, pages, 'also pack my pages (blog pages and mind maps)'),
     h('label', {}, 'Note she reads after unwrapping', note),
     h('label', {}, `Secret phrase (at least ${MIN_SECRET} characters)`, secret),
     h('label', {}, 'Secret phrase again', again),
@@ -254,7 +256,7 @@ export function wrapDialog(journal) {
     button.disabled = true;
     error.textContent = 'Wrapping…';
     try {
-      const gift = await buildGift(journal, { secret: secret.value, note: note.value.trim(), hint: hint.value.trim() });
+      const gift = await buildGift(journal, { secret: secret.value, note: note.value.trim(), hint: hint.value.trim(), pages: pages.checked });
       const file = new Blob([JSON.stringify(gift)], { type: 'application/json' });
       const mb = file.size / 1e6;
       const url = URL.createObjectURL(file);

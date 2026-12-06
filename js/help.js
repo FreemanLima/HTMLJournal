@@ -17,6 +17,7 @@ const TOPICS = [
     'Click a book to open it. Hover over it to decorate the cover, see the map, rename or delete it.',
     'In a journal, drag pictures from the scrap box. Corners resize, side bars make a piece wider or taller, ↻ rotates.',
     'Drag across empty paper (or use “⬚ select”) to pick up several pieces at once.',
+    'By keyboard: Tab walks from piece to piece, arrows nudge it (Shift for bigger steps), Delete unsticks, [ and ] restack, Enter edits writing.',
     'The × on a scrap removes it from your scrap box, built-in stickers and tapes too.',
     'Copied a picture on another site? Press Ctrl+V inside a journal.',
   ]],
@@ -25,6 +26,7 @@ const TOPICS = [
     'On a blog page, click the paper and write right on it. It saves by itself; pick the paper, width and a banner picture.',
     'Blog pages have their own side windows: add, edit, remove and drag them like on home.',
     'In a mind map, double-click empty space for a bubble, or a bubble to write in it. Tab makes a branch, Shift+Enter a neighbor.',
+    'Mind map keys: arrows pick a first bubble, then move it; Shift+arrows jump to the next bubble that way. Enter writes, Escape stops, Delete removes.',
     'Click a bubble for colors, shapes, sizes, a picture or a web link. “tidy” lines everything up.',
   ]],
   ['👀 share your whole site', [
@@ -58,12 +60,13 @@ const TOPICS = [
     '“focus” in the corner of the desk hides everything but your pages. Esc brings it back.',
   ]],
   ['🗑 trash & backups', [
-    'Deleted journals, pages with things on them and diary entries wait in the trash under the shelf.',
+    'Deleted journals, journal pages with things on them, blog pages, mind maps and diary entries wait in the trash under the shelf.',
+    'A wrapped present leaves your blog pages and mind maps out unless you tick “also pack my pages”.',
     'Tick “weekly by itself” and a backup lands in your downloads once a week when you visit.',
     '“share diary” (or 💌 on an entry) saves your writing as a file or PDF.',
   ]],
   ['↶ oops', [
-    'Ctrl+Z undoes and Ctrl+Y redoes, until you close or reload the page.',
+    'Ctrl+Z undoes and Ctrl+Y redoes, until you close or reload the page. Tracker presses are not part of it.',
   ]],
   ['⇩ keeping it safe', [
     'Everything lives in this browser, on this computer. Another browser starts empty.',
@@ -72,7 +75,7 @@ const TOPICS = [
     'Don’t let the browser delete site data when it closes, and don’t use a private window.',
   ]],
   ['✧ make it yours', [
-    'The “look” list at the bottom switches the whole site between pink old web, frutiger aero, frutiger metro, dreamy kawaii and dark y2k.',
+    'The “look” list at the bottom switches the whole site between pink old web, frutiger aero, frutiger metro, dreamy kawaii, dark y2k, pixel arcade, y2k chrome and skate zine.',
     '“customize” at the bottom changes words, colors, fonts, background and cursor.',
   ]],
 ];

@@ -1,7 +1,7 @@
 // Undo/redo over database record changes.
 // Every user action becomes one entry: a list of { store, key, before, after }.
 
-import { applyChanges, requestPersistence } from './db.js';
+import { get, applyChanges, requestPersistence } from './db.js';
 
 const MAX_ENTRIES = 300;
 const undoStack = [];
@@ -33,16 +33,31 @@ export async function commit(label, changes, focus = null) {
   requestPersistence();   // writing counts too, not only imported pictures
   await applyChanges(real, 'after');
   announce(real);
-  undoStack.push({ label, changes: real, focus });
+  undoStack.push({ label, changes: structuredClone(real), focus });
   if (undoStack.length > MAX_ENTRIES) undoStack.shift();
   redoStack.length = 0;
   emit();
   return true;
 }
 
+/** Is every record still the way this tab left it? */
+async function untouched(changes, which) {
+  for (const c of changes) {
+    if (!same((await get(c.store, c.key)) ?? null, c[which] ?? null)) return false;
+  }
+  return true;
+}
+
+// A step whose records have changed since (in another tab) is dropped, not forced.
+function dropped(entry) {
+  emit();
+  return { label: entry.label, changes: [], refused: true };
+}
+
 export async function undo() {
   const entry = undoStack.pop();
   if (!entry) return null;
+  if (!await untouched(entry.changes, 'after')) return dropped(entry);
   await applyChanges(entry.changes, 'before');
   announce(entry.changes);
   redoStack.push(entry);
@@ -53,6 +68,7 @@ export async function undo() {
 export async function redo() {
   const entry = redoStack.pop();
   if (!entry) return null;
+  if (!await untouched(entry.changes, 'before')) return dropped(entry);
   await applyChanges(entry.changes, 'after');
   announce(entry.changes);
   undoStack.push(entry);

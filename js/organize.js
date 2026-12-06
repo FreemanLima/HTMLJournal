@@ -10,7 +10,16 @@ const SORTS = { new: 'newest first', old: 'oldest first', name: 'A to Z' };
 /** Lower case without accents, so "coracao" finds "coração". */
 export const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-const words = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent;
+// reading the words out of every entry on each keystroke is slow, so each is read once
+const read = new Map();
+function words(html) {
+  let text = read.get(html);
+  if (text === undefined) {
+    if (read.size > 2000) read.clear();
+    read.set(html, text = new DOMParser().parseFromString(html, 'text/html').body.textContent);
+  }
+  return text;
+}
 export const folderNames = (posts) => [...new Set(posts.map(p => p.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 export function arrange(posts, { find = '', group = 'month', sort = 'new' }) {

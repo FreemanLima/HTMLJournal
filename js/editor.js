@@ -5,7 +5,7 @@ import {
   getJournal, getSpreads, getCollage, collageId, addSpread, deleteSpread, saveSpread,
   SPREAD_W, SPREAD_H, PAGE_W, SPINE_W, getCover, sheetWidth, inkOn,
 } from './journals.js';
-import { importFiles, listAssets, assetURL, getAsset, removeAsset, hiddenPresets, setPresetHidden } from './assets.js';
+import { importFiles, listAssets, assetURL, getAsset, removeAsset, hiddenPresets, setPresetHidden, skippedNote } from './assets.js';
 import { EFFECTS as TEXT_FX, symbolPicker } from './textfx.js';
 import { get } from './db.js';
 import { PAPERS, isAssetPaper } from './papers.js';
@@ -151,7 +151,7 @@ export async function mountEditor(root, route, { go }) {
       fileInput.value = '';
       if (libraryKind === 'tape') {
         const added = await importFiles(files, 'tape', 600);
-        status(`Made ${added.length} new tape${added.length === 1 ? '' : 's'} ✿`);
+        sayAdded(`Made ${added.length} new tape${added.length === 1 ? '' : 's'} ✿`, added);
         renderLibrary();
         return;
       }
@@ -285,17 +285,20 @@ export async function mountEditor(root, route, { go }) {
 
   async function onAddSpread() {
     const res = await addSpread(journal, idx);
+    if (!res) { go('#/'); return; }
     journal = res.journal;
-    spreads.splice(idx + 1, 0, res.spread);
+    spreads = await loadSheets();
     status('Added a new spread ✿');
-    setHashFor(idx + 1);
+    setHashFor(journal.spreadIds.indexOf(res.spread.id));
   }
 
   async function onDeleteSpread() {
     if (spreads.length === 1) { status('A journal needs at least one spread'); return; }
     if (spread.items.length && !confirm('Delete this spread and everything glued on it? (It waits in the trash.)')) return;
-    journal = await deleteSpread(journal, spreads[idx]);
-    spreads.splice(idx, 1);
+    const after = await deleteSpread(journal, spreads[idx]);
+    if (!after) { go('#/'); return; }
+    journal = after;
+    spreads = await loadSheets();
     status('Deleted the spread (Ctrl+Z to undo)');
     setHashFor(Math.min(idx, spreads.length - 1));
   }
@@ -303,9 +306,21 @@ export async function mountEditor(root, route, { go }) {
   /** Save the working spread as one undoable step. */
   async function persist(before, label) {
     playFor(label);
-    const saved = await saveSpread(before, clone(spread), label);
-    spreads[idx] = clone(spread);
-    if (saved) status(label);
+    const mine = clone(spread);
+    const res = await saveSpread(before, mine, label);
+    if (res.gone) {
+      status('⚠ This page was deleted in another tab, so that change was not saved', true);
+      afterHistory({ changes: [] });
+      return;
+    }
+    const n = spreads.findIndex(s => s.id === res.spread.id);
+    if (n >= 0) spreads[n] = clone(res.spread);
+    // work from another tab came in with the save: show it, unless she has moved on
+    if (JSON.stringify(res.spread) !== JSON.stringify(mine) && JSON.stringify(spread) === JSON.stringify(mine)) {
+      spread = clone(res.spread);
+      await renderSpread();
+    }
+    if (res.saved) status(label);
   }
 
   /** Run a mutation on the working spread and save it. */
@@ -340,8 +355,28 @@ export async function mountEditor(root, route, { go }) {
     spreadEl.style.setProperty('--overhang', overhang());
     const els = await Promise.all(spread.items.map(itemEl));
     for (const el of els) el.classList.toggle('open', openFlaps.has(el.dataset.id));
+    els.forEach((el, i) => reachable(el, spread.items[i]));
+    const active = document.activeElement;
+    const had = active?.parentNode === itemsLayer ? active.dataset.id : null;
     itemsLayer.replaceChildren(...els);
     renderSelection();
+    if (had) {                         // the keyboard stays on the piece it was on
+      restoring = true;
+      elFor(selectedId ?? had)?.focus({ preventScroll: true });
+      restoring = false;
+    }
+  }
+
+  /** Let Tab walk from piece to piece: arriving on one picks it up. */
+  let restoring = false;
+  function reachable(el, item) {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', item.type === 'text' ? `writing: ${item.text.slice(0, 60)}`
+      : { image: item.sticker ? 'sticker' : 'photo', tape: 'tape', pocket: 'envelope', card: 'flap', doodle: 'doodle' }[item.type] ?? 'piece');
+    el.addEventListener('focus', () => {
+      if (!restoring && el.matches(':focus-visible') && selectedId !== item.id && !group.has(item.id)) select(item.id);
+    });
   }
 
   function place(el, item) {
@@ -919,21 +954,39 @@ export async function mountEditor(root, route, { go }) {
     return mutate('Unstuck an item', s => { s.items = s.items.filter(i => i.id !== id); });
   }
 
-  async function glueAsset(assetId, at) {
-    const asset = await getAsset(assetId);
-    if (!asset) return;
+  function imageItem(asset, at, most) {
     const sticker = isStickerKind(asset.kind);
-    const k = (sticker ? STICKER_SIZE : GLUE_SIZE) / Math.max(asset.w, asset.h);
+    const k = Math.min(most ?? Infinity, sticker ? STICKER_SIZE : GLUE_SIZE) / Math.max(asset.w, asset.h);
     const item = {
-      id: uid(), type: 'image', assetId, ...(sticker && { sticker: true }),
+      id: uid(), type: 'image', assetId: asset.id, ...(sticker && { sticker: true }),
       x: at?.x ?? dropX() + rand(-120, 120),
       y: at?.y ?? SPREAD_H / 2 + rand(-80, 80),
       w: Math.round(asset.w * k), h: Math.round(asset.h * k),
       rot: tilt(),
     };
     clampToSpread(item, sheetW);
+    return item;
+  }
+
+  async function glueAsset(assetId, at) {
+    const asset = await getAsset(assetId);
+    if (!asset) return;
+    const item = imageItem(asset, at);
     selectedId = item.id;
-    await mutate(sticker ? 'Stuck a sticker' : asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
+    await mutate(item.sticker ? 'Stuck a sticker' : asset.kind === 'texture' ? 'Glued a scrap' : 'Glued a photo', s => { s.items.push(item); });
+  }
+
+  /** A whole drop at once: laid out in rows from where it landed, and one step to undo. */
+  async function glueMany(assets, at) {
+    const n = assets.length, step = 210;
+    const cols = Math.max(1, Math.min(Math.ceil(Math.sqrt(n * 1.6)), Math.floor(sheetW / step)));
+    const rows = Math.ceil(n / cols);
+    const down = rows > 1 ? Math.min(step, (SPREAD_H - step) / (rows - 1)) : 0;
+    const x0 = clamp(at.x, step / 2, sheetW - (cols - 0.5) * step);
+    const y0 = clamp(at.y, step / 2, SPREAD_H - step / 2 - (rows - 1) * down);
+    const items = assets.map((a, i) => imageItem(a, { x: x0 + (i % cols) * step, y: y0 + Math.floor(i / cols) * down }, step));
+    selectedId = null;
+    await mutate(`Glued ${n} pictures`, s => { s.items.push(...items); });
   }
 
   async function addText() {
@@ -1015,6 +1068,7 @@ export async function mountEditor(root, route, { go }) {
       const saving = persist(before, 'Wrote text');
       if (item.fx) await renderSpread(); else renderSelection();
       await saving;
+      if ((elFor(id)?.offsetHeight ?? 0) > SPREAD_H) status('That writing is taller than the page ♡ make it smaller, or split it over two pieces', true);
     };
     endEditing = finish;
     document.addEventListener('pointerdown', onPress, true);
@@ -1302,8 +1356,9 @@ export async function mountEditor(root, route, { go }) {
     // Image files from her computer.
     const files = [...dt.files];
     const assets = await doImport(files, 'photo');
-    let n = 0;
-    for (const a of assets) await glueAsset(a.id, { x: at.x + n * 30, y: at.y + n++ * 30 });
+    if (assets.length === 1) await glueAsset(assets[0].id, at);
+    else if (assets.length) await glueMany(assets, at);
+    if (assets.skipped?.length) status(skippedNote(assets.skipped), true);
   });
 
   // Paste: right-click → Copy Image on any site, then Ctrl+V here.
@@ -1322,11 +1377,14 @@ export async function mountEditor(root, route, { go }) {
   window.addEventListener('junk:added', onJunkAdded);
 
   // ---------- library ----------
+  /** The good news, and in the same breath anything that could not be added. */
+  const sayAdded = (message, added) => (added.skipped.length ? status(`${message} · ${skippedNote(added.skipped)}`, true) : status(message));
+
   async function doImport(files, kind) {
     if (!files.length) return [];
     status(`Importing ${files.length} image${files.length === 1 ? '' : 's'}…`, true);
     const assets = await importFiles(files, kind);
-    status(`Added ${assets.length} to your scrap box ✿`);
+    sayAdded(`Added ${assets.length} to your scrap box ✿`, assets);
     if (kind === libraryKind) renderLibrary();
     return assets;
   }
@@ -1571,6 +1629,8 @@ from ${a.source}`;
     if (!j) { go('#/'); return; }
     journal = j;
     sk.el.style.setProperty('--cover', journal.cover);
+    const shownTitle = view.querySelector('.journal-title');       // renamed or recolored elsewhere
+    if (shownTitle && !isCollage) { shownTitle.textContent = journal.title; shownTitle.style.setProperty('--cover', journal.cover); }
     spreads = await loadSheets();
     if (!spreads.length) { go('#/'); return; }
     const keepSel = selectedId;

@@ -11,6 +11,7 @@ Plain HTML/CSS/ES modules with no build step, served by GitHub Pages from `main`
 | `js/db.js` | IndexedDB wrapper: `journals`, `spreads`, `assets` stores. |
 | `js/history.js` | Undo/redo: every action is a list of record changes (before/after). |
 | `js/journals.js` | Journal and spread data model and operations. |
+| `js/merge.js` | Puts two tabs' changes together, so neither overwrites the other. |
 | `js/assets.js` | Importing images into the scrap box (downscaled, stored as blobs). |
 | `js/help.js` | The “? help” guide. |
 | `js/home.js` | Home page: centered layout and the side windows. |

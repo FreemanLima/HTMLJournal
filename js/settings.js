@@ -17,7 +17,7 @@ export const DEFAULTS = {
     siteTitle: 'HTMLJournal',
     shelfTitle: '✿ my journal shelf ✿',
     marquee: '~*~ welcome to my little corner of the web ~*~ pick a journal or start a new one ~*~',
-    tip: 'tip: Ctrl+Z undoes anything, even deleting a journal ♡',
+    tip: 'tip: Ctrl+Z brings back a deleted journal ♡',
     libraryTitle: '✂ scrap box',
     emptyHint: 'drag photos here ✿ or click one in your scrap box',
     statusDone: 'Done',

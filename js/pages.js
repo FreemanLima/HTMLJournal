@@ -12,6 +12,7 @@ import { sideColumns, COLUMNS } from './sides.js';
 import { importFiles, assetURL } from './assets.js';
 import { animate } from './textfx.js';
 import { h, uid, clone, status } from './util.js';
+import { bothWritings } from './merge.js';
 import { play } from './sounds.js';
 
 export const ICONS = ['✿', '♡', '★', '☾', '🌸', '🎀', '🍓', '🐰', '🐱', '🦋', '🍄', '🌙', '⭐', '🧸', '🍰', '☕', '📚', '🎵', '🎮', '📷', '✈️', '🌿', '💌', '🔮', '🧠', '💡', '🛹', '👾'];
@@ -108,18 +109,26 @@ export async function mountPage(root, route, { go }) {
 
   let queue = Promise.resolve();          // one save at a time, so quick changes never step on each other
   let pending = 0;
-  function save(fields, label, { redraw = true } = {}) {
+  // resolves false if the browser would not save; revive: bring back a page deleted elsewhere
+  function save(fields, label, { redraw = true, revive = false } = {}) {
     pending++;
     const job = queue.then(async () => {
-      const before = await get('settings', page.id);
-      if (!before) return;
-      const after = typeof fields === 'function' ? fields(clone(before)) : { ...clone(before), ...fields };
+      const before = (await get('settings', page.id)) ?? null;
+      if (!before && !revive) return true;
+      const from = clone(before ?? page);
+      const after = typeof fields === 'function' ? fields(from) : { ...from, ...fields };
+      const changed = await commit(label, [{ store: 'settings', key: after.id, before, after }]);
       page = after;
-      if (!await commit(label, [{ store: 'settings', key: page.id, before, after }])) return;
+      if (!changed) return true;
       status(label);
       if (redraw && pending === 1) await draw();      // an older save must not redraw over newer changes
+      return true;
+    }).catch((err) => {
+      console.error(err);
+      status(err?.name === 'QuotaExceededError' ? '⚠ Not saved: this browser is out of space. Save a backup, then remove some big pictures.' : '⚠ Not saved: something went wrong', true);
+      return false;
     }).finally(() => { pending--; });
-    queue = job.catch(() => {});
+    queue = job;
     return job;
   }
 
@@ -138,15 +147,31 @@ export async function mountPage(root, route, { go }) {
   }
 
   // ---------- writing straight onto the page ----------
-  let writing = null;                      // { editor, saved, timer, watch } while she writes
-  const dirty = () => !!writing && writing.editor.html() !== writing.saved;
+  // { editor, shown (the paper as last saved), seen (the stored words), timer, watch }
+  let writing = null;
+  const dirty = () => !!writing && writing.editor.html() !== writing.shown;
+  /** Save what is on the paper. Resolves false if it could not be saved. */
   function flush() {
-    if (!writing) return queue;
-    clearTimeout(writing.timer);
-    const html = writing.editor.html();
-    if (html === writing.saved) return queue;
-    writing.saved = html;
-    return save({ html }, 'Saved your page ✿', { redraw: false });
+    const w = writing;
+    if (!w) return queue.then(() => true);
+    clearTimeout(w.timer);
+    if (!dirty()) return queue.then(() => !dirty());
+    let sent, both = false;
+    return save((before) => {
+      const mine = w.editor.html();
+      let html = mine;
+      if (before.html !== w.seen && before.html !== mine) {      // also written elsewhere
+        html = mine === w.shown ? before.html : bothWritings(before.html, mine);
+        both = html !== before.html;
+        renderRich(w.editor.area, html);
+      }
+      sent = { seen: html, shown: w.editor.html() };
+      return { ...before, html };
+    }, 'Saved your page ✿', { redraw: false, revive: true }).then((ok) => {
+      if (ok && sent) Object.assign(w, sent);
+      if (ok && both) status('This page also changed in another tab: both are kept ♡', true);
+      return ok;
+    });
   }
   function stopWriting() {
     if (!writing) return;
@@ -157,7 +182,7 @@ export async function mountPage(root, route, { go }) {
   async function startWriting(point) {
     if (writing) return;
     const editor = await richEditor(page.html, { blocks: true });
-    const state = { editor, saved: editor.html(), timer: 0 };
+    const state = { editor, shown: editor.html(), seen: page.html, timer: 0 };
     const later = () => { clearTimeout(state.timer); state.timer = setTimeout(flush, 1200); };
     state.watch = new MutationObserver(later);
     state.watch.observe(editor.area, { subtree: true, childList: true, characterData: true, attributes: true });
@@ -203,7 +228,7 @@ export async function mountPage(root, route, { go }) {
     }
   }
   async function doneWriting() {
-    await flush();
+    if (!await flush()) return;               // keep the words in front of her
     stopWriting();
     play('page');
     await draw();
@@ -213,6 +238,7 @@ export async function mountPage(root, route, { go }) {
     if (!confirm(`Delete the page "${page.title}"? (It waits in the trash.)`)) return;
     await flush();
     stopWriting();
+    page = (await get('settings', page.id)) ?? page;      // the trash gets it as saved now
     await commit('Deleted a page', [{ store: 'settings', key: page.id, before: page, after: null },
       trashChange('page', page.title, [{ store: 'settings', record: page }])]);
     play('crumple');
@@ -266,11 +292,27 @@ export async function mountPage(root, route, { go }) {
   addEventListener('beforeunload', warn);
 
   return {
-    async afterHistory() {
+    takesChangesWhileWriting: true,
+    async refreshSettings() {                       // a new look: she keeps writing
+      if (writing) return;
+      sidesDrawn = '';
+      await draw();
+    },
+    async canLeave() {
+      return !dirty() || await flush() || confirm('What you just wrote could not be saved. Leave anyway and lose it?');
+    },
+    async afterHistory(entry) {
       const next = await get('settings', page.id);
-      if (!next) { stopWriting(); go('#/'); return; }
+      const unsaved = dirty() && !entry?.label;      // another tab, while she has words not yet saved
+      if (!next) {
+        if (unsaved) { await flush(); return; }
+        stopWriting(); go('#/'); return;
+      }
       page = next;
-      if (writing && next.html !== writing.saved) stopWriting();       // undone or changed elsewhere
+      if (writing && next.html !== writing.seen) {
+        if (unsaved) await flush();                  // puts the two together
+        else stopWriting();                          // undone or changed elsewhere
+      }
       await draw();
     },
     unmount() {

@@ -51,8 +51,12 @@ async function showRoute(force) {
   const r = parseRoute();
   // Same journal, different spread: let the editor flip pages without remounting.
   if (!force && view?.route?.name === 'editor' && r.name === 'editor' && view.route.journalId === r.journalId && view.route.cover === r.cover && view.route.postId === r.postId) {
-    view.route = r;
+    Object.assign(view, { route: r, hash: location.hash });
     await view.showSpread?.(r.spread - 1);
+    return;
+  }
+  if (view?.canLeave && !await view.canLeave()) {      // words that couldn't be saved
+    history.replaceState(null, '', view.hash);
     return;
   }
   view?.unmount?.();
@@ -60,7 +64,7 @@ async function showRoute(force) {
   app.replaceChildren();
   const mount = { editor: () => mountEditor(app, r, { go }), map: () => mountMap(app, r, { go }), page: () => mountPage(app, r, { go }), visit: () => mountVisit(app, r, { go }), shelf: () => mountHome(app, { go }) };
   view = await mount[r.name]();
-  if (view) view.route = r;
+  if (view) Object.assign(view, { route: r, hash: location.hash });
 }
 
 const doHistory = (fn, verb) => inTurn(() => stepHistory(fn, verb));
@@ -68,6 +72,7 @@ const doHistory = (fn, verb) => inTurn(() => stepHistory(fn, verb));
 async function stepHistory(fn, verb) {
   const entry = await fn();
   if (!entry) { status(`Nothing to ${verb.toLowerCase()}`); return; }
+  if (entry.refused) { status(`Can’t ${verb.toLowerCase()} “${entry.label}”: it has changed in another tab since ♡`, true); return; }
   status(`${verb}: ${entry.label}`);
   const isTheme = (c) => c.store === 'settings' && c.key === 'theme';
   if (entry.changes.some(isTheme)) {
@@ -92,15 +97,25 @@ window.addEventListener('journal:redo', () => doHistory(redo, 'Redo'));
 
 window.addEventListener('hashchange', () => route());
 
-// Something was saved in another tab: show it here too.
-onOtherTab((changes) => inTurn(async () => {
-  if (view?.route?.name === 'visit') return;
-  const busy = document.querySelector('dialog[open]') || document.activeElement?.isContentEditable;
-  if (busy) { status('⚠ This journal changed in another tab: reload before editing further', true); return; }
-  if (changes.some(c => c.store === 'settings' && c.key === 'theme')) await reloadSettings();
-  if (view?.afterHistory) await view.afterHistory({ changes });
-  else await showRoute(true);
-}));
+// Something was saved in another tab: show it here too. While a box is open or she is
+// writing on a journal page, that waits until she is done.
+let missed = [], retry = 0;
+function catchUp() {
+  clearTimeout(retry);
+  return inTurn(async () => {
+    if (!missed.length) return;
+    if (view?.route?.name === 'visit') { missed = []; return; }
+    // the diary and blog pages can take changes in while she writes: they merge them
+    const writing = document.activeElement?.isContentEditable && !view?.takesChangesWhileWriting;
+    if (writing || document.querySelector('dialog[open]')) { retry = setTimeout(catchUp, 400); return; }
+    const changes = missed;
+    missed = [];
+    if (changes.some(c => c.store === 'settings' && c.key === 'theme')) await reloadSettings();
+    if (view?.afterHistory) await view.afterHistory({ changes });
+    else await showRoute(true);
+  });
+}
+onOtherTab((changes) => { missed.push(...changes); catchUp(); });
 
 // A save the browser refused must never pass silently.
 window.addEventListener('unhandledrejection', (e) => {
