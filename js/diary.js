@@ -308,7 +308,7 @@ export function diaryBlock({ onPin } = {}) {
 
   async function render() {
     const open = new Set([...feed.querySelectorAll('details.comments[open]')].map(d => d.dataset.post));
-    const posts = await listPosts();
+    const posts = (await listPosts()).sort((a, b) => Boolean(b.pinned) - Boolean(a.pinned));      // pinned ones rise to the top
     organize.textContent = sorting ? '✎ back to reading' : '🗂 organize';
     organize.setAttribute('aria-pressed', String(sorting));
     if (sorting) {

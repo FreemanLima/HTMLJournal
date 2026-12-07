@@ -190,7 +190,7 @@ export async function blogArticle(page, empty, { onEdit, onPin, tools } = {}) {
   }
   if (page.type === 'entries') {
     const cards = [];
-    for (const entry of newestFirst(page)) {
+    for (const entry of newestFirst(page).sort((a, b) => Boolean(b.pinned) - Boolean(a.pinned))) {      // pinned ones rise to the top
       const card = await entryCard(entry);
       if (entry.pinned) card.classList.add('pinned');
       if (onPin) card.querySelector('.entry-head').append(h('button', { type: 'button', class: `btn small pin-mini${entry.pinned ? ' on' : ''}`, title: entry.pinned ? 'Unpin this entry' : 'Pin this entry to the top of my pages', 'aria-label': entry.pinned ? 'Unpin this entry' : 'Pin this entry', 'aria-pressed': String(Boolean(entry.pinned)), onclick: () => onPin(entry) }, '📌'));
